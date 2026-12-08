@@ -4,10 +4,12 @@ package com.adamratzman.spotify
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyException.RefreshTokenRejectedException
 import com.adamratzman.spotify.SpotifyException.SpotifyQuotaExceededException
+import com.adamratzman.spotify.SpotifyException.SpotifyScopesNeededException
 import com.adamratzman.spotify.endpoints.client.LibraryType
 import com.adamratzman.spotify.http.HttpRequest
 import com.adamratzman.spotify.http.HttpRequestMethod
 import com.adamratzman.spotify.models.PagingObject
+import com.adamratzman.spotify.models.PlayableUri
 import com.adamratzman.spotify.models.SimplePlaylist
 import com.adamratzman.spotify.models.SpotifyCategory
 import com.adamratzman.spotify.models.SpotifyRatelimitedException
@@ -219,10 +221,14 @@ class FastJvmRegressionTest {
             val body = (request.body as? OutgoingContent.ByteArrayContent)?.bytes()?.decodeToString()
             requests.add(Triple(request.method, request.url.encodedPath, body))
             if (request.method == HttpMethod.Post) {
-                respond(
-                    """{"error":{"status":404,"message":"Not found"}}""",
-                    status = HttpStatusCode.NotFound
-                )
+                if (request.url.encodedPath == "/v1/me/playlists") {
+                    respond(
+                        """{"error":{"status":404,"message":"Not found"}}""",
+                        status = HttpStatusCode.NotFound
+                    )
+                } else {
+                    respond("", status = HttpStatusCode.OK)
+                }
             } else {
                 respond(
                     """{"href":"https://api.spotify.com/v1/playlists/playlist-id/items","items":[],"limit":50,"offset":0,"total":0}""",
@@ -237,6 +243,10 @@ class FastJvmRegressionTest {
                 api.playlists.createClientPlaylist("Playlist")
             }
             api.playlists.getPlaylistItems("playlist-id")
+            api.playlists.addPlayableToClientPlaylist(
+                "playlist-id",
+                PlayableUri("spotify:track:track000000000000000000")
+            )
         }
 
         assertEquals(HttpMethod.Post, requests[0].first)
@@ -244,6 +254,8 @@ class FastJvmRegressionTest {
         assertTrue(requests[0].third.orEmpty().contains("\"name\":\"Playlist\""))
         assertEquals(HttpMethod.Get, requests[1].first)
         assertEquals("/v1/playlists/playlist-id/items", requests[1].second)
+        assertEquals(HttpMethod.Post, requests[2].first)
+        assertEquals("/v1/playlists/playlist-id/items", requests[2].second)
     }
 
     @Test
@@ -252,23 +264,51 @@ class FastJvmRegressionTest {
             val requests = mutableListOf<Triple<HttpMethod, String, String?>>()
             val engine = MockEngine { request ->
                 requests.add(Triple(request.method, request.url.encodedPath, request.url.parameters["uris"]))
-                respond("", status = HttpStatusCode.OK)
+                respond(
+                    if (request.method == HttpMethod.Get) "[true]" else "",
+                    status = HttpStatusCode.OK
+                )
             }
             val api = clientApi(
-                listOf(SpotifyScope.UserLibraryModify),
+                listOf(SpotifyScope.UserLibraryModify, SpotifyScope.UserLibraryRead),
                 allowBulkRequests = true
             )
             val ids = (1..41).map { "spotify:track:track${it.toString().padStart(17, '0')}" }
 
             withMockEngine(engine) {
                 api.library.add(LibraryType.Track, *ids.toTypedArray())
+                assertEquals(listOf(true), api.library.contains(LibraryType.Track, ids.first()))
             }
 
-            assertEquals(2, requests.size)
-            assertTrue(requests.all { it.first == HttpMethod.Put })
-            assertTrue(requests.all { it.second == "/v1/me/library" })
+            assertEquals(3, requests.size)
+            assertTrue(requests.take(2).all { it.first == HttpMethod.Put })
+            assertEquals(HttpMethod.Get, requests[2].first)
+            assertTrue(requests.take(2).all { it.second == "/v1/me/library" })
+            assertEquals("/v1/me/library/contains", requests[2].second)
             assertTrue(requests.all { it.third.orEmpty().split(',').size <= 40 })
         }
+
+    @Test
+    fun playbackEndpointsRequireTheirSpecificScopes() = runTestOnDefaultDispatcher(shouldRetry = false) {
+        var requests = 0
+        val engine = MockEngine {
+            requests++
+            respond("{}", status = HttpStatusCode.OK)
+        }
+        val noScopesApi = clientApi(emptyList())
+        val playbackStateOnlyApi = clientApi(listOf(SpotifyScope.UserReadPlaybackState))
+
+        withMockEngine(engine) {
+            assertFailsWithSuspend<SpotifyScopesNeededException> {
+                noScopesApi.player.getUserQueue()
+            }
+            assertFailsWithSuspend<SpotifyScopesNeededException> {
+                playbackStateOnlyApi.player.getCurrentlyPlaying()
+            }
+        }
+
+        assertEquals(0, requests)
+    }
 
     @Test
     fun searchDefaultsToFiveAndRejectsLimitsAboveTen() = runTestOnDefaultDispatcher(shouldRetry = false) {
