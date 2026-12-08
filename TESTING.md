@@ -3,9 +3,10 @@
 The default development check is an offline, credential-free JVM regression suite:
 
 ```shell
-./gradlew fastTest
+./gradlew -PfastJvm=true fastTest
 ```
 
+It uses a JVM-only build configuration, so it does not resolve Android plugins or require Google Maven.
 It uses a Ktor mock engine and never contacts Spotify. Run the broader target suite locally
 with `./gradlew jvmTest`; the full multiplatform matrix also runs separately in CI.
 

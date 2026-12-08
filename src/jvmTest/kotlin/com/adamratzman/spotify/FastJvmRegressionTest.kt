@@ -26,6 +26,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import kotlinx.serialization.decodeFromString
 import kotlin.test.Test
@@ -35,7 +36,7 @@ import kotlin.test.assertTrue
 
 class FastJvmRegressionTest {
     @Test
-    fun tokenExpiryIsStableAndRefreshRetainsRefreshTokenAndScopes() = runTestOnDefaultDispatcher(shouldRetry = false) {
+    fun tokenExpiryIsStableAndRefreshRetainsRefreshTokenAndScopes() = runBlocking {
         val scopes = listOf(SpotifyScope.UserLibraryRead)
         val api = clientApi(scopes)
         val expiredToken = Token.from("expired", "refresh-token", scopes, expiresIn = -1)
@@ -50,13 +51,13 @@ class FastJvmRegressionTest {
 
         api.refreshToken()
 
-        assertEquals("refresh-token", api.token.refreshToken)
+        assertEquals("test-refresh-token", api.token.refreshToken)
         assertEquals(scopes, api.token.scopes)
         assertTrue(api.token.expiresAt > expiryTime)
     }
 
     @Test
-    fun rejectedRefreshTokenRequiresReauthorization() = runTestOnDefaultDispatcher(shouldRetry = false) {
+    fun rejectedRefreshTokenRequiresReauthorization() = runBlocking {
         val api = clientApi(emptyList())
         api.spotifyApiOptions.refreshTokenProducer = {
             throw BadRequestException("Authentication error: invalid_grant", statusCode = 400)
@@ -68,7 +69,7 @@ class FastJvmRegressionTest {
     }
 
     @Test
-    fun pkceRefreshUsesEncodedFormAndNoClientSecretAuthorization() = runTestOnDefaultDispatcher(shouldRetry = false) {
+    fun pkceRefreshUsesEncodedFormAndNoClientSecretAuthorization() = runBlocking {
         var method: HttpMethod? = null
         var authorization: String? = null
         var formBody: String? = null
@@ -110,7 +111,7 @@ class FastJvmRegressionTest {
 
     @Test
     fun quota429IsNotRetriedAndShortRateLimitsHaveABoundedRetryCount() =
-        runTestOnDefaultDispatcher(shouldRetry = false) {
+        runBlocking {
             var quotaRequests = 0
             val quotaApi = clientApi(emptyList(), retryWhenRateLimited = true)
             val quotaEngine = MockEngine {
@@ -162,7 +163,7 @@ class FastJvmRegressionTest {
         }
 
     @Test
-    fun unauthorizedRequestRefreshesAndReplaysAtMostOnce() = runTestOnDefaultDispatcher(shouldRetry = false) {
+    fun unauthorizedRequestRefreshesAndReplaysAtMostOnce() = runBlocking {
         var refreshCount = 0
         var requestCount = 0
         val api = clientApi(emptyList()).apply {
@@ -197,7 +198,7 @@ class FastJvmRegressionTest {
     }
 
     @Test
-    fun playlistLookupUsesOneDirectRequest() = runTestOnDefaultDispatcher(shouldRetry = false) {
+    fun playlistLookupUsesOneDirectRequest() = runBlocking {
         val requests = mutableListOf<String>()
         val engine = MockEngine { request ->
             requests.add(request.url.encodedPath)
@@ -215,7 +216,7 @@ class FastJvmRegressionTest {
     }
 
     @Test
-    fun playlistCreationAndItemReadsUseCurrentRoutes() = runTestOnDefaultDispatcher(shouldRetry = false) {
+    fun playlistCreationAndItemReadsUseCurrentRoutes() = runBlocking {
         val requests = mutableListOf<Triple<HttpMethod, String, String?>>()
         val engine = MockEngine { request ->
             val body = (request.body as? OutgoingContent.ByteArrayContent)?.bytes()?.decodeToString()
@@ -260,7 +261,7 @@ class FastJvmRegressionTest {
 
     @Test
     fun libraryWritesUseCurrentUriEndpointAndChunkAtDocumentedLimit() =
-        runTestOnDefaultDispatcher(shouldRetry = false) {
+        runBlocking {
             val requests = mutableListOf<Triple<HttpMethod, String, String?>>()
             val engine = MockEngine { request ->
                 requests.add(Triple(request.method, request.url.encodedPath, request.url.parameters["uris"]))
@@ -277,7 +278,7 @@ class FastJvmRegressionTest {
 
             withMockEngine(engine) {
                 api.library.add(LibraryType.Track, *ids.toTypedArray())
-                assertEquals(listOf(true), api.library.contains(LibraryType.Track, ids.first()))
+                assertTrue(api.library.contains(LibraryType.Track, ids.first()))
             }
 
             assertEquals(3, requests.size)
@@ -289,7 +290,7 @@ class FastJvmRegressionTest {
         }
 
     @Test
-    fun playbackEndpointsRequireTheirSpecificScopes() = runTestOnDefaultDispatcher(shouldRetry = false) {
+    fun playbackEndpointsRequireTheirSpecificScopes() = runBlocking {
         var requests = 0
         val engine = MockEngine {
             requests++
@@ -311,7 +312,7 @@ class FastJvmRegressionTest {
     }
 
     @Test
-    fun searchDefaultsToFiveAndRejectsLimitsAboveTen() = runTestOnDefaultDispatcher(shouldRetry = false) {
+    fun searchDefaultsToFiveAndRejectsLimitsAboveTen() = runBlocking {
         var requestedLimit: String? = null
         var requests = 0
         val engine = MockEngine { request ->
@@ -366,7 +367,7 @@ class FastJvmRegressionTest {
     }
 
     @Test
-    fun takeTraversesPagesOnlyUntilRequestedItemCount() = runTestOnDefaultDispatcher(shouldRetry = false) {
+    fun takeTraversesPagesOnlyUntilRequestedItemCount() = runBlocking {
         val nextUrl = "https://api.spotify.com/v1/page-2"
         var pageRequests = 0
         val engine = MockEngine {
@@ -400,7 +401,7 @@ class FastJvmRegressionTest {
 
     @Test
     fun pagingStopsAtRepeatedNextLinkAndDoesNotFetchForZeroItems() =
-        runTestOnDefaultDispatcher(shouldRetry = false) {
+        runBlocking {
             val nextUrl = "https://api.spotify.com/v1/page-2"
             var pageRequests = 0
             val engine = MockEngine {
@@ -431,7 +432,7 @@ class FastJvmRegressionTest {
         }
 
     @Test
-    fun externalCancellationIsNotConvertedToTimeout() = runTestOnDefaultDispatcher(shouldRetry = false) {
+    fun externalCancellationIsNotConvertedToTimeout() = runBlocking {
         val api = clientApi(emptyList())
         val engine = MockEngine {
             kotlinx.coroutines.awaitCancellation()

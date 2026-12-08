@@ -3,6 +3,7 @@ package com.adamratzman.spotify.http
 
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyException
+import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyException.TimeoutException
 import com.adamratzman.spotify.SpotifyScope
 import com.adamratzman.spotify.models.ErrorObject
@@ -122,38 +123,36 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
 
         try {
             return withTimeout(api.spotifyApiOptions.requestTimeoutMillis ?: (100 * 1000L)) {
-                try {
-                    val httpRequest = createConnection(url, body, method, contentType)
-                    val document = httpRequest.execute(
-                        additionalHeaders = cacheState?.eTag?.let {
-                            listOf(HttpHeader("If-None-Match", it))
-                        },
-                        retryIfInternalServerErrorLeft = api.spotifyApiOptions.retryOnInternalServerErrorTimes
-                    )
+                val httpRequest = createConnection(url, body, method, contentType)
+                val document = httpRequest.execute(
+                    additionalHeaders = cacheState?.eTag?.let {
+                        listOf(HttpHeader("If-None-Match", it))
+                    },
+                    retryIfInternalServerErrorLeft = api.spotifyApiOptions.retryOnInternalServerErrorTimes
+                )
 
-                    val response = handleResponse(document, cacheState, spotifyRequest, retry202) ?: run {
-                        if (retryOnNull) {
-                            execute<ReturnType>(
-                                url,
-                                body,
-                                method,
-                                false,
-                                contentType,
-                                retryOnNull
-                            )
-                        } else {
-                            null
-                        }
+                val response = handleResponse(document, cacheState, spotifyRequest, retry202) ?: run {
+                    if (retryOnNull) {
+                        execute<ReturnType>(
+                            url,
+                            body,
+                            method,
+                            false,
+                            contentType,
+                            retryOnNull
+                        )
+                    } else {
+                        null
                     }
-
-                    api.spotifyApiOptions.httpResponseSubscriber?.let { subscriber ->
-                        launch(currentCoroutineContext()) {
-                            subscriber(httpRequest, document)
-                        }
-                    }
-
-                    response
                 }
+
+                api.spotifyApiOptions.httpResponseSubscriber?.let { subscriber ->
+                    launch(currentCoroutineContext()) {
+                        subscriber(httpRequest, document)
+                    }
+                }
+
+                response
             } as ReturnType
         } catch (e: TimeoutCancellationException) {
             throw TimeoutException(

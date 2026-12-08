@@ -20,4 +20,6 @@ The next release keeps the existing Maven coordinates (`com.adamratzman:spotify-
 
 ## Build and verification
 
-The build now uses the updated Kotlin, Gradle, Android Gradle Plugin, Ktor, and Dokka versions declared in `gradle.properties` and the wrapper properties. Run `./gradlew --no-daemon fastTest` for the credential-free JVM regression suite; the complete target matrix remains a separate CI workflow.
+The build now uses the updated Kotlin, Gradle, Android Gradle Plugin, Ktor, and Dokka versions declared in `gradle.properties` and the wrapper properties. Run `./gradlew --no-daemon -PfastJvm=true fastTest` for the credential-free JVM regression suite without configuring Android; the complete target matrix remains a separate CI workflow.
+
+Android remains on AGP 8 with the existing `com.android.library` target. Migration to the Android-KMP plugin and AGP 9 is a separate follow-up; Android builds must be verified with access to Google Maven.
