@@ -29,4 +29,4 @@ jobs:
       - name: Set up Gradle and cache
         uses: gradle/actions/setup-gradle@v4
       - name: Run offline JVM regressions
-        run: ./gradlew --no-daemon -PfastJvm=true fastTest
+        run: ./gradlew --no-daemon --info -PfastJvm=true fastTest
