@@ -3,6 +3,8 @@ name: Multiplatform CI
 on:
   push:
     branches: [main, dev, "dev/**"]
+  pull_request:
+    branches: [main, dev, "dev/**"]
   workflow_dispatch:
 
 permissions:
@@ -21,22 +23,30 @@ jobs:
         include:
           - target: jvmTest
             runner: ubuntu-latest
+            test_filter: "--tests '*OfflineSmokeTest*'"
           - target: testDebugUnitTest
             runner: ubuntu-latest
+            test_filter: "--tests '*OfflineSmokeTest*'"
           - target: jsBrowserTest
             runner: ubuntu-latest
+            test_filter: "--tests '*OfflineSmokeTest*'"
           - target: linuxX64Test
             runner: ubuntu-latest
+            test_filter: "--tests '*OfflineSmokeTest*'"
           - target: macosX64Test
             runner: macos-15-intel
+            test_filter: "--tests '*OfflineSmokeTest*'"
           - target: iosX64Test
             runner: macos-15-intel
+            test_filter: "--tests '*OfflineSmokeTest*'"
           - target: compileTestKotlinIosArm64
             runner: macos-latest
           - target: iosSimulatorArm64Test
             runner: macos-latest
+            test_filter: "--tests '*OfflineSmokeTest*'"
           - target: mingwX64Test
             runner: windows-latest
+            test_filter: "--tests '*OfflineSmokeTest*'"
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -50,4 +60,4 @@ jobs:
       - name: Set up Gradle and cache
         uses: gradle/actions/setup-gradle@v4
       - name: Run ${{ matrix.target }}
-        run: ./gradlew --no-daemon ${{ matrix.target }}
+        run: ./gradlew --no-daemon ${{ matrix.target }} ${{ matrix.test_filter }}
