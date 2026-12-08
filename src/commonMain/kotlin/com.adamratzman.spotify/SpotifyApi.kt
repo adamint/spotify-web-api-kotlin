@@ -15,6 +15,7 @@ import com.adamratzman.spotify.models.serialization.nonstrictJson
 import com.adamratzman.spotify.models.serialization.toObject
 import com.adamratzman.spotify.utils.asList
 import com.adamratzman.spotify.utils.base64ByteEncode
+import com.adamratzman.spotify.utils.encodeUrl
 import kotlinx.serialization.json.Json
 import kotlin.jvm.JvmOverloads
 

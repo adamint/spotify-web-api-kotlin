@@ -9,6 +9,7 @@ import com.adamratzman.spotify.models.ErrorResponse
 import com.adamratzman.spotify.models.SpotifyRatelimitedException
 import com.adamratzman.spotify.models.serialization.nonstrictJson
 import com.adamratzman.spotify.models.serialization.toObject
+import com.adamratzman.spotify.utils.encodeUrl
 import com.soywiz.klogger.Console
 import com.soywiz.korio.async.launch
 import io.ktor.client.HttpClient

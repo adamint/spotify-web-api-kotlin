@@ -452,7 +452,7 @@ class FastJvmRegressionTest {
     ): SpotifyClientApi {
         val options = SpotifyApiOptions().apply {
             automaticRefresh = false
-            retryWhenRateLimited = retryWhenRateLimited
+            this.retryWhenRateLimited = retryWhenRateLimited
             retryOnInternalServerErrorTimes = 0
             testTokenValidity = false
             useCache = false
