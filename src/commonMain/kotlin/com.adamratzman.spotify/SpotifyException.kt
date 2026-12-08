@@ -69,8 +69,27 @@ public sealed class SpotifyException(message: String, cause: Throwable? = null) 
     /**
      * Exception signifying that re-authentication via spotify-auth is necessary. Thrown by default when refreshTokenProducer is null.
      */
-    public class ReAuthenticationNeededException(cause: Throwable? = null, message: String? = null) :
+    public open class ReAuthenticationNeededException(cause: Throwable? = null, message: String? = null) :
         SpotifyException(message ?: "Re-authentication is needed.", cause)
+
+    /**
+     * Thrown when Spotify rejects a refresh token with `invalid_grant`. The token may have expired,
+     * been revoked, or otherwise become invalid; the user must authorize again.
+     */
+    public class RefreshTokenRejectedException(cause: Throwable? = null) :
+        ReAuthenticationNeededException(
+            cause,
+            "Spotify rejected the refresh token. Re-authorize the user and store the new token."
+        )
+
+    /**
+     * Thrown when Spotify reports `reason: QUOTA_EXCEEDED`. This is an application quota condition,
+     * not a short-window rate limit, and retrying the request cannot resolve it.
+     */
+    public class SpotifyQuotaExceededException :
+        SpotifyException.UnNullableException(
+            "The Spotify application quota is exhausted (QUOTA_EXCEEDED); retrying will not resolve this condition."
+        )
 
     /**
      * Exception signifying that the current api token does not have the necessary scope to complete this request

@@ -205,34 +205,52 @@ public abstract class AbstractPagingObject<T : Any, Z : AbstractPagingObject<T, 
     override suspend fun getWithNextTotalPagingObjects(total: Int): List<Z> {
         @Suppress("UNCHECKED_CAST")
         val pagingObjects = mutableListOf(this as Z)
+        val requestedLinks = mutableSetOf<String>()
+        val visitedHrefs = mutableSetOf(href)
+        var current = this as Z
 
-        var nxt = next?.let { getNext() }
-        while (pagingObjects.size < total && nxt != null) {
-            pagingObjects.add(nxt)
-            nxt = nxt.next?.let { nxt?.getNext() }
+        while (pagingObjects.size < total) {
+            val nextUrl = current.next ?: break
+            if (!requestedLinks.add(nextUrl)) break
+            val nextPage = current.getNext() ?: break
+            if (!visitedHrefs.add(nextPage.href)) break
+            pagingObjects.add(nextPage)
+            current = nextPage
         }
 
-        return pagingObjects.distinctBy { it.href }
+        return pagingObjects
     }
 
     override suspend fun getAllPagingObjects(): List<Z> {
-        val pagingObjects = mutableListOf<Z>()
-        var prev = previous?.let { getPrevious() }
-        while (prev != null) {
-            pagingObjects.add(prev)
-            prev = prev.previous?.let { prev?.getPrevious() }
-        }
-        pagingObjects.reverse() // closer we are to current, the further we are from the start
-
         @Suppress("UNCHECKED_CAST")
-        pagingObjects.add(this as Z)
-        var nxt = next?.let { getNext() }
-        while (nxt != null) {
-            pagingObjects.add(nxt)
-            nxt = nxt.next?.let { nxt?.getNext() }
+        val currentPage = this as Z
+        val earlierPages = mutableListOf<Z>()
+        val requestedLinks = mutableSetOf<String>()
+        val visitedHrefs = mutableSetOf(href)
+        var current = currentPage
+
+        while (true) {
+            val previousUrl = current.previous ?: break
+            if (!requestedLinks.add(previousUrl)) break
+            val previousPage = current.getPrevious() ?: break
+            if (!visitedHrefs.add(previousPage.href)) break
+            earlierPages.add(previousPage)
+            current = previousPage
+        }
+        earlierPages.reverse()
+
+        val pagingObjects = earlierPages
+        pagingObjects.add(currentPage)
+        current = currentPage
+        while (true) {
+            val nextUrl = current.next ?: break
+            if (!requestedLinks.add(nextUrl)) break
+            val nextPage = current.getNext() ?: break
+            if (!visitedHrefs.add(nextPage.href)) break
+            pagingObjects.add(nextPage)
+            current = nextPage
         }
 
-        // we don't need to reverse here, as it's in order
         return pagingObjects
     }
 
@@ -318,9 +336,14 @@ public data class CursorBasedPagingObject<T : Any>(
     override suspend fun getAllPagingObjects(): List<CursorBasedPagingObject<T>> {
         val pagingObjects = mutableListOf<CursorBasedPagingObject<T>>()
         var currentPagingObject = this@CursorBasedPagingObject
+        val requestedLinks = mutableSetOf<String>()
+        val visitedHrefs = mutableSetOf(href)
         pagingObjects.add(currentPagingObject)
         while (true) {
+            val nextUrl = currentPagingObject.next ?: break
+            if (!requestedLinks.add(nextUrl)) break
             currentPagingObject = currentPagingObject.get(FORWARDS) ?: break
+            if (!visitedHrefs.add(currentPagingObject.href)) break
             pagingObjects.add(currentPagingObject)
         }
         return pagingObjects
@@ -328,14 +351,20 @@ public data class CursorBasedPagingObject<T : Any>(
 
     override suspend fun getWithNextTotalPagingObjects(total: Int): List<CursorBasedPagingObject<T>> {
         val pagingObjects = mutableListOf(this)
+        val requestedLinks = mutableSetOf<String>()
+        val visitedHrefs = mutableSetOf(href)
+        var current = this
 
-        var nxt = getNext()
-        while (pagingObjects.size < total && nxt != null) {
-            pagingObjects.add(nxt)
-            nxt = nxt.next?.let { nxt?.getNext() }
+        while (pagingObjects.size < total) {
+            val nextUrl = current.next ?: break
+            if (!requestedLinks.add(nextUrl)) break
+            val nextPage = current.getNext() ?: break
+            if (!visitedHrefs.add(nextPage.href)) break
+            pagingObjects.add(nextPage)
+            current = nextPage
         }
 
-        return pagingObjects.distinctBy { it.href }
+        return pagingObjects
     }
 
     override fun get(index: Int): T = super.get(index)!!
@@ -469,10 +498,17 @@ public abstract class PagingObjectBase<T : Any, Z : PagingObjectBase<T, Z>> : Li
      * */
     public fun flowBackward(): Flow<Z> = flow<Z> {
         if (previous == null) return@flow
-        var next = getPrevious()
-        while (next != null) {
-            emit(next)
-            next = next.getPrevious()
+        @Suppress("UNCHECKED_CAST")
+        var current = this@PagingObjectBase as Z
+        val requestedLinks = mutableSetOf<String>()
+        val visitedHrefs = mutableSetOf(href)
+        while (true) {
+            val previousUrl = current.previous ?: break
+            if (!requestedLinks.add(previousUrl)) break
+            val previousPage = current.getPrevious() ?: break
+            if (!visitedHrefs.add(previousPage.href)) break
+            emit(previousPage)
+            current = previousPage
         }
     }.flowOn(Dispatchers.Default)
 
@@ -482,10 +518,17 @@ public abstract class PagingObjectBase<T : Any, Z : PagingObjectBase<T, Z>> : Li
     @ExperimentalCoroutinesApi
     public fun flowForward(): Flow<Z> = flow<Z> {
         if (next == null) return@flow
-        var next = getNext()
-        while (next != null) {
-            emit(next)
-            next = next.getNext()
+        @Suppress("UNCHECKED_CAST")
+        var current = this@PagingObjectBase as Z
+        val requestedLinks = mutableSetOf<String>()
+        val visitedHrefs = mutableSetOf(href)
+        while (true) {
+            val nextUrl = current.next ?: break
+            if (!requestedLinks.add(nextUrl)) break
+            val nextPage = current.getNext() ?: break
+            if (!visitedHrefs.add(nextPage.href)) break
+            emit(nextPage)
+            current = nextPage
         }
     }.flowOn(Dispatchers.Default)
 
@@ -561,8 +604,22 @@ public abstract class PagingObjectBase<T : Any, Z : PagingObjectBase<T, Z>> : Li
      */
     public open suspend fun take(n: Int): List<T?> {
         if (n < 0) throw IllegalArgumentException("n must be non-negative.")
-        if (n in items.indices) return items.take(n)
-        return items + (getNext()?.take(n - size) ?: listOf())
+        if (n <= size) return items.take(n)
+
+        val result = items.toMutableList()
+        @Suppress("UNCHECKED_CAST")
+        var current = this as Z
+        val requestedLinks = mutableSetOf<String>()
+        val visitedHrefs = mutableSetOf(href)
+        while (result.size < n) {
+            val nextUrl = current.next ?: break
+            if (!requestedLinks.add(nextUrl)) break
+            val nextPage = current.getNext() ?: break
+            if (!visitedHrefs.add(nextPage.href)) break
+            result.addAll(nextPage.items)
+            current = nextPage
+        }
+        return result.take(n)
     }
 }
 

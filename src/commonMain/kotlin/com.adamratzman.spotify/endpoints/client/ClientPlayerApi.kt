@@ -98,13 +98,14 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
      * Get the list of objects that make up the user's queue.
      *
-     * **Requires** the [SpotifyScope.UserReadCurrentlyPlaying] scope
+     * **Requires** the [SpotifyScope.UserReadPlaybackState] scope
      *
      * Note that queue length may, in some cases, contain tracks that will play after the user-specified queue.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/#/operations/get-queue)**
      */
     public suspend fun getUserQueue(): CurrentUserQueue {
+        requireScopes(SpotifyScope.UserReadPlaybackState)
         return get(
             endpointBuilder("/me/player/queue").toString()
         ).toObject(CurrentUserQueue.serializer(), api = api, json = json)
@@ -138,7 +139,7 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
      * Get the object currently being played on the user’s Spotify account.
      *
-     * **Requires** *either* the [SpotifyScope.UserReadPlaybackState] or [SpotifyScope.UserReadCurrentlyPlaying] scopes
+     * **Requires** the [SpotifyScope.UserReadCurrentlyPlaying] scope
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/player/get-the-users-currently-playing-track/)**
      *
@@ -155,7 +156,7 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         ),
         market: Market? = null
     ): CurrentlyPlayingObject? {
-        requireScopes(SpotifyScope.UserReadPlaybackState, SpotifyScope.UserReadCurrentlyPlaying, anyOf = true)
+        requireScopes(SpotifyScope.UserReadCurrentlyPlaying)
 
         return try {
             val obj =

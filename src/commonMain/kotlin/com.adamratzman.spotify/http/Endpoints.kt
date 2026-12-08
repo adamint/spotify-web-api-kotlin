@@ -3,7 +3,6 @@ package com.adamratzman.spotify.http
 
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyException
-import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyException.TimeoutException
 import com.adamratzman.spotify.SpotifyScope
 import com.adamratzman.spotify.models.ErrorObject
@@ -102,7 +101,6 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
         method: HttpRequestMethod = HttpRequestMethod.GET,
         retry202: Boolean = true,
         contentType: String? = null,
-        attemptedRefresh: Boolean = false,
         retryOnNull: Boolean = true
     ): ReturnType {
         if (api.token.shouldRefresh()) {
@@ -135,7 +133,14 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
 
                     val response = handleResponse(document, cacheState, spotifyRequest, retry202) ?: run {
                         if (retryOnNull) {
-                            execute<ReturnType>(url, body, method, false, contentType, retryOnNull)
+                            execute<ReturnType>(
+                                url,
+                                body,
+                                method,
+                                false,
+                                contentType,
+                                retryOnNull
+                            )
                         } else {
                             null
                         }
@@ -148,30 +153,16 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
                     }
 
                     response
-                } catch (e: BadRequestException) {
-                    if (e.statusCode == 401 && !attemptedRefresh) {
-                        api.refreshToken()
-
-                        execute<ReturnType>(
-                            url,
-                            body,
-                            method,
-                            retry202,
-                            contentType,
-                            true,
-                            retryOnNull
-                        )
-                    } else {
-                        throw e
-                    }
                 }
             } as ReturnType
-        } catch (e: CancellationException) {
+        } catch (e: TimeoutCancellationException) {
             throw TimeoutException(
                 e.message
                     ?: "The request $spotifyRequest timed out after (${api.spotifyApiOptions.requestTimeoutMillis ?: (100_000)}ms.",
                 e
             )
+        } catch (e: CancellationException) {
+            throw e
         }
     }
 

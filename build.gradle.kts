@@ -1,7 +1,6 @@
 @file:Suppress("UnstableApiUsage")
 
 import com.fasterxml.jackson.databind.json.JsonMapper
-import org.jetbrains.dokka.gradle.DokkaTask
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.plugin.KotlinJsCompilerType
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
@@ -13,25 +12,13 @@ plugins {
     signing
     id("com.android.library")
     kotlin("plugin.serialization")
-    id("com.diffplug.spotless") version "6.21.0"
-    id("com.moowork.node") version "1.3.1"
-    id("org.jetbrains.dokka") version "1.9.0"
+    id("com.diffplug.spotless") version "8.10.4"
+    id("org.jetbrains.dokka")
 }
 
 repositories {
     google()
     mavenCentral()
-}
-
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    dependencies {
-        classpath("com.android.tools.build:gradle:") // resolved in settings.gradle.kts
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:") // resolved in settings.gradle.kts
-    }
 }
 
 // --- spotify-web-api-kotlin info ---
@@ -234,6 +221,11 @@ kotlin {
         }
 
         jvmTest.get().dependsOn(commonJvmLikeTest)
+        jvmTest {
+            dependencies {
+                implementation("io.ktor:ktor-client-mock:$ktorVersion")
+            }
+        }
 
         jsMain {
             dependencies {
@@ -354,6 +346,19 @@ tasks {
         testLogging {
             showStandardStreams = true
         }
+    }
+
+    val jvmTestTask = named<Test>("jvmTest")
+    register<Test>("fastTest") {
+        group = JavaBasePlugin.VERIFICATION_GROUP
+        description = "Runs credential-free, offline JVM regression tests."
+        testClassesDirs = jvmTestTask.get().testClassesDirs
+        classpath = jvmTestTask.get().classpath
+        dependsOn("jvmTestClasses")
+        filter {
+            includeTestsMatching("com.adamratzman.spotify.FastJvmRegressionTest")
+        }
+        useJUnit()
     }
 
     val packForXcode by creating(Sync::class) {

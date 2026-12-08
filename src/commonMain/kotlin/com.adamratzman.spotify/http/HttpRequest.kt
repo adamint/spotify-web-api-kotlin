@@ -3,10 +3,8 @@ package com.adamratzman.spotify.http
 
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyApiOptions
-import com.adamratzman.spotify.SpotifyException.AuthenticationException
-import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyException.ParseException
-import com.adamratzman.spotify.models.AuthenticationError
+import com.adamratzman.spotify.SpotifyException.SpotifyQuotaExceededException
 import com.adamratzman.spotify.models.ErrorResponse
 import com.adamratzman.spotify.models.SpotifyRatelimitedException
 import com.adamratzman.spotify.models.serialization.nonstrictJson
@@ -29,6 +27,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
+
+private const val MAX_AUTOMATIC_RATE_LIMIT_WAIT_SECONDS = 30L
+private const val MAX_AUTOMATIC_RATE_LIMIT_RETRIES = 2
 
 public enum class HttpRequestMethod(internal val externalMethod: HttpMethod) {
     GET(HttpMethod.Get),
@@ -75,7 +76,9 @@ public class HttpRequest constructor(
 
                 HttpRequestMethod.PUT, HttpRequestMethod.POST -> {
                     val contentString = if (contentType == ContentType.Application.FormUrlEncoded) {
-                        bodyMap?.map { "${it.key}=${it.value}" }?.joinToString("&") ?: bodyString
+                        bodyMap?.map {
+                            "${it.key.toString().encodeUrl()}=${it.value?.toString()?.encodeUrl().orEmpty()}"
+                        }?.joinToString("&") ?: bodyString
                     } else {
                         bodyString
                     }
@@ -102,138 +105,96 @@ public class HttpRequest constructor(
     public suspend fun execute(
         additionalHeaders: List<HttpHeader>? = null,
         retryIfInternalServerErrorLeft: Int? = SpotifyApiOptions().retryOnInternalServerErrorTimes // default
+    ): HttpResponse = executeInternal(additionalHeaders, retryIfInternalServerErrorLeft, 0, false)
+
+    private suspend fun executeInternal(
+        additionalHeaders: List<HttpHeader>?,
+        retryIfInternalServerErrorLeft: Int?,
+        rateLimitRetryCount: Int,
+        attemptedTokenRefresh: Boolean
     ): HttpResponse {
         val httpRequest = buildRequest(additionalHeaders)
         if (api?.spotifyApiOptions?.enableDebugMode == true) Console.debug("Request: $this")
-        try {
-            return httpClient.request(httpRequest).let { response ->
-                val respCode = response.status.value
-
-                if (respCode in 500..599 && (retryIfInternalServerErrorLeft == null || retryIfInternalServerErrorLeft == -1 || retryIfInternalServerErrorLeft > 0)) {
-                    if (api?.spotifyApiOptions?.enableDebugMode == true) Console.debug("Received internal server error $respCode, attempting to retry ($retryIfInternalServerErrorLeft tries left)")
-                    return@let execute(
-                        additionalHeaders,
-                        retryIfInternalServerErrorLeft =
-                        if (retryIfInternalServerErrorLeft != null && retryIfInternalServerErrorLeft != -1) {
-                            retryIfInternalServerErrorLeft - 1
-                        } else {
-                            retryIfInternalServerErrorLeft
-                        }
-                    )
-                }
-                // otherwise, if it's 5xx and retryIfInternalServerErrorLeft == 0 we just continue and fail
-
-                if (respCode == 429) {
-                    if (api?.spotifyApiOptions?.enableDebugMode == true) Console.debug("Received 429, attempting to retry")
-                    val ratelimit = response.headers["Retry-After"]!!.toLong() + 1L
-                    if (api?.spotifyApiOptions?.retryWhenRateLimited == true) {
-                        delay(ratelimit * 1000)
-                        return@let execute(
-                            additionalHeaders,
-                            retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft
-                        )
-                    } else {
-                        throw SpotifyRatelimitedException(ratelimit)
-                    }
-                }
-
-                val body: String = response.bodyAsText()
-                if (api?.spotifyApiOptions?.enableDebugMode == true) {
-                    Console.debug("Request status: $respCode - body: $body")
-                }
-
-                if (respCode == 401 && body.contains("access token") && api?.spotifyApiOptions?.automaticRefresh == true) {
-                    api.refreshToken()
-                    val newAdditionalHeaders =
-                        additionalHeaders?.toMutableList()?.filter { it.key != "Authorization" }?.toMutableList()
-                            ?: mutableListOf()
-                    newAdditionalHeaders.add(HttpHeader("Authorization", "Bearer ${api.token.accessToken}"))
-                    return execute(
-                        newAdditionalHeaders,
-                        retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft
-                    )
-                }
-
-                val httpResponseToReturn = HttpResponse(
-                    responseCode = respCode,
-                    body = body,
-                    headers = response.headers.entries().map { (key, value) ->
-                        HttpHeader(
-                            key,
-                            value.getOrNull(0) ?: "null"
-                        )
-                    }
-                )
-
-                return httpResponseToReturn
-            }
+        val response = try {
+            httpClient.request(httpRequest)
         } catch (e: CancellationException) {
             throw e
         } catch (e: ResponseException) {
-            val errorBody = e.response.bodyAsText()
-            if (api?.spotifyApiOptions?.enableDebugMode == true) Console.debug("Error body: $errorBody")
-            try {
-                val respCode = e.response.status.value
+            e.response
+        }
+        val responseCode = response.status.value
+        val body = response.bodyAsText()
+        if (api?.spotifyApiOptions?.enableDebugMode == true) {
+            Console.debug("Request status: $responseCode - body: $body")
+        }
 
-                if (respCode in 500..599 && (retryIfInternalServerErrorLeft == null || retryIfInternalServerErrorLeft == -1 || retryIfInternalServerErrorLeft > 0)) {
-                    return execute(
-                        additionalHeaders,
-                        retryIfInternalServerErrorLeft =
-                        if (retryIfInternalServerErrorLeft != null && retryIfInternalServerErrorLeft != -1) {
-                            retryIfInternalServerErrorLeft - 1
-                        } else {
-                            retryIfInternalServerErrorLeft
-                        }
-                    )
-                }
+        if (
+            responseCode in 500..599 &&
+            (retryIfInternalServerErrorLeft == null || retryIfInternalServerErrorLeft == -1 || retryIfInternalServerErrorLeft > 0)
+        ) {
+            if (api?.spotifyApiOptions?.enableDebugMode == true) {
+                Console.debug("Received internal server error $responseCode, attempting to retry ($retryIfInternalServerErrorLeft tries left)")
+            }
+            return executeInternal(
+                additionalHeaders,
+                retryIfInternalServerErrorLeft?.takeUnless { it == -1 }?.minus(1),
+                rateLimitRetryCount,
+                attemptedTokenRefresh
+            )
+        }
 
-                if (respCode == 429) {
-                    val ratelimit = e.response.headers["Retry-After"]!!.toLong() + 1L
-                    if (api?.spotifyApiOptions?.retryWhenRateLimited == true) {
-                        // println("The request ($url) was ratelimited for $ratelimit seconds at ${getCurrentTimeMs()}")
-                        delay(ratelimit * 1000)
-                        return execute(
-                            additionalHeaders,
-                            retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft
-                        )
-                    } else {
-                        throw SpotifyRatelimitedException(ratelimit)
-                    }
-                }
-
-                if (e.response.status.value == 401 && errorBody.contains("access token") &&
-                    api != null && api.spotifyApiOptions.automaticRefresh
-                ) {
-                    api.refreshToken()
-                    val newAdditionalHeaders =
-                        additionalHeaders?.toMutableList()?.filter { it.key != "Authorization" }?.toMutableList()
-                            ?: mutableListOf()
-                    newAdditionalHeaders.add(HttpHeader("Authorization", "Bearer ${api.token.accessToken}"))
-                    return execute(
-                        newAdditionalHeaders,
-                        retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft
-                    )
-                }
-
-                val error = errorBody.toObject(
+        if (responseCode == 429) {
+            val errorReason = try {
+                body.toObject(
                     ErrorResponse.serializer(),
                     api,
                     api?.spotifyApiOptions?.json ?: nonstrictJson
-                ).error
-                throw BadRequestException(error.copy(reason = (error.reason ?: "") + " URL: $url"))
-            } catch (ignored: ParseException) {
-                try {
-                    val error = errorBody.toObject(
-                        AuthenticationError.serializer(),
-                        api,
-                        api?.spotifyApiOptions?.json ?: nonstrictJson
-                    )
-                    throw AuthenticationException(error)
-                } catch (ignored: ParseException) {
-                    throw BadRequestException(e)
-                }
+                ).error.reason
+            } catch (_: ParseException) {
+                null
             }
+            if (errorReason == "QUOTA_EXCEEDED") {
+                throw SpotifyQuotaExceededException()
+            }
+
+            val retryAfter = response.headers["Retry-After"]?.toLongOrNull()?.coerceAtLeast(0)
+            if (
+                api?.spotifyApiOptions?.retryWhenRateLimited == true &&
+                retryAfter != null &&
+                retryAfter <= MAX_AUTOMATIC_RATE_LIMIT_WAIT_SECONDS &&
+                rateLimitRetryCount < MAX_AUTOMATIC_RATE_LIMIT_RETRIES
+            ) {
+                delay(retryAfter * 1000)
+                return executeInternal(
+                    additionalHeaders,
+                    retryIfInternalServerErrorLeft,
+                    rateLimitRetryCount + 1,
+                    attemptedTokenRefresh
+                )
+            }
+            throw SpotifyRatelimitedException(retryAfter ?: 0)
         }
+
+        if (responseCode == 401 && api != null && api.spotifyApiOptions.automaticRefresh && !attemptedTokenRefresh) {
+            api.refreshToken()
+            val newAdditionalHeaders =
+                additionalHeaders?.filter { it.key != "Authorization" }?.toMutableList() ?: mutableListOf()
+            newAdditionalHeaders.add(HttpHeader("Authorization", "Bearer ${api.token.accessToken}"))
+            return executeInternal(
+                newAdditionalHeaders,
+                retryIfInternalServerErrorLeft,
+                rateLimitRetryCount,
+                true
+            )
+        }
+
+        return HttpResponse(
+            responseCode = responseCode,
+            body = body,
+            headers = response.headers.entries().map { (key, value) ->
+                HttpHeader(key, value.getOrNull(0) ?: "null")
+            }
+        )
     }
 
     override fun toString(): String {
@@ -251,7 +212,7 @@ public class HttpRequest constructor(
     }
 
     internal companion object {
-        internal val httpClient = HttpClient {
+        internal var httpClient = HttpClient {
             expectSuccess = false
         }
     }

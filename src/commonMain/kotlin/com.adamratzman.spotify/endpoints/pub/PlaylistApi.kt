@@ -96,16 +96,24 @@ public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if the playlist cannot be found
      */
-    public suspend fun getPlaylistTracks(
+    public suspend fun getPlaylistItems(
         playlist: String,
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
         market: Market? = null
     ): PagingObject<PlaylistTrack> = get(
-        endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/tracks").with("limit", limit)
+        endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").with("limit", limit)
             .with("offset", offset).with("market", market?.getSpotifyId()).toString()
     )
         .toNonNullablePagingObject(PlaylistTrack.serializer(), null, api, json)
+
+    @Deprecated("Spotify renamed playlist tracks to items. Use getPlaylistItems instead.", ReplaceWith("getPlaylistItems(playlist, limit, offset, market)"))
+    public suspend fun getPlaylistTracks(
+        playlist: String,
+        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        offset: Int? = null,
+        market: Market? = null
+    ): PagingObject<PlaylistTrack> = getPlaylistItems(playlist, limit, offset, market)
 
     /**
      * Get the current image(s) associated with a specific playlist.

@@ -5,6 +5,7 @@ import com.adamratzman.spotify.SpotifyAppApi
 import com.adamratzman.spotify.SpotifyRestAction
 import com.adamratzman.spotify.endpoints.client.PlaylistSnapshot
 import com.adamratzman.spotify.utils.Market
+import kotlinx.serialization.json.JsonNames
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -46,10 +47,14 @@ public data class SimplePlaylist(
     @SerialName("primary_color") val primaryColor: String? = null,
     val public: Boolean? = null,
     @SerialName("snapshot_id") private val snapshotIdString: String,
-    val tracks: PlaylistTrackInfo,
+    @SerialName("items")
+    @JsonNames("tracks")
+    @Deprecated("Use items; Spotify renamed playlist tracks to items.")
+    val tracks: PlaylistTrackInfo = PlaylistTrackInfo("", null),
     val type: String
 ) : CoreObject() {
     val snapshot: PlaylistSnapshot get() = PlaylistSnapshot(snapshotIdString)
+    public val items: PlaylistTrackInfo get() = tracks
 
     /**
      * Converts this [SimplePlaylist] into a full [Playlist] object with the given
@@ -131,10 +136,14 @@ public data class Playlist(
     val owner: SpotifyPublicUser,
     val public: Boolean? = null,
     @SerialName("snapshot_id") private val snapshotIdString: String,
-    val tracks: PagingObject<PlaylistTrack>,
+    @SerialName("items")
+    @JsonNames("tracks")
+    @Deprecated("Use items; Spotify renamed playlist tracks to items.")
+    val tracks: PagingObject<PlaylistTrack> = PagingObject("", emptyList(), 0, offset = 0),
     val type: String
 ) : CoreObject() {
     val snapshot: PlaylistSnapshot get() = PlaylistSnapshot(snapshotIdString)
+    public val items: PagingObject<PlaylistTrack> get() = tracks
 
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = listOf(tracks, this)
 }

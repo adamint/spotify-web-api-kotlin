@@ -2,7 +2,6 @@
 package com.adamratzman.spotify.endpoints.client
 
 import com.adamratzman.spotify.GenericSpotifyApi
-import com.adamratzman.spotify.SpotifyClientApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyScope
 import com.adamratzman.spotify.endpoints.pub.PlaylistApi
@@ -12,7 +11,6 @@ import com.adamratzman.spotify.models.PlayableUri
 import com.adamratzman.spotify.models.Playlist
 import com.adamratzman.spotify.models.PlaylistUri
 import com.adamratzman.spotify.models.SimplePlaylist
-import com.adamratzman.spotify.models.UserUri
 import com.adamratzman.spotify.models.serialization.mapToJsonString
 import com.adamratzman.spotify.models.serialization.toNonNullablePagingObject
 import com.adamratzman.spotify.models.serialization.toObject
@@ -46,7 +44,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/playlists/create-playlist/)**
      *
-     * @param user The user’s Spotify user ID.
+     * @param user Deprecated. Spotify now creates playlists only for the authenticated user; pass null.
      * @param name The name for the new playlist, for example "Your Coolest Playlist" . This name does not need to be
      * unique; a user may have several playlists with the same name.
      * @param description
@@ -65,6 +63,9 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         collaborative: Boolean? = null,
         user: String? = null
     ): Playlist {
+        require(user == null) {
+            "Spotify now creates playlists only for the authenticated user. Omit the user argument."
+        }
         if (public == null || public) {
             requireScopes(SpotifyScope.PlaylistModifyPublic)
         } else if (collaborative == null || !collaborative) {
@@ -79,7 +80,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         if (collaborative != null) body += buildJsonObject { put("collaborative", collaborative) }
 
         return post(
-            endpointBuilder("/users/${UserUri(user ?: (api as SpotifyClientApi).getUserId()).id.encodeUrl()}/playlists").toString(),
+            endpointBuilder("/me/playlists").toString(),
             body.mapToJsonString()
         ).toObject(Playlist.serializer(), api, json)
     }
@@ -141,7 +142,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
             }
             if (position != null) body += buildJsonObject { put("position", position) }
             post(
-                endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/tracks").toString(),
+                endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").toString(),
                 body.mapToJsonString()
             )
         }
@@ -223,8 +224,12 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
      * @return A possibly-null [SimplePlaylist] if the playlist doesn't exist
      */
     public suspend fun getClientPlaylist(id: String): SimplePlaylist? {
-        val playlists = getClientPlaylists()
-        return playlists.items.find { it.id == id } ?: playlists.getAllItems().find { it?.id == id }
+        return try {
+            get(endpointBuilder("/playlists/${PlaylistUri(id).id.encodeUrl()}").toString())
+                .toObject(SimplePlaylist.serializer(), api, json)
+        } catch (e: BadRequestException) {
+            if (e.statusCode == 404) null else throw e
+        }
     }
 
     /**
@@ -275,7 +280,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         if (snapshotId != null) body += buildJsonObject { put("snapshot_id", snapshotId) }
 
         return put(
-            endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/tracks").toString(),
+            endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").toString(),
             body.mapToJsonString()
         ).toObject(PlaylistSnapshot.serializer(), api, json)
     }
@@ -305,7 +310,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
             )
         }
         put(
-            endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/tracks").toString(),
+            endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").toString(),
             body.mapToJsonString()
         )
     }
@@ -474,7 +479,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
             if (snapshotId != null) body += buildJsonObject { put("snapshot_id", snapshotId) }
             body += buildJsonObject {
                 put(
-                    "tracks",
+                    "items",
                     JsonArray(
                         chunk.map { (playable, positions) ->
                             val json = jsonMap()
@@ -495,7 +500,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
                 )
             }
             delete(
-                endpointBuilder("/playlists/${PlaylistUri(playlist).id}/tracks").toString(),
+                endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").toString(),
                 body = body.mapToJsonString()
             ).toObject(PlaylistSnapshot.serializer(), api, json)
         }.last()

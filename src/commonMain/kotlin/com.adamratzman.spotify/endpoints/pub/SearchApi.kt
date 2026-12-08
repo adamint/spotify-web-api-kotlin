@@ -105,9 +105,9 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param searchTypes A list of item types to search across. Search results include hits from all the specified item types.
      * @param limit Maximum number of results to return.
-    Default: 20
+    Default: 5
     Minimum: 1
-    Maximum: 50
+    Maximum: 10
     Note: The limit is applied within each type, not on the total response.
     For example, if the limit value is 3 and the type is artist,album, the response contains 3 artists and 3 albums.
      * @param offset The index of the first result to return.
@@ -127,7 +127,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         query: String,
         vararg searchTypes: SearchType,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = 5,
         offset: Int? = null,
         market: Market? = null,
         includeExternal: Boolean? = null,
@@ -173,7 +173,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchPlaylist(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = 5,
         offset: Int? = null,
         market: Market? = null,
         language: Language? = null
@@ -200,7 +200,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchArtist(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = 5,
         offset: Int? = null,
         market: Market? = null,
         language: Language? = null
@@ -227,7 +227,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchAlbum(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = 5,
         offset: Int? = null,
         market: Market? = null,
         language: Language? = null
@@ -254,7 +254,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchTrack(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = 5,
         offset: Int? = null,
         market: Market? = null,
         language: Language? = null
@@ -281,7 +281,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchShow(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = 5,
         offset: Int? = null,
         market: Market,
         language: Language? = null
@@ -308,7 +308,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchEpisode(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = 5,
         offset: Int? = null,
         market: Market,
         language: Language? = null
@@ -333,7 +333,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchAllTypes(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = 5,
         offset: Int? = null,
         market: Market,
         language: Language? = null
@@ -350,6 +350,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         includeExternal: Boolean? = null,
         language: Language? = null
     ): String {
+        require(limit == null || limit in 1..10) { "Search limit must be between 1 and 10. Provided: $limit" }
         val queryString = if (filters.isEmpty()) query
         else "$query ${filters.joinToString(" ") { "${it.filterType.id}:${it.filterValue}" }}"
 

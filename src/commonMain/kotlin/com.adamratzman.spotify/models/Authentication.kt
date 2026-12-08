@@ -30,13 +30,16 @@ public data class Token(
     @SerialName("refresh_token") var refreshToken: String? = null,
     @SerialName("scope") internal var scopeString: String? = null
 ) {
-    val expiresAt: Long get() = getCurrentTimeMs() + expiresIn * 1000
+    @Transient
+    private var issuedAtMs: Long = getCurrentTimeMs()
+
+    val expiresAt: Long get() = issuedAtMs + expiresIn * 1000L
 
     val scopes: List<SpotifyScope>? get() = scopeString?.let { str ->
         str.split(" ").mapNotNull { scope -> SpotifyScope.entries.find { it.uri.equals(scope, true) } }
     }
 
-    public fun shouldRefresh(): Boolean = getCurrentTimeMs() > expiresAt
+    public fun shouldRefresh(): Boolean = getCurrentTimeMs() >= expiresAt - 30_000L
 
     public companion object {
         public fun from(accessToken: String?, refreshToken: String?, scopes: List<SpotifyScope>, expiresIn: Int = 1): Token =

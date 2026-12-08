@@ -4,6 +4,7 @@
 package com.adamratzman.spotify
 
 import com.adamratzman.spotify.SpotifyException.BadRequestException
+import com.adamratzman.spotify.SpotifyException.RefreshTokenRejectedException
 import com.adamratzman.spotify.endpoints.client.*
 import com.adamratzman.spotify.endpoints.pub.*
 import com.adamratzman.spotify.http.*
@@ -188,6 +189,8 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
         return try {
             browse.getAvailableGenreSeeds()
             TokenValidityResponse(true, null)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             TokenValidityResponse(false, e)
         }
@@ -217,12 +220,22 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
      */
     public suspend fun refreshToken(): Token {
         val oldToken = token
-        val refreshedToken = spotifyApiOptions.refreshTokenProducer?.invoke(this)
-            ?: throw SpotifyException.ReAuthenticationNeededException(IllegalStateException("The refreshTokenProducer is null."))
+        val refreshedToken = try {
+            spotifyApiOptions.refreshTokenProducer?.invoke(this)
+                ?: throw SpotifyException.ReAuthenticationNeededException(
+                    IllegalStateException("The refreshTokenProducer is null.")
+                )
+        } catch (e: BadRequestException) {
+            if (e.message.orEmpty().contains("invalid_grant", ignoreCase = true)) {
+                throw RefreshTokenRejectedException(e)
+            }
+            throw e
+        }
 
         token = refreshedToken
         // Spotify may not provide a new refresh token
         if (token.refreshToken == null) token.refreshToken = oldToken.refreshToken
+        if (token.scopeString == null) token.scopeString = oldToken.scopeString
         
         spotifyApiOptions.onTokenRefresh?.invoke(this@SpotifyApi)
         spotifyApiOptions.afterTokenRefresh?.invoke(this@SpotifyApi)
@@ -275,14 +288,14 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
             shouldShowDialog: Boolean = false,
             state: String? = null
         ): String {
-            return "https://accounts.spotify.com/authorize/?client_id=$clientId" +
+            return "https://accounts.spotify.com/authorize/?client_id=${clientId.encodeUrl()}" +
                     "&response_type=${if (isImplicitGrantFlow) "token" else "code"}" +
-                    "&redirect_uri=$redirectUri" +
-                    (state?.let { "&state=$it" } ?: "") +
+                    "&redirect_uri=${redirectUri.encodeUrl()}" +
+                    (state?.let { "&state=${it.encodeUrl()}" } ?: "") +
                     if (scopes.isEmpty()) {
                         ""
                     } else {
-                        "&scope=${scopes.joinToString("%20") { it.uri }}" +
+                        "&scope=${scopes.joinToString(" ") { it.uri }.encodeUrl()}" +
                                 if (shouldShowDialog) "&show_dialog=$shouldShowDialog" else ""
                     }
         }
@@ -305,13 +318,13 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
             codeChallenge: String,
             state: String? = null
         ): String {
-            return "https://accounts.spotify.com/authorize/?client_id=$clientId" +
+            return "https://accounts.spotify.com/authorize/?client_id=${clientId.encodeUrl()}" +
                     "&response_type=code" +
-                    "&redirect_uri=$redirectUri" +
+                    "&redirect_uri=${redirectUri.encodeUrl()}" +
                     "&code_challenge_method=S256" +
-                    "&code_challenge=$codeChallenge" +
-                    (state?.let { "&state=$it" } ?: "") +
-                    if (scopes.isEmpty()) "" else "&scope=${scopes.joinToString("%20") { it.uri }}"
+                    "&code_challenge=${codeChallenge.encodeUrl()}" +
+                    (state?.let { "&state=${it.encodeUrl()}" } ?: "") +
+                    if (scopes.isEmpty()) "" else "&scope=${scopes.joinToString(" ") { it.uri }.encodeUrl()}"
         }
 
         /**
@@ -720,6 +733,10 @@ public suspend fun refreshSpotifyClientToken(
     refreshToken: String?,
     usesPkceAuth: Boolean
 ): Token {
+    if (refreshToken == null) {
+        throw SpotifyException.ReAuthenticationNeededException(message = "No refresh token is available; re-authorize the user.")
+    }
+
     fun getDefaultClientApiTokenBody(): Map<String, String?> {
         val map = mutableMapOf(
             "grant_type" to "refresh_token",
