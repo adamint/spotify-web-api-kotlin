@@ -63,6 +63,12 @@ Please see the [JS Spotify Web Playback SDK wrapper](#js-spotify-web-playback-sd
 **Note**: For information on how to integrate implicit/PKCE authentication, Spotify app remote, and Spotify broadcast notifications into 
 your application, please see the [Android README](README_ANDROID.md).
 
+### Runnable samples
+Small, runnable examples for Kotlin/JS browser PKCE, Kotlin Multiplatform
+Android/iOS playlist logic, and JVM/Kotlin Native desktop are in
+[`samples/`](samples/). Each sample documents setup, redirect URIs, scopes,
+run commands, expected results, and offline mock-engine tests.
+
 
 *If you declare any release types not named debug or release, you may see "Could not resolve com.adamratzman:spotify-api-kotlin-android:VERSION". You need to do the following for each release type not named debug or release:*
 ```

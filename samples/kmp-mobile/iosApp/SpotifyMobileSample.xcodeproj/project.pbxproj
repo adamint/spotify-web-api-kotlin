@@ -1,0 +1,186 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		A10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = { LastUpgradeCheck = 1500; };
+			buildConfigurationList = A10000000000000000000002;
+			compatibilityVersion = "Xcode 14.0";
+			mainGroup = A10000000000000000000003;
+			productRefGroup = A10000000000000000000004;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A10000000000000000000005,);
+		};
+		A10000000000000000000005 /* SpotifyMobileSample */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000006;
+			buildPhases = (
+				A10000000000000000000010,
+				A10000000000000000000011,
+				A10000000000000000000012,
+				A10000000000000000000013,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = SpotifyMobileSample;
+			productName = SpotifyMobileSample;
+			productReference = A10000000000000000000007;
+			productType = "com.apple.product-type.application";
+		};
+		A10000000000000000000003 /* Main group */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000008 /* ContentView.swift */,
+				A10000000000000000000009 /* SpotifyMobileApp.swift */,
+				A10000000000000000000014 /* Info.plist */,
+				A10000000000000000000004 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (A10000000000000000000007 /* SpotifyMobileSample.app */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000008 /* ContentView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = ContentView.swift;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000009 /* SpotifyMobileApp.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = SpotifyMobileApp.swift;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000014 /* Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = Info.plist;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000007 /* SpotifyMobileSample.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = SpotifyMobileSample.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		A10000000000000000000010 /* Build Kotlin framework */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputFileListPaths = ();
+			inputPaths = ();
+			name = "Build Kotlin framework";
+			outputFileListPaths = ();
+			outputPaths = ();
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "set -e\nrepo_root=\"${SRCROOT}/../../..\"\nif [[ \"${SDK_NAME}\" == iphonesimulator* ]]; then\n  if [[ \"${ARCHS}\" == *x86_64* ]]; then target=IosX64; else target=IosSimulatorArm64; fi\nelse\n  target=IosArm64\nfi\n\"${repo_root}/gradlew\" -p \"${SRCROOT}/..\" \":shared:link${CONFIGURATION}Framework${target}\"\n";
+		};
+		A10000000000000000000011 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000015 /* ContentView.swift in Sources */,
+				A10000000000000000000016 /* SpotifyMobileApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000012 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000013 /* Embed Kotlin framework */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			inputFileListPaths = ();
+			inputPaths = ();
+			name = "Embed Kotlin framework";
+			outputFileListPaths = ();
+			outputPaths = ();
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "set -e\nframework=\"${SRCROOT}/../shared/build/bin/${KOTLIN_TARGET}/$(echo ${CONFIGURATION} | tr '[:upper:]' '[:lower:]')Framework/SpotifyMobile.framework\"\nmkdir -p \"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}\"\ncp -R \"$framework\" \"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/\"\n";
+		};
+		A10000000000000000000015 /* ContentView.swift in Sources */ = { isa = PBXBuildFile; fileRef = A10000000000000000000008; };
+		A10000000000000000000016 /* SpotifyMobileApp.swift in Sources */ = { isa = PBXBuildFile; fileRef = A10000000000000000000009; };
+		A10000000000000000000002 /* Project configs */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A10000000000000000000020, A10000000000000000000021);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A10000000000000000000006 /* Target configs */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A10000000000000000000022, A10000000000000000000023);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A10000000000000000000020 /* Project Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = { SDKROOT = iphoneos; };
+			name = Debug;
+		};
+		A10000000000000000000021 /* Project Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = { SDKROOT = iphoneos; };
+			name = Release;
+		};
+		A10000000000000000000022 /* Target Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sample.mobile.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../shared/build/bin/$(KOTLIN_TARGET)/debugFramework";
+				OTHER_LDFLAGS = "-framework SpotifyMobile";
+				KOTLIN_TARGET = iosSimulatorArm64;
+				"KOTLIN_TARGET[sdk=iphoneos*]" = iosArm64;
+				"KOTLIN_TARGET[arch=x86_64]" = iosX64;
+				KOTLIN_FRAMEWORK_CONFIGURATION = debug;
+				SPOTIFY_CLIENT_ID = "";
+			};
+			name = Debug;
+		};
+		A10000000000000000000023 /* Target Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sample.mobile.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../shared/build/bin/$(KOTLIN_TARGET)/releaseFramework";
+				OTHER_LDFLAGS = "-framework SpotifyMobile";
+				KOTLIN_TARGET = iosSimulatorArm64;
+				"KOTLIN_TARGET[sdk=iphoneos*]" = iosArm64;
+				"KOTLIN_TARGET[arch=x86_64]" = iosX64;
+				KOTLIN_FRAMEWORK_CONFIGURATION = release;
+				SPOTIFY_CLIENT_ID = "";
+			};
+			name = Release;
+		};
+	};
+	rootObject = A10000000000000000000001;
+}
