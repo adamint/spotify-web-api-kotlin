@@ -93,7 +93,19 @@ packagingOptions {
 You can find a simple sample application demonstrating how to use spotify-web-api-kotlin in a modern Android app, as well as how to integrate with the Spotify app, [here](https://github.com/Nielssg/Spotify-Api-Test-App).
 
 ## Documentation
-The `spotify-web-api-kotlin` JavaDocs are hosted [here](https://adamint.github.io/spotify-web-api-kotlin-docs/).
+Getting started guides and recipes are maintained in the [`docs/` source](https://github.com/adamint/spotify-web-api-kotlin/tree/main/docs).
+The generated API reference is hosted [here](https://adamint.github.io/spotify-web-api-kotlin-docs/spotify-api-kotlin/com.adamratzman.spotify/index.html).
+
+To preview the versioned documentation source locally:
+
+```sh
+python3 -m venv /tmp/spotify-web-api-kotlin-docs-venv
+source /tmp/spotify-web-api-kotlin-docs-venv/bin/activate
+python -m pip install -r requirements-docs.txt
+mkdocs serve
+```
+
+Run `mkdocs build --strict` to build the static preview into `build/docs-site/`.
 
 ## Have a question?
 If you have a question, you can:

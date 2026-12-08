@@ -310,7 +310,7 @@ publishing { registerPublishing() }
 
 tasks {
     dokkaHtml {
-        outputDirectory.set(projectDir.resolve("docs"))
+        outputDirectory.set(layout.buildDirectory.dir("dokka"))
 
         dokkaSourceSets {
             configureEach {
@@ -318,7 +318,7 @@ tasks {
 
                 sourceLink {
                     localDirectory.set(file("src"))
-                    remoteUrl.set(uri("https://github.com/adamint/spotify-web-api-kotlin/tree/master/src").toURL())
+                    remoteUrl.set(uri("https://github.com/adamint/spotify-web-api-kotlin/tree/main/src").toURL())
                     remoteLineSuffix.set("#L")
                 }
             }
