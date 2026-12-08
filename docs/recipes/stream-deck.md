@@ -32,4 +32,4 @@ Bind a hardware button to a local action that calls one of these methods. Add a 
 - Report “no active device” clearly; don't retry it as a 429.
 - Request no extra scopes, and respect current Spotify rules for playback control.
 
-The method names above describe the current 4.1.3 API; check Dokka and the [provisional migration guide](../guides/migration-4.1.3.md) before upgrading.
+The method names above describe the current 4.1.3 API; check Dokka and the [migration guide](../guides/migration-4.1.3.md) before upgrading.

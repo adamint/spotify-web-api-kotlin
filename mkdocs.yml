@@ -36,3 +36,4 @@ nav:
       - Playlist cleanup tool: recipes/playlist-cleanup.md
   - Owner checklist:
       - Fresh Personal app smoke test: smoke-test.md
+  - Maintaining the docs: maintaining.md

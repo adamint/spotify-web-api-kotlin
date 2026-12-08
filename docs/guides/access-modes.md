@@ -17,7 +17,9 @@ For wider access, follow the current quota-mode page and Dashboard process. Spot
 
 ## SDK support status (read before coding)
 
-**Provisional for the Kotlin SDK:** Spotify's current platform rules include the 2026 Development Mode changes. Proposed SDK changes include renamed playlist/library APIs (`tracks` to `items`, library endpoints, and playlist listing changes) plus limited-quota gating. The SDK names, semantics, and release version are not final in this docs change. Use the existing [4.1.3 API reference](../reference.md) for 4.1.3 code, then check the migration guide and SDK release notes before adopting proposed API names.
+Spotify's February 2026 Development Mode changes replace playlist `/tracks` routes with `/items`, change playlist response fields, move playlist creation to `/me/playlists`, and replace per-type library save/remove/contains operations with URI-based `/me/library` operations. The library limit is 40 URIs per request; search defaults to 5 results and accepts at most 10. Extended Quota apps retain the legacy behavior described by Spotify.
+
+The upcoming SDK update will use the current routes and retain deprecated source-level aliases, without undocumented fallbacks. Exact Kotlin API names and the release version are not yet available; 4.1.3 does not automatically acquire these changes. Consult the [migration guide](migration-4.1.3.md) and SDK release notes before upgrading.
 
 If a call returns `403`, check the endpoint's current availability for the app's mode and the user's access. More scopes do not grant endpoints withheld by an app access mode.
 

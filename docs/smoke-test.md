@@ -1,27 +1,25 @@
 # Owner smoke test: a fresh Personal app
 
-**Goal:** in one fresh Spotify Developer app, complete PKCE login and make one read-only request as the owner. No Business/Extended Quota application, deployment, or client secret is needed.
+**Goal:** in one fresh Spotify Developer app, verify a browser PKCE read or create one private test playlist through the desktop sample. No Business/Extended Quota application, deployment, or client secret is needed.
 
 ## Before you start
 
 - Use a Spotify account eligible to own a Development Mode app (current quota guidance requires the owner to have Premium).
-- Have the repo checked out with the matching sample tree (currently being developed). Keep the Client ID in a local environment variable; do not put it in a public commit.
-- Choose one sample and use that sample's exact callback, host, and port. For the desktop sample, register `http://127.0.0.1:8080/callback`; never substitute `localhost`. For the browser sample use its configured callback (`http://127.0.0.1:5173/callback` in this guide).
+- Have the repo checked out with the sample tree. Keep the Client ID in a local environment variable; do not put it in a public commit.
+- Choose a sample and register its exact callback: desktop `http://127.0.0.1:8888/callback`, browser `http://127.0.0.1:8080/`, or mobile `spotify-sample://callback`.
 
 ## Create the app
 
 1. In the Spotify Developer Dashboard, create a new app and copy its Client ID.
 2. Add the chosen exact callback URI to the redirect URI allowlist. Save the settings.
 3. If the app has a user allowlist, add the owner account used for testing. The current Development Mode limit is five authorized users per app; new apps are also subject to the current endpoint restrictions.
-4. Run `cd samples/desktop` (or `cd samples/js-browser`) and follow that directory's README for its exact install/start command. Set the Client ID using the documented local configuration method. Do not add a client secret.
+4. For browser, copy the sample config and run `./gradlew -p samples/js-browser jsBrowserDevelopmentRun`. For desktop, set `SPOTIFY_CLIENT_ID` and `SPOTIFY_ACCESS_TOKEN`, then run `./gradlew -p samples/desktop runJvm`. Do not add a client secret.
 
-## Sign in and verify
+## Run and verify
 
-1. Start the sample and choose **Sign in with Spotify**.
-2. Approve only `user-read-private` for the desktop profile walkthrough; the browser now-playing walkthrough also uses `user-read-currently-playing`.
-3. Confirm Spotify returns to the registered callback and that the sample validates the OAuth `state`.
-4. Expected result: the desktop sample prints the signed-in profile display name; the browser sample renders the profile/currently-playing data it requested.
-5. Close the sample. Confirm the Client ID wasn't accidentally committed and tokens/verifiers were not printed in logs.
+1. For the browser, open `http://127.0.0.1:8080/`, choose **Sign in with Spotify**, and approve `user-read-currently-playing`. It validates `state` and displays the current track/artist or “Nothing is playing right now.”
+2. For desktop, request `user-top-read` and `playlist-modify-private`, perform a PKCE authorization, and supply the resulting short-lived token as `SPOTIFY_ACCESS_TOKEN`. The sample prints a private playlist URL.
+3. Close the sample. Confirm the Client ID wasn't accidentally committed and tokens/verifiers were not printed in logs.
 
 ## If it fails
 

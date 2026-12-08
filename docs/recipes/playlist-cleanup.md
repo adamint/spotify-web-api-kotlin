@@ -30,4 +30,4 @@ Use the preview to show proposed changes and ask the user to confirm each batch.
 - Require an explicit confirmation before destructive edits.
 - Re-read the playlist after each batch, and stop on permission errors, 429s, or a changed playlist snapshot.
 
-**Provisional API note:** Spotify's February 2026 guidance renames playlist `tracks` operations and fields to `items` for affected access modes. The Kotlin SDK mapping is still being validated. This recipe uses the current 4.1.3 surface; see the [migration guide](../guides/migration-4.1.3.md) before copying it against a newer SDK.
+**API note:** Spotify's February 2026 Development Mode changes rename playlist `tracks` operations and fields to `items`. This recipe uses the 4.1.3 surface, which predates those changes; see the [migration guide](../guides/migration-4.1.3.md) and the upcoming SDK release notes before using it with a Development Mode app.

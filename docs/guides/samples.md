@@ -1,33 +1,33 @@
 # Sample walkthroughs
 
-These are short guided paths through the companion sample projects. The sample source is being developed separately and is expected at `samples/js-browser`, `samples/kmp-mobile`, and `samples/desktop`. Those directories and READMEs are not present on this branch's `main` base yet, so exact sample run commands and sample-specific callbacks must be synchronized when the sample changes land; do not guess a task name or register a different URI.
+These walkthroughs reflect the sample branch `samples/multiplatform-examples` (PR #353). Read the sample README before running; the main SDK dependency upgrade is a separate branch, so its root toolchain versions do not automatically update sample-specific plugin pins.
 
-## Browser JavaScript: PKCE catalog/profile sample
+## Browser JavaScript: PKCE now-playing sample
 
-1. Create or select a Spotify app, copy only the Client ID, and register the browser sample's exact callback URI. For the documented local setup, use `http://127.0.0.1:5173/callback`.
+1. Create or select a Spotify app, copy only the Client ID, and register `http://127.0.0.1:8080/`.
 2. Add the signed-in test user to the app allowlist when required. For current Development Mode rules, the app owner also needs Premium.
-3. In `samples/js-browser`, install dependencies and start the dev server using the README's exact commands once the sample lands.
-4. Open the local URL printed by the server, choose **Sign in with Spotify**, approve `user-read-private` and/or `user-read-currently-playing`, then wait for the redirect.
-5. Expected result: the sample's page renders the profile or currently playing item. If the callback is rejected, compare scheme, host, port, path, and trailing slash with the dashboard entry and the sample config.
+3. Copy `config.example.js` to `config.js`, set the sample Client ID, and run `./gradlew -p samples/js-browser jsBrowserDevelopmentRun`.
+4. Open `http://127.0.0.1:8080/`, choose **Sign in with Spotify**, and approve `user-read-currently-playing`.
+5. Expected result: the sample page displays the current track and artist, or “Nothing is playing right now.” if no track is active.
 
 The browser flow uses PKCE; no app secret belongs in `.env`, a public build variable, or source control. For a production URL, use HTTPS and register the production callback separately.
 
 ## KMP mobile: Android/iOS shared API
 
-1. Open `samples/kmp-mobile` using Android Studio or its documented Gradle wrapper once the sample lands.
-2. Set the sample Client ID and add the callback configured in its platform manifest/project to the Spotify app. Keep the Android/iOS callback values aligned with the sample's redirect URI.
-3. Run the Android target on an emulator/device or the iOS target on a simulator/device, using the sample README's run target.
-4. Tap sign in, grant only the displayed scopes, and return to the app.
-5. Expected result: the sample renders the requested user data. If Android/iOS stays in the browser, verify its deep-link/app-link configuration before changing the Spotify redirect.
+1. Register `spotify-sample://callback` and request `user-top-read playlist-modify-private`.
+2. Complete PKCE token exchange in your chosen secure flow; the sample callback handler only displays the code.
+3. Install Android with `./gradlew -p samples/kmp-mobile/androidApp installDebug -PspotifyClientId="$SPOTIFY_CLIENT_ID"` or build iOS using the commands in [the KMP quickstart](../quickstarts/kmp-mobile.md).
+4. Paste the short-lived token into the app and choose **Create private top-tracks playlist**.
+5. Expected result: the sample displays a playlist URL. Offline shared test: `./gradlew -p samples/kmp-mobile :shared:jvmTest`.
 
-The shared library uses PKCE and contains no client secret. Follow platform documentation for Keychain/Keystore storage before persisting tokens.
+The sample-specific plugin pins still use Kotlin 1.9.22/Ktor 2.3.8 and, for Android, AGP 8.2.2. They have not yet been synchronized with the root SDK version upgrade; use the merged sample README for final pins before combining the branches.
 
 ## Desktop: local loopback PKCE
 
-1. In `samples/desktop`, follow its README to set `SPOTIFY_CLIENT_ID` and start the sample once the sample lands.
-2. Register the exact loopback callback printed/configured in that sample. Use `127.0.0.1`, not `localhost`.
-3. Choose sign-in in the app; the system browser opens Spotify. Approve access and return through the loopback callback.
-4. Expected result: the sample prints or displays the requested profile. If it times out, check that the callback listener is bound only to loopback and that it was started before opening the browser.
+1. Register `http://127.0.0.1:8888/callback`; use `127.0.0.1`, not `localhost`.
+2. Set `SPOTIFY_CLIENT_ID` and a short-lived PKCE user token as `SPOTIFY_ACCESS_TOKEN`.
+3. Run `./gradlew -p samples/desktop runJvm`.
+4. Expected result: the sample creates a private playlist from top tracks and prints the Spotify playlist URL. Offline tests: `./gradlew -p samples/desktop jvmTest linuxX64Test`.
 
 Desktop PKCE does not require the Spotify client secret. For the supported targets and engine setup, use the sample project's Gradle configuration.
 

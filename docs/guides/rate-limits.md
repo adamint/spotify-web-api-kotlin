@@ -11,7 +11,9 @@ Spotify calculates the Web API rate limit over a rolling **30-second** window. T
 3. Cache stable responses, avoid polling unchanged state, batch supported endpoints, and paginate only as needed.
 4. Keep retry bounds and surface a useful error when the delay is too long.
 
-`SpotifyApiOptions.retryWhenRateLimited` is enabled by default in 4.1.3. That version retries on any 429 after waiting for `Retry-After`; it does not inspect the response body for `QUOTA_EXCEEDED`, so it can keep retrying an exhausted development quota. For applications that must surface quota exhaustion promptly, set `retryWhenRateLimited = false` and handle `SpotifyRatelimitedException` explicitly instead of wrapping SDK calls in another unbounded retry loop.
+`SpotifyApiOptions.retryWhenRateLimited` is enabled by default in 4.1.3. That version retries on any 429 after waiting for `Retry-After`; it does not inspect the response body for `QUOTA_EXCEEDED`, so it can keep retrying an exhausted development quota. Setting `retryWhenRateLimited = false` avoids that retry loop when the header is present and throws `SpotifyRatelimitedException`, but 4.1.3 does not expose the quota reason through that exception and assumes the header is present. Upgrade to the SDK version with quota-aware handling when available; do not wrap 4.1.3 calls in another unbounded retry loop.
+
+The upcoming SDK update treats `QUOTA_EXCEEDED` as a terminal quota error and caps retries for short-window 429s while honoring `Retry-After`. Check the SDK release notes for availability and exact error types.
 
 ```kotlin
 val api = spotifyClientPkceApi(

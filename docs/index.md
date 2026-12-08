@@ -2,6 +2,8 @@
 
 `spotify-web-api-kotlin` is a Kotlin Multiplatform wrapper for Spotify's Web API. It supports browser JavaScript, Android, JVM, and Kotlin/Native targets. The library version covered by these guides is **4.1.3**; check the migration page before copying API names from proposed work on the SDK.
 
+The repository toolchain on the dependency-upgrade branch is **JDK 17**, **Gradle 8.14.8**, **Kotlin 2.4.21**, **Android Gradle Plugin 8.13.2**, and **Dokka 2.2.0**. Its Ktor version is **3.6.2**. The released library examples below still use artifact `4.1.3`; toolchain versions are not the library's Maven version.
+
 ## Pick a quickstart
 
 - **Browser app:** [JavaScript + Authorization Code with PKCE](quickstarts/js-browser.md). Never ship a client secret to a browser.
@@ -74,4 +76,4 @@ Keep the access and refresh tokens in platform-appropriate secure storage. Do no
 
 ## What exists today
 
-The current release is [4.1.3](https://github.com/adamint/spotify-web-api-kotlin/releases/tag/v4.1.3). The [generated Dokka reference](reference.md) documents the published API. Sample walkthroughs and hobbyist recipes are linked from the navigation; some API adaptations for Spotify's 2026 changes are explicitly marked provisional while SDK work is in progress.
+The current release is [4.1.3](https://github.com/adamint/spotify-web-api-kotlin/releases/tag/v4.1.3). The [generated Dokka reference](reference.md) documents the published API. The migration guide describes Spotify's confirmed 2026 changes; the corresponding SDK update has not yet been released.

@@ -105,7 +105,9 @@ public abstract class SpotifyBroadcastEventData(public val type: SpotifyBroadcas
  * @param artistName The track artist.
  * @param albumName The album name.
  * @param trackName The track name.
- * @param trackLengthInSec Length of the track, in seconds.
+ * @param trackLengthInSec The unmodified `length` broadcast extra. Despite this property's name,
+ * the value has been reported in milliseconds. Spotify's documentation describes it as seconds;
+ * verify the unit against the Spotify app version before converting or displaying it.
  * @param timeSentInMs When the notification was sent.
  */
 public data class SpotifyMetadataChangedData(
@@ -113,6 +115,7 @@ public data class SpotifyMetadataChangedData(
     val artistName: String,
     val albumName: String,
     val trackName: String,
+    /** Raw `length` extra; reported in milliseconds despite the property name. */
     val trackLengthInSec: Int,
     val timeSentInMs: Long
 ) : SpotifyBroadcastEventData(SpotifyBroadcastType.MetadataChanged)

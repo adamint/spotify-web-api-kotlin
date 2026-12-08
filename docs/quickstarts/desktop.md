@@ -18,9 +18,9 @@ For a Kotlin Multiplatform desktop project, put the dependency in `commonMain` a
 
 ## Configure the app
 
-Register `http://127.0.0.1:8080/callback` in the Spotify Developer Dashboard. Do not use `http://localhost:8080/callback`: current Spotify guidance requires loopback IP literals. The path and port must match the registered URI exactly; only PKCE loopback callbacks have Spotify's documented port exception. Keep the local callback listener bound to loopback, not a public interface.
+Register `http://127.0.0.1:8888/callback` in the Spotify Developer Dashboard. Do not use `http://localhost:8888/callback`: current Spotify guidance requires loopback IP literals. The path and port must match the registered URI exactly; only PKCE loopback callbacks have Spotify's documented port exception. Keep the local callback listener bound to loopback, not a public interface.
 
-Request just the required scopes. For this read-only smoke example use `user-read-private`. Generate a random PKCE verifier and S256 challenge, pass a random `state`, open the authorization URL in the system browser, and validate `state` when the listener receives the callback.
+The sample requires `user-top-read` and `playlist-modify-private`. Generate a random PKCE verifier and S256 challenge, pass a random `state`, open the authorization URL in the system browser, and validate `state` when the callback is received. The sample accepts the resulting access token via `SPOTIFY_ACCESS_TOKEN`; it does not persist it.
 
 ## Exchange the code and call the API
 
@@ -30,7 +30,7 @@ import com.adamratzman.spotify.spotifyClientPkceApi
 suspend fun main() {
     val api = spotifyClientPkceApi(
         clientId = System.getenv("SPOTIFY_CLIENT_ID"),
-        redirectUri = "http://127.0.0.1:8080/callback",
+        redirectUri = "http://127.0.0.1:8888/callback",
         authorizationCode = callbackCode,
         pkceCodeVerifier = savedVerifier
     ).build()
@@ -39,11 +39,19 @@ suspend fun main() {
 }
 ```
 
-`callbackCode` and `savedVerifier` stand for values produced by the callback/PKCE handler; never hard-code them. The PKCE builder performs the token exchange and refresh setup. The owner should store durable tokens in the operating system's credential store.
+This illustrates the library exchange API; the sample itself expects an access token after your PKCE exchange. `callbackCode` and `savedVerifier` stand for values produced by a PKCE handler; never hard-code them. Keep durable tokens in the operating system's credential store.
 
 ## Run the desktop sample
 
-The companion desktop project is being developed for `samples/desktop`. When its project files are present, follow its README for the Gradle wrapper task and host prerequisites. Register the callback URI printed by the sample, launch the sample, approve the consent screen, and expect a profile name to be printed after the loopback redirect.
+The `samples/desktop` README requires JDK 17. Set the client ID and short-lived user access token, then run from the repository root:
+
+```sh
+export SPOTIFY_CLIENT_ID='your-client-id'
+export SPOTIFY_ACCESS_TOKEN='short-lived-user-access-token'
+./gradlew -p samples/desktop runJvm
+```
+
+The sample creates a private playlist from the user's top tracks and prints its URL. `SPOTIFY_PLAYLIST_NAME` can optionally override the playlist name. Offline tests: `./gradlew -p samples/desktop jvmTest linuxX64Test`; Linux Native execution: `./gradlew -p samples/desktop linuxX64Run`.
 
 ## References
 

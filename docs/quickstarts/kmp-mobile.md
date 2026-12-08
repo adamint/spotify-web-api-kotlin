@@ -22,13 +22,12 @@ Use the app's existing Ktor platform engine. Do not add a client secret to `comm
 
 ## App registration and callback
 
-For this walkthrough, register the exact redirect URI `com.example.spotify://callback` in the Spotify Developer Dashboard. Replace the example scheme with a reverse-domain scheme unique to your app, and configure the same URI in both platform projects:
+The runnable sample registers `spotify-sample://callback` in the Spotify Developer Dashboard:
 
-- **Android:** add an intent filter for `VIEW`, `DEFAULT`, and `BROWSABLE` with scheme `com.example.spotify` and host `callback`; verify the returned `state` before consuming `code`.
-- **iOS:** register `com.example.spotify` under URL Types (or configure a Universal Link), then route the callback to the shared auth handoff.
-- **Both:** generate a fresh random PKCE verifier and `S256` challenge for each login attempt, store the verifier only until the callback, and send the same redirect URI in the authorization request and code exchange.
+- **Android:** the manifest handles `spotify-sample://callback` with a `VIEW` intent filter (`scheme=spotify-sample`, `host=callback`).
+- **iOS:** `Info.plist` registers the `spotify-sample` URL scheme, and SwiftUI's `onOpenURL` handler reads the returned `code` or `error`.
 
-Request the minimum scopes. For profile read, use `user-read-private`. For a now-playing view, use `user-read-currently-playing` (or `user-read-playback-state` when also reading device/playback state).
+The sample needs `user-top-read` and `playlist-modify-private`. Its callback handler displays the returned authorization code; the sample itself accepts a short-lived access token so its shared playlist logic stays focused. Complete PKCE token exchange in a secure flow, then supply the token to the sample. It does not persist the token.
 
 ## Build the user API
 
@@ -43,7 +42,7 @@ suspend fun makeSpotifyApi(
     codeVerifier: String
 ) = spotifyClientPkceApi(
     clientId = clientId,
-    redirectUri = "com.example.spotify://callback",
+    redirectUri = "spotify-sample://callback",
     authorizationCode = authorizationCode,
     pkceCodeVerifier = codeVerifier
 ).build()
@@ -53,9 +52,29 @@ Keep tokens in Android Keystore-backed storage or iOS Keychain-backed storage wh
 
 ## Run the mobile sample
 
-The companion sample is being developed for `samples/kmp-mobile`. When its project files are present, open the project in Android Studio, select the sample app target, and run it on an emulator or device. Add the sample's exact callback and Client ID to the Dashboard first. A successful run returns to the app and renders the signed-in user or other screen requested by the sample.
+The runnable sample is at `samples/kmp-mobile`. It uses Android API 34 and JDK 17; the sample branch README pins AGP 8.2.2, Kotlin 1.9.22, Ktor 2.3.8, serialization 1.6.2, and coroutines 1.7.3. These sample-specific pins have not yet been synchronized with the root SDK dependency upgrade (AGP 8.13.2, Kotlin 2.4.21, Ktor 3.6.2). Use the versions in the merged sample README once it is reconciled.
 
-Follow the sample README for platform-specific callback setup and executable Gradle tasks; the app's registered URI must match the sample configuration character-for-character.
+For Android, set the Client ID and install from the repository root:
+
+```sh
+export SPOTIFY_CLIENT_ID='your-client-id'
+./gradlew -p samples/kmp-mobile/androidApp installDebug -PspotifyClientId="$SPOTIFY_CLIENT_ID"
+```
+
+Open **Spotify playlist sample**, paste a user token, choose **Create private top-tracks playlist**, and expect a playlist URL. The offline shared test is `./gradlew -p samples/kmp-mobile :shared:jvmTest`.
+
+For iOS, on a Mac with Xcode, run:
+
+```sh
+export SPOTIFY_CLIENT_ID='your-client-id'
+cd samples/kmp-mobile/iosApp
+xcodebuild -project SpotifyMobileSample.xcodeproj \
+  -scheme SpotifyMobileSample \
+  -destination 'generic/platform=iOS Simulator' \
+  SPOTIFY_CLIENT_ID="$SPOTIFY_CLIENT_ID" build
+```
+
+Set the `SPOTIFY_CLIENT_ID` user-defined build setting (or local `SpotifyClientId` value) before building. Run the app, paste a token, choose **Create private playlist**, and expect a playlist URL.
 
 ## References
 

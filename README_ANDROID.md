@@ -282,6 +282,11 @@ easily register your created broadcast receiver.
 An example implementation of `AbstractSpotifyBroadcastReceiver` and use of `registerSpotifyBroadcastReceiver` 
 are provided below. Please see the sample app for a complete implementation.
 
+`SpotifyMetadataChangedData.trackLengthInSec` contains the unmodified `length` extra. Despite the
+property name, this has been reported in milliseconds; Spotify's
+[Android notification documentation](https://developer.spotify.com/documentation/android/tutorials/android-media-notifications)
+describes the extra as seconds, so verify the unit against the Spotify app version before displaying it.
+
 ```kotlin
 class SpotifyBroadcastReceiver(val activity: ViewBroadcastsActivity) : AbstractSpotifyBroadcastReceiver() {
     override fun onMetadataChanged(data: SpotifyMetadataChangedData) {

@@ -19,9 +19,9 @@ kotlin {
 ## Register an app and callback
 
 1. Create a Spotify Developer app and copy its **Client ID** (not a client secret).
-2. Register exactly `http://127.0.0.1:5173/callback` as a redirect URI for the local browser sample. Spotify requires an exact match; use `127.0.0.1`, not `localhost`.
+2. Register exactly `http://127.0.0.1:8080/` as a redirect URI for the local browser sample. Spotify requires an exact match; use `127.0.0.1`, not `localhost`.
 3. Add the Spotify account that will test the app to its user allowlist if the Dashboard requires it.
-4. Request only the scopes the screen needs. Reading a private profile requires `user-read-private`; reading the user's current track requires `user-read-currently-playing`.
+4. Request `user-read-currently-playing` for the browser sample.
 
 For production, use an HTTPS callback you control and register that exact URL. PKCE protects authorization-code exchange; it does not make arbitrary third-party JavaScript trustworthy.
 
@@ -52,8 +52,8 @@ const authorize = new URL("https://accounts.spotify.com/authorize");
 authorize.search = new URLSearchParams({
   client_id: clientId,
   response_type: "code",
-  redirect_uri: "http://127.0.0.1:5173/callback",
-  scope: "user-read-private user-read-currently-playing",
+  redirect_uri: "http://127.0.0.1:8080/",
+  scope: "user-read-currently-playing",
   code_challenge_method: "S256",
   code_challenge: codeChallenge,
   state,
@@ -66,7 +66,7 @@ window.location.assign(authorize);
 ```kotlin
 val api = spotifyClientPkceApi(
     clientId = clientId,
-    redirectUri = "http://127.0.0.1:5173/callback",
+    redirectUri = "http://127.0.0.1:8080/",
     authorizationCode = codeFromCallback,
     pkceCodeVerifier = verifierFromSession
 ).build()
@@ -76,7 +76,13 @@ Delete the verifier and state after exchange. The library exchanges the code and
 
 ## Try the browser sample
 
-The companion browser sample is being developed for `samples/js-browser`. Once it is present, follow its README for the exact install and run commands; keep the registered callback synchronized with the sample's configured host, port, and path. The expected result is a signed-in profile or requested catalog data after redirect.
+Copy `samples/js-browser/src/jsMain/resources/config.example.js` to `samples/js-browser/src/jsMain/resources/config.js`, set `window.SPOTIFY_CLIENT_ID` in the ignored local file, then run from the repository root:
+
+```sh
+./gradlew -p samples/js-browser jsBrowserDevelopmentRun
+```
+
+Open `http://127.0.0.1:8080/`, choose **Sign in with Spotify**, approve access, and return to the page. It shows the current track and artist or “Nothing is playing right now.” The sample stores its short-lived user token in `sessionStorage` and contains no client secret. Its build dependencies are independently pinned in the sample project; see [Maintaining the documentation](../maintaining.md) for the main SDK toolchain.
 
 ## More
 
