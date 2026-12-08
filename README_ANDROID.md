@@ -168,9 +168,11 @@ pkceClassBackTo = classBackTo // from the previous code sample, return to an act
 startSpotifyClientPkceLoginActivity(YOUR_CLASS_IMPLEMENTING_PKCE_LOGIN_ACTIVITY::class.java)
 ```
 
-#### 4. ???
+#### 4. Handle the authentication result
 
-#### 5. Profit (more accurately, your onSuccess or onFailure methods will be called)
+After Spotify redirects back to this activity, the library exchanges the authorization code for a token and calls
+`onSuccess(api)` with a `SpotifyClientApi`. If authentication fails, it calls `onFailure(exception)`. Store or use the
+API in `onSuccess`, as shown in the example above.
 
 ### Implicit auth
 Implicit grant authorization, provided by wrapping the `spotify-auth` library, returns a temporary, non-refreshable 
@@ -246,9 +248,11 @@ SpotifyDefaultCredentialStore.activityBackOnImplicitAuth = classBackTo // use if
 startSpotifyImplicitLoginActivity(SpotifyImplicitLoginActivityImpl::class.java)
 ```
 
-#### 4. ???
+#### 4. Handle the authentication result
 
-#### 5. Profit (more accurately, your onSuccess or onFailure methods will be called)
+After the user completes Spotify authorization, the library calls `onSuccess(spotifyApi)` with a
+`SpotifyImplicitGrantApi`. If authentication fails, it calls `onFailure(errorMessage)`. Store or use the API in
+`onSuccess`, as shown in the example above; implicit-grant tokens are temporary and cannot be refreshed.
 
 
 ### Using SpotifyApi in your application
