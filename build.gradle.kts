@@ -2,7 +2,7 @@
 
 import com.fasterxml.jackson.databind.json.JsonMapper
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
-import org.jetbrains.kotlin.gradle.plugin.KotlinJsCompilerType
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackOutput.Target
 
@@ -77,7 +77,7 @@ kotlin {
     jvmToolchain(17)
 
     androidTarget {
-        compilations.all { kotlinOptions.jvmTarget = "17" }
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 
         mavenPublication { setupPom(artifactId) }
 
@@ -87,9 +87,7 @@ kotlin {
     }
 
     jvm {
-        compilations.all {
-            kotlinOptions.jvmTarget = "1.8"
-        }
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_1_8) }
         testRuns["test"].executionTask.configure {
             useJUnit()
         }
@@ -97,7 +95,7 @@ kotlin {
         mavenPublication { setupPom(artifactId) }
     }
 
-    js(KotlinJsCompilerType.IR) {
+    js {
         mavenPublication { setupPom(artifactId) }
 
         browser {
@@ -306,10 +304,9 @@ kotlin {
         }
     }
 
-    publishing {
-        registerPublishing()
-    }
 }
+
+publishing { registerPublishing() }
 
 tasks {
     dokkaHtml {
@@ -369,7 +366,7 @@ tasks {
         val targetName = "ios" + if (sdkName.startsWith("iphoneos")) "Arm64" else "X64"
         val framework = kotlin.targets.getByName<KotlinNativeTarget>(targetName).binaries.getFramework(mode)
         inputs.property("mode", mode)
-        dependsOn(framework.linkTask)
+        dependsOn(framework.linkTaskProvider)
         val targetDir = File(layout.buildDirectory.asFile.get(), "xcode-frameworks")
         from({ framework.outputDirectory })
         into(targetDir)
