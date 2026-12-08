@@ -7,6 +7,8 @@ Run the credential-free JVM regression suite without configuring Android:
 ```
 
 The separate multiplatform build requires Google Maven and platform toolchains.
+Its CI matrix compiles the target test sources and runs `OfflineSmokeTest`;
+the older integration suite still requires Spotify credentials.
 
 We use the multiplatform kotlin.test framework to run tests.
 
