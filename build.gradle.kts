@@ -64,7 +64,7 @@ android {
 val dokkaJar: TaskProvider<Jar> by tasks.registering(Jar::class) {
     group = JavaBasePlugin.DOCUMENTATION_GROUP
     description = "spotify-web-api-kotlin generated documentation"
-    from(tasks.dokkaHtml)
+    from(tasks.dokkaGeneratePublicationHtml)
     archiveClassifier.set("javadoc")
 }
 
@@ -308,23 +308,23 @@ kotlin {
 
 publishing { registerPublishing() }
 
-tasks {
-    dokkaHtml {
+dokka {
+    dokkaPublications.html {
         outputDirectory.set(layout.buildDirectory.dir("dokka"))
-
-        dokkaSourceSets {
-            configureEach {
-                skipDeprecated.set(true)
-
-                sourceLink {
-                    localDirectory.set(file("src"))
-                    remoteUrl.set(uri("https://github.com/adamint/spotify-web-api-kotlin/tree/main/src").toURL())
-                    remoteLineSuffix.set("#L")
-                }
-            }
-        }
     }
 
+    dokkaSourceSets.configureEach {
+        skipDeprecated.set(true)
+
+        sourceLink {
+            localDirectory.set(file("src"))
+            remoteUrl("https://github.com/adamint/spotify-web-api-kotlin/tree/main/src")
+            remoteLineSuffix.set("#L")
+        }
+    }
+}
+
+tasks {
     spotless {
         kotlin {
             target("**/*.kt")
@@ -337,7 +337,7 @@ tasks {
     val publishAllPublicationsToNexusRepositoryWithTests by registering(Task::class) {
         dependsOn.add(check)
         dependsOn.add("publishAllPublicationsToNexusRepository")
-        dependsOn.add(dokkaHtml)
+        dependsOn.add("dokkaGeneratePublicationHtml")
     }
 
     withType<Test> {

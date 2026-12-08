@@ -32,7 +32,7 @@ jobs:
         run: |
           python -m pip install -r requirements-docs.txt
           python -m mkdocs build --strict
-          ./gradlew dokkaHtml --no-daemon
+          ./gradlew dokkaGeneratePublicationHtml --no-daemon
           cp build/docs-site/index.html "$RUNNER_TEMP/guides-index.html"
           cp -a build/dokka/. build/docs-site/
           mv build/docs-site/index.html build/docs-site/api-reference.html

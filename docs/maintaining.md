@@ -13,7 +13,7 @@ python -m pip install -r requirements-docs.txt
 mkdocs serve
 ```
 
-For a static build run `mkdocs build --strict`; it writes to `build/docs-site/`. Generate the API reference separately with `./gradlew dokkaHtml`, which writes to `build/dokka/`. The SDK upgrade branch uses JDK 17, Gradle 8.14.8, Kotlin 2.4.21, AGP 8.13.2, Dokka 2.2.0, and Ktor 3.6.2. The independent sample projects currently pin older Kotlin/Ktor versions in their own build files; reconcile those pins before combining the sample and SDK-upgrade branches.
+For a static build run `mkdocs build --strict`; it writes to `build/docs-site/`. Generate the API reference separately with `./gradlew dokkaGeneratePublicationHtml`, which writes to `build/dokka/`. The SDK upgrade branch uses JDK 17, Gradle 8.14.8, Kotlin 2.4.21, AGP 8.13.2, Dokka 2.2.0, and Ktor 3.6.2. The independent sample projects currently pin older Kotlin/Ktor versions in their own build files; reconcile those pins before combining the sample and SDK-upgrade branches.
 
 ## Future Pages publication
 
