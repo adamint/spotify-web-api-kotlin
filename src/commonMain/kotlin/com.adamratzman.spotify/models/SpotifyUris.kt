@@ -24,7 +24,7 @@ private fun String.matchType(type: String, allowColon: Boolean): String? {
     return match[1].takeIf { it.isNotBlank() || match[2].isEmpty() } ?: match[2].takeIf { it.isNotEmpty() }
 }
 
-private fun String.matchesUserCollectionUri() = this.matches("^spotify:user:([^:]+):collection".toRegex())
+private fun String.matchesUserCollectionUri() = this.matches("^spotify:user:([^:]+):collection$".toRegex())
 
 private fun String.add(type: String, allowColon: Boolean): String {
     if (type == UserCollectionUriType && matchesUserCollectionUri()) {

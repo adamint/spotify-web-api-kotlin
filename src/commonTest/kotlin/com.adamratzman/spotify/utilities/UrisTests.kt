@@ -3,6 +3,7 @@ package com.adamratzman.spotify.utilities
 
 import com.adamratzman.spotify.models.AlbumUri
 import com.adamratzman.spotify.models.ArtistUri
+import com.adamratzman.spotify.models.CollectionUri
 import com.adamratzman.spotify.models.LocalTrackUri
 import com.adamratzman.spotify.models.PlayableUri
 import com.adamratzman.spotify.models.PlaylistUri
@@ -202,6 +203,14 @@ class UrisTests {
 
         assertFailsWith<SpotifyUriException> {
             UserCollectionUri("spotify:user:testuser").uri
+        }
+
+        assertFailsWith<SpotifyUriException> {
+            UserCollectionUri("spotify:user:adamratzman1:collection:extra")
+        }
+
+        assertFailsWith<SpotifyUriException> {
+            CollectionUri("spotify:user:adamratzman1:collection:extra")
         }
 
         assertEquals(
