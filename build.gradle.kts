@@ -1,9 +1,8 @@
 @file:Suppress("UnstableApiUsage")
 
 import com.fasterxml.jackson.databind.json.JsonMapper
-import org.jetbrains.dokka.gradle.DokkaTask
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
-import org.jetbrains.kotlin.gradle.plugin.KotlinJsCompilerType
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackOutput.Target
 
@@ -13,25 +12,13 @@ plugins {
     signing
     id("com.android.library")
     kotlin("plugin.serialization")
-    id("com.diffplug.spotless") version "6.21.0"
-    id("com.moowork.node") version "1.3.1"
-    id("org.jetbrains.dokka") version "1.9.0"
+    id("com.diffplug.spotless") version "8.10.4"
+    id("org.jetbrains.dokka")
 }
 
 repositories {
     google()
     mavenCentral()
-}
-
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    dependencies {
-        classpath("com.android.tools.build:gradle:") // resolved in settings.gradle.kts
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:") // resolved in settings.gradle.kts
-    }
 }
 
 // --- spotify-web-api-kotlin info ---
@@ -90,7 +77,7 @@ kotlin {
     jvmToolchain(17)
 
     androidTarget {
-        compilations.all { kotlinOptions.jvmTarget = "17" }
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 
         mavenPublication { setupPom(artifactId) }
 
@@ -100,9 +87,7 @@ kotlin {
     }
 
     jvm {
-        compilations.all {
-            kotlinOptions.jvmTarget = "1.8"
-        }
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_1_8) }
         testRuns["test"].executionTask.configure {
             useJUnit()
         }
@@ -110,7 +95,7 @@ kotlin {
         mavenPublication { setupPom(artifactId) }
     }
 
-    js(KotlinJsCompilerType.IR) {
+    js {
         mavenPublication { setupPom(artifactId) }
 
         browser {
@@ -210,6 +195,7 @@ kotlin {
         }
 
         val commonJvmLikeTest by creating {
+            dependsOn(commonTest.get())
             dependencies {
                 implementation(kotlin("test-junit"))
                 implementation("com.sparkjava:spark-core:$sparkVersion")
@@ -234,6 +220,11 @@ kotlin {
         }
 
         jvmTest.get().dependsOn(commonJvmLikeTest)
+        jvmTest {
+            dependencies {
+                implementation("io.ktor:ktor-client-mock:$ktorVersion")
+            }
+        }
 
         jsMain {
             dependencies {
@@ -313,10 +304,9 @@ kotlin {
         }
     }
 
-    publishing {
-        registerPublishing()
-    }
 }
+
+publishing { registerPublishing() }
 
 tasks {
     dokkaHtml {
@@ -356,6 +346,19 @@ tasks {
         }
     }
 
+    val jvmTestTask = named<Test>("jvmTest")
+    register<Test>("fastTest") {
+        group = JavaBasePlugin.VERIFICATION_GROUP
+        description = "Runs credential-free, offline JVM regression tests."
+        testClassesDirs = jvmTestTask.get().testClassesDirs
+        classpath = jvmTestTask.get().classpath
+        dependsOn("jvmTestClasses")
+        filter {
+            includeTestsMatching("com.adamratzman.spotify.FastJvmRegressionTest")
+        }
+        useJUnit()
+    }
+
     val packForXcode by creating(Sync::class) {
         group = "build"
         val mode = System.getenv("CONFIGURATION") ?: "DEBUG"
@@ -363,7 +366,7 @@ tasks {
         val targetName = "ios" + if (sdkName.startsWith("iphoneos")) "Arm64" else "X64"
         val framework = kotlin.targets.getByName<KotlinNativeTarget>(targetName).binaries.getFramework(mode)
         inputs.property("mode", mode)
-        dependsOn(framework.linkTask)
+        dependsOn(framework.linkTaskProvider)
         val targetDir = File(layout.buildDirectory.asFile.get(), "xcode-frameworks")
         from({ framework.outputDirectory })
         into(targetDir)
