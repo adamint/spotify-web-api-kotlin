@@ -393,7 +393,7 @@ public class UserCollectionUri(input: String) : CollectionUri(input, UserCollect
 public object UserCollectionUriSerializer : KSerializer<UserCollectionUri> by SimpleUriSerializer(::UserCollectionUri)
 
 /**
- * Convert a show id or uri string to a [ShowUri] object
+ * Convert a user collection ID or URI string (such as `spotify:user:<user>:collection`) to a [UserCollectionUri] object.
  */
 public fun String.toUserCollectionUri(): UserCollectionUri = UserCollectionUri(this)
 
