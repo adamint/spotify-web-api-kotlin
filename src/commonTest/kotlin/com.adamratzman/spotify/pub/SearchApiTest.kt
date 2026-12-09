@@ -6,11 +6,16 @@ package com.adamratzman.spotify.pub
 import com.adamratzman.spotify.AbstractTest
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyException
+import com.adamratzman.spotify.SpotifyApiOptions
+import com.adamratzman.spotify.SpotifyImplicitGrantApi
 import com.adamratzman.spotify.assertFailsWithSuspend
 import com.adamratzman.spotify.endpoints.pub.SearchApi
 import com.adamratzman.spotify.models.SearchFilter
 import com.adamratzman.spotify.models.SearchFilterType.Artist
+import com.adamratzman.spotify.models.SearchFilterType.Year
+import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.runTestOnDefaultDispatcher
+import com.adamratzman.spotify.utils.Language
 import com.adamratzman.spotify.utils.Market
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
@@ -36,6 +41,41 @@ class SearchApiTest : AbstractTest<GenericSpotifyApi>() {
         val query3 =
             api.search.search("lo", SearchApi.SearchType.Show, SearchApi.SearchType.Episode, market = Market.US)
         assertTrue(query3.episodes?.items?.isNotEmpty() == true && query3.shows?.items?.isNotEmpty() == true)
+    }
+
+    @Test
+    fun testSearchAllTypes(): TestResult = runTestOnDefaultDispatcher {
+        val searchApi = RecordingSearchApi(
+            SpotifyImplicitGrantApi(
+                null,
+                Token("test-token", "Bearer", 3600),
+                SpotifyApiOptions()
+            )
+        )
+
+        val result = searchApi.searchAllTypes(
+            query = "term",
+            filters = listOf(SearchFilter(Year, "2000")),
+            limit = 23,
+            offset = 7,
+            market = Market.US,
+            language = Language.AA
+        )
+
+        assertTrue(
+            result.albums != null && result.tracks != null && result.artists != null &&
+                result.playlists != null && result.shows != null && result.episodes != null
+        )
+
+        val requestUrl = searchApi.requestedUrl
+        assertTrue(requestUrl.startsWith("https://api.spotify.com/v1/search?"))
+        assertTrue(requestUrl.contains("q=term"))
+        assertTrue(requestUrl.contains("year%3A2000"))
+        assertTrue(requestUrl.contains("type=album,track,artist,playlist,show,episode"))
+        assertTrue(requestUrl.contains("market=US"))
+        assertTrue(requestUrl.contains("limit=23"))
+        assertTrue(requestUrl.contains("offset=7"))
+        assertTrue(requestUrl.contains("locale=AA"))
     }
 
     @Test
@@ -98,5 +138,14 @@ class SearchApiTest : AbstractTest<GenericSpotifyApi>() {
                 ).items.size
             }
         }
+    }
+}
+
+private class RecordingSearchApi(api: GenericSpotifyApi) : SearchApi(api) {
+    lateinit var requestedUrl: String
+
+    internal override suspend fun get(url: String): String {
+        requestedUrl = url
+        return """{"albums":{"href":"/search","items":[],"limit":23,"offset":7},"artists":{"href":"/search","items":[],"limit":23,"offset":7},"playlists":{"href":"/search","items":[],"limit":23,"offset":7},"tracks":{"href":"/search","items":[],"limit":23,"offset":7},"episodes":{"href":"/search","items":[],"limit":23,"offset":7},"shows":{"href":"/search","items":[],"limit":23,"offset":7}}"""
     }
 }
