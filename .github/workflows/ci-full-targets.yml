@@ -1,0 +1,74 @@
+name: Multiplatform CI
+
+on:
+  push:
+    branches: [main, dev, "dev/**"]
+  pull_request:
+    branches: [main, dev, "dev/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: multiplatform-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  target-tests:
+    name: ${{ matrix.target }} (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: jvmTest
+            runner: ubuntu-latest
+            test_filter: "--tests '*OfflineSmokeTest*'"
+          - target: testDebugUnitTest
+            runner: ubuntu-latest
+            test_filter: "--tests '*OfflineSmokeTest*'"
+          - target: jsBrowserTest
+            runner: ubuntu-latest
+            test_filter: "--tests '*OfflineSmokeTest*'"
+          - target: linuxX64Test
+            runner: ubuntu-latest
+            test_filter: "--tests '*OfflineSmokeTest*'"
+          - target: macosX64Test
+            runner: macos-15-intel
+            test_filter: "--tests '*OfflineSmokeTest*'"
+          - target: iosX64Test
+            runner: macos-15-intel
+            test_filter: "--tests '*OfflineSmokeTest*'"
+          - target: compileTestKotlinIosArm64
+            runner: macos-latest
+          - target: iosSimulatorArm64Test
+            runner: macos-latest
+            test_filter: "--tests '*OfflineSmokeTest*'"
+          - target: mingwX64Test
+            runner: windows-latest
+            test_filter: "--tests '*OfflineSmokeTest*'"
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Gradle and cache
+        uses: gradle/actions/setup-gradle@v4
+      - name: Run ${{ matrix.target }}
+        run: ./gradlew --no-daemon ${{ matrix.target }} ${{ matrix.test_filter }}
+
+  # Keep the protected legacy check as a gate for the entire credential-free matrix.
+  test_android_jvm_linux_trusted:
+    if: ${{ always() }}
+    needs: target-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all matrix jobs to succeed
+        env:
+          MATRIX_RESULT: ${{ needs.target-tests.result }}
+        run: test "$MATRIX_RESULT" = success
