@@ -61,3 +61,14 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Run ${{ matrix.target }}
         run: ./gradlew --no-daemon ${{ matrix.target }} ${{ matrix.test_filter }}
+
+  # Keep the protected legacy check as a gate for the entire credential-free matrix.
+  test_android_jvm_linux_trusted:
+    if: ${{ always() }}
+    needs: target-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all matrix jobs to succeed
+        env:
+          MATRIX_RESULT: ${{ needs.target-tests.result }}
+        run: test "$MATRIX_RESULT" = success
