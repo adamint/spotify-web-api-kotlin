@@ -400,12 +400,20 @@ class UrisTests {
             SpotifyUri.isType<UserUri>("7r7uq6qxa4ymx3wnjd9mm6i83")
         }
 
+        assertFalse {
+            SpotifyUri.isType<UserUri>("spotify:track:1Z9UVqWuRJ7zToOiVnlXRO")
+        }
+
         assertTrue {
             SpotifyUri.canBeType<UserUri>("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83")
         }
 
         assertTrue {
             SpotifyUri.canBeType<UserUri>("7r7uq6qxa4ymx3wnjd9mm6i83")
+        }
+
+        assertFalse {
+            SpotifyUri.canBeType<UserUri>("spotify:track:1Z9UVqWuRJ7zToOiVnlXRO")
         }
     }
 }
