@@ -422,7 +422,7 @@ public sealed class TuneableTrackAttribute<T : Number>(
         require(!(min != null && min.toDouble() > value.toDouble())) { "Attribute value for $this must be greater than $min!" }
         require(!(max != null && max.toDouble() < value.toDouble())) { "Attribute value for $this must be less than $max!" }
         if (typeClass == Int::class) {
-            require(value.toDouble() % 1.0 == 0.0) { "Attribute value for $this must be an integer!" }
+            require(value.isIntegralValue()) { "Attribute value for $this must be an integer!" }
         }
 
         @Suppress("UNCHECKED_CAST")
@@ -469,4 +469,34 @@ public data class TrackAttribute<T : Number>(val tuneableTrackAttribute: Tuneabl
         public fun <T : Number> create(tuneableTrackAttribute: TuneableTrackAttribute<T>, value: T): TrackAttribute<T> =
             tuneableTrackAttribute.asTrackAttribute(value)
     }
+}
+
+private fun Number.isIntegralValue(): Boolean {
+    val valueString = toString()
+    val exponentIndex = valueString.indexOfAny(charArrayOf('e', 'E'))
+    val mantissa = if (exponentIndex == -1) valueString else valueString.substring(0, exponentIndex)
+    val unsignedMantissa = mantissa.removePrefix("-").removePrefix("+")
+    val decimalIndex = unsignedMantissa.indexOf('.')
+    val whole = if (decimalIndex == -1) unsignedMantissa else unsignedMantissa.substring(0, decimalIndex)
+    val fraction = if (decimalIndex == -1) "" else unsignedMantissa.substring(decimalIndex + 1)
+
+    if (whole.isEmpty() && fraction.isEmpty()) return false
+    if (whole.any { !it.isDigit() } || fraction.any { !it.isDigit() }) return false
+    val exponent = if (exponentIndex == -1) {
+        0
+    } else {
+        val exponentString = valueString.substring(exponentIndex + 1)
+        val exponentDigits = exponentString.removePrefix("-").removePrefix("+")
+        if (exponentDigits.isEmpty() || exponentDigits.any { !it.isDigit() }) return false
+        exponentString.toIntOrNull() ?: return !exponentString.startsWith("-")
+    }
+
+    val digits = whole + fraction
+    if (digits.all { it == '0' }) return true
+
+    val decimalPlaces = fraction.length.toLong() - exponent
+    if (decimalPlaces <= 0) return true
+    if (decimalPlaces > digits.length) return false
+
+    return digits.takeLast(decimalPlaces.toInt()).all { it == '0' }
 }
