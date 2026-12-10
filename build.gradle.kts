@@ -181,6 +181,7 @@ kotlin {
         commonTest {
             dependencies {
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$kotlinxCoroutinesVersion")
+                implementation("io.ktor:ktor-client-mock:$ktorVersion")
                 implementation(kotlin("test-common"))
                 implementation(kotlin("test-annotations-common"))
             }
