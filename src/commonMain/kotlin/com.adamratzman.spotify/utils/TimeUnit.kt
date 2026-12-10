@@ -9,5 +9,11 @@ public enum class TimeUnit(private val multiplier: Long) {
     Seconds(1000),
     Minutes(60000);
 
-    public fun toMillis(duration: Long): Long = duration * multiplier
+    public fun toMillis(duration: Long): Long {
+        if (duration > Long.MAX_VALUE / multiplier || duration < Long.MIN_VALUE / multiplier) {
+            throw ArithmeticException("Time duration overflows milliseconds")
+        }
+
+        return duration * multiplier
+    }
 }
