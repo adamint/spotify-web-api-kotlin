@@ -5,6 +5,7 @@ import com.adamratzman.spotify.http.HttpRequest
 import com.adamratzman.spotify.http.HttpRequestMethod
 import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.models.serialization.nonstrictJson
+import com.sun.net.httpserver.HttpServer
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -13,8 +14,11 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.decodeFromString
+import java.net.InetSocketAddress
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class FastJvmRegressionTest {
     @Test
@@ -46,5 +50,68 @@ class FastJvmRegressionTest {
         )
         assertEquals("test", token.accessToken)
         assertEquals(listOf(SpotifyScope.UserLibraryRead), token.scopes)
+    }
+
+    @Test
+    fun userProfileDecodesControlledResponseFromRequestedPath() = runBlocking {
+        val requestPath = AtomicReference<String?>()
+        val server = controlledResponseServer(
+            200,
+            """{"external_urls":{"spotify":"https://open.spotify.com/user/profile-user"},"href":"https://api.spotify.com/v1/users/profile-user","id":"profile-user","uri":"spotify:user:profile-user","display_name":"Test User","followers":{"total":23},"type":"user"}""",
+            requestPath
+        )
+        try {
+            val api = spotifyImplicitGrantApi("test-client", Token("test-token", "Bearer", 3600)) {
+                proxyBaseUrl = "http://127.0.0.1:${server.address.port}/v1"
+                useCache = false
+                retryOnInternalServerErrorTimes = 0
+            }
+
+            val profile = api.users.getProfile("spotify:user:profile-user")
+
+            assertEquals("/v1/users/profile-user", requestPath.get())
+            assertEquals("profile-user", profile?.id)
+            assertEquals("Test User", profile?.displayName)
+            assertEquals(23, profile?.followers?.total)
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun userProfileReturnsNullForControlledInternalServerError() = runBlocking {
+        val requestPath = AtomicReference<String?>()
+        val server = controlledResponseServer(
+            500,
+            """{"error":{"status":500,"message":"Invalid user ID"}}""",
+            requestPath
+        )
+        try {
+            val api = spotifyImplicitGrantApi("test-client", Token("test-token", "Bearer", 3600)) {
+                proxyBaseUrl = "http://127.0.0.1:${server.address.port}/v1"
+                useCache = false
+                retryOnInternalServerErrorTimes = 0
+            }
+
+            assertNull(api.users.getProfile("profile-user"))
+            assertEquals("/v1/users/profile-user", requestPath.get())
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    private fun controlledResponseServer(
+        statusCode: Int,
+        responseBody: String,
+        requestPath: AtomicReference<String?>
+    ): HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+        createContext("/v1/users") { exchange ->
+            requestPath.set(exchange.requestURI.path)
+            val responseBytes = responseBody.toByteArray()
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(statusCode, responseBytes.size.toLong())
+            exchange.responseBody.use { it.write(responseBytes) }
+        }
+        start()
     }
 }
