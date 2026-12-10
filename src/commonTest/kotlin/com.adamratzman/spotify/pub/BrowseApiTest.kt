@@ -203,4 +203,14 @@ class BrowseApiTest : AbstractTest<GenericSpotifyApi>() {
         assertEquals(int1.typeClass, int2.typeClass)
         assertNotEquals(float1.typeClass, int1.typeClass)
     }
+
+    @Test
+    fun testIntegerTrackAttributeRejectsFractionalValues() {
+        assertFailsWith<IllegalArgumentException> {
+            TuneableTrackAttribute.Key.asTrackAttribute(1.5)
+        }
+
+        assertEquals(1, TuneableTrackAttribute.Key.asTrackAttribute(1).value)
+        assertEquals(2, TuneableTrackAttribute.Key.asTrackAttribute(2.0).value)
+    }
 }

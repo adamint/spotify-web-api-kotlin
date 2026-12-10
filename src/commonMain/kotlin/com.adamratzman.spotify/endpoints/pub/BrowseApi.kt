@@ -421,6 +421,9 @@ public sealed class TuneableTrackAttribute<T : Number>(
     public fun <V : Number> asTrackAttribute(value: V): TrackAttribute<T> {
         require(!(min != null && min.toDouble() > value.toDouble())) { "Attribute value for $this must be greater than $min!" }
         require(!(max != null && max.toDouble() < value.toDouble())) { "Attribute value for $this must be less than $max!" }
+        if (typeClass == Int::class) {
+            require(value.toDouble() % 1.0 == 0.0) { "Attribute value for $this must be an integer!" }
+        }
 
         @Suppress("UNCHECKED_CAST")
         return TrackAttribute(
