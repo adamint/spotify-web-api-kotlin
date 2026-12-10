@@ -206,6 +206,9 @@ class BrowseApiTest : AbstractTest<GenericSpotifyApi>() {
         assertFailsWith<IllegalArgumentException> {
             TuneableTrackAttribute.Tempo.asTrackAttribute(Float.NEGATIVE_INFINITY)
         }
+        assertFailsWith<IllegalArgumentException> {
+            TuneableTrackAttribute.Tempo.asTrackAttribute(Double.MAX_VALUE)
+        }
 
         assertEquals(0f, TuneableTrackAttribute.Acousticness.asTrackAttribute(0f).value)
         assertEquals(1f, TuneableTrackAttribute.Acousticness.asTrackAttribute(1f).value)

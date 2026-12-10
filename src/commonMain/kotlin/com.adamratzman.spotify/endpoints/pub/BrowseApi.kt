@@ -425,6 +425,9 @@ public sealed class TuneableTrackAttribute<T : Number>(
         if (typeClass == Int::class) {
             require(value.isIntegralValue()) { "Attribute value for $this must be an integer!" }
         }
+        if (typeClass == Float::class) {
+            require(value.toFloat().isFinite()) { "Attribute value for $this must be finite!" }
+        }
 
         @Suppress("UNCHECKED_CAST")
         return TrackAttribute(
