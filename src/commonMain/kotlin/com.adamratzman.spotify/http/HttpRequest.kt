@@ -251,7 +251,7 @@ public class HttpRequest constructor(
     }
 
     internal companion object {
-        internal val httpClient = HttpClient {
+        internal var httpClient = HttpClient {
             expectSuccess = false
         }
     }
