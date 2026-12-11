@@ -1,19 +1,19 @@
 [versions]
 android-gradle-plugin = "8.13.2"
-android-retrofuture = "1.7.3"
-androidx-appcompat = "1.7.0-alpha03"
+android-retrofuture = "1.7.4"
+androidx-appcompat = "1.8.0"
 androidx-security-crypto = "1.1.0-alpha06"
-dokka = "2.2.0"
+dokka = "2.3.1"
 korlibs = "3.4.0"
 kotlin = "2.4.21"
 kotlinx-coroutines = "1.11.0"
-kotlinx-datetime = "0.5.0"
+kotlinx-datetime = "0.8.0"
 kotlinx-serialization = "1.13.0"
 ktor = "3.6.2"
 okhttp-android-compat = "5.4.0"
 spark = "2.9.4"
 spotify-android-auth = "2.1.1"
-spotless = "8.10.4"
+spotless = "8.12.0"
 
 [libraries]
 android-retrofuture = { module = "net.sourceforge.streamsupport:android-retrofuture", version.ref = "android-retrofuture" }
