@@ -22,7 +22,8 @@ The API contract tests also run offline:
 Keep the Gradle daemon enabled for local iteration; `--no-daemon` adds a new JVM startup to each invocation.
 For actual JVM and browser consumers with local HTTP fixtures, see [the executed samples](samples/README.md).
 
-`-PfastJvm=true` compiles only the fast regressions and API contract tests, not the credentialed integration suites.
+`-PfastJvm=true` compiles only the fast regressions, API contract tests, and selected offline API tests, not the
+credentialed integration suites.
 Use the full build without that property to select other tests.
 
 The full multiplatform build needs Google Maven and platform toolchains. Android tasks also need the Android SDK and

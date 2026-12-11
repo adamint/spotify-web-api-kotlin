@@ -344,6 +344,7 @@ tasks {
         filter {
             includeTestsMatching("com.adamratzman.spotify.FastJvmRegressionTest")
             includeTestsMatching("com.adamratzman.spotify.SpotifyApiContractRegressionTest")
+            includeTestsMatching("com.adamratzman.spotify.pub.PublicTracksApiOfflineTest")
         }
         useJUnit()
     }
