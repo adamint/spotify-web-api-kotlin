@@ -13,5 +13,5 @@ if (providers.gradleProperty("fastJvm").orNull == "true") {
 }
 
 if (providers.gradleProperty("includeSamples").orNull == "true") {
-    include(":samples:desktop", ":samples:js-browser")
+    include(":samples:desktop", ":samples:java", ":samples:js-browser")
 }

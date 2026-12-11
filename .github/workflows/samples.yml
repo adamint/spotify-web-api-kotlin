@@ -34,7 +34,7 @@ jobs:
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
             -H "Authorization: Bearer offline-sample-token" \
             http://127.0.0.1:8765/v1/artists/sample-artist > /dev/null
-          ./gradlew --no-daemon -PincludeSamples=true :samples:desktop:run :samples:js-browser:jsBrowserTest
+          ./gradlew --no-daemon -PincludeSamples=true :samples:desktop:run :samples:java:run :samples:js-browser:jsBrowserTest
       - name: Retain sample test evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
