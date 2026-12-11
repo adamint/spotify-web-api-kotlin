@@ -1,10 +1,10 @@
 # Run the SDK as a consumer
 
-These samples depend on the SDK project, not copied SDK internals. Both make real HTTP requests to local fixtures and
+These samples depend on the SDK project, not copied SDK internals. They make real HTTP requests to local fixtures and
 decode the response through the SDK. No Spotify credentials or live account are used.
 
-Use JDK 17. The browser build also configures the Android target, so install Android API 31 and build-tools 35.0.0 and set
-`ANDROID_HOME` or `sdk.dir` in the ignored `local.properties` file.
+Use JDK 17. The full Gradle build, including the Java and browser commands below, also configures the Android target.
+Install Android API 31 and build-tools 35.0.0 and set `ANDROID_HOME` or `sdk.dir` in the ignored `local.properties` file.
 
 ## JVM
 
@@ -16,6 +16,18 @@ From the repository root:
 
 The sample starts its own loopback HTTP server, checks the authorization header, decodes an artist twice, and asserts
 that SDK caching reduces the two calls to one HTTP request. A failing assertion fails the process.
+
+## Java
+
+From the repository root with Java 17:
+
+```shell
+./gradlew -PincludeSamples=true :samples:java:run
+```
+
+The sample calls a Kotlin suspend API through `SpotifyContinuation`. A loopback HTTP server checks the
+`Authorization` header and returns the checked-in artist fixture. The sample checks that the SDK decodes it into
+an `Artist` with the expected ID and name. It uses a dummy token, not Spotify credentials.
 
 ## Browser
 
@@ -55,5 +67,6 @@ Samples are configured only with `-PincludeSamples=true`; normal SDK builds do n
 ## What this proves
 
 These runs cover consumer compilation, actual JVM/browser HTTP engines, authorization headers, typed deserialization,
-JVM response caching, and the browser button/result interaction. They do not prove live Spotify authentication, scopes,
-quota/tier access, playback, or release publication. Those require separate credentialed integration runs.
+the Java continuation callback, JVM response caching, and the browser button/result interaction. They do not prove
+live Spotify authentication, scopes, quota/tier access, playback, or release publication. Those require separate
+credentialed integration runs.
