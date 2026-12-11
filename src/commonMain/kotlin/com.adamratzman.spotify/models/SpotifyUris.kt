@@ -48,8 +48,8 @@ private fun String.remove(type: String, allowColon: Boolean): String {
     throw SpotifyUriException("Illegal Spotify ID/URI: '$this' isn't convertible to '$type' id")
 }
 
-private class SimpleUriSerializer<T : SpotifyUri>(val ctor: (String) -> T) : KSerializer<T> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("SimpleUri", PrimitiveKind.STRING)
+private class SimpleUriSerializer<T : SpotifyUri>(serialName: String, val ctor: (String) -> T) : KSerializer<T> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor(serialName, PrimitiveKind.STRING)
     override fun deserialize(decoder: Decoder): T {
         val str = decoder.decodeString()
         return ctor(str)
@@ -291,7 +291,7 @@ public object PlayableUriSerializer : KSerializer<PlayableUri> {
  */
 @Serializable(with = AlbumUriSerializer::class)
 public class AlbumUri(input: String) : ImmutableCollectionUri(input, "album"), ContextUri
-public object AlbumUriSerializer : KSerializer<AlbumUri> by SimpleUriSerializer(::AlbumUri)
+public object AlbumUriSerializer : KSerializer<AlbumUri> by SimpleUriSerializer("AlbumUri", ::AlbumUri)
 
 /**
  * Convert an album id or uri string to an [AlbumUri] object
@@ -303,7 +303,7 @@ public fun String.toAlbumUri(): AlbumUri = AlbumUri(this)
  */
 @Serializable(with = ArtistUriSerializer::class)
 public class ArtistUri(input: String) : SpotifyUri(input, "artist"), ContextUri
-public object ArtistUriSerializer : KSerializer<ArtistUri> by SimpleUriSerializer(::ArtistUri)
+public object ArtistUriSerializer : KSerializer<ArtistUri> by SimpleUriSerializer("ArtistUri", ::ArtistUri)
 
 /**
  * Convert an artist id or uri string to an [ArtistUri] object
@@ -315,7 +315,7 @@ public fun String.toArtistUri(): ArtistUri = ArtistUri(this)
  */
 @Serializable(with = UserUriSerializer::class)
 public class UserUri(input: String) : SpotifyUri(input, "user")
-public object UserUriSerializer : KSerializer<UserUri> by SimpleUriSerializer(::UserUri)
+public object UserUriSerializer : KSerializer<UserUri> by SimpleUriSerializer("UserUri", ::UserUri)
 
 /**
  * Convert a user id or uri string to a [UserUri] object
@@ -327,7 +327,7 @@ public fun String.toUserUri(): UserUri = UserUri(this)
  */
 @Serializable(with = PlaylistUriSerializer::class)
 public class PlaylistUri(input: String) : CollectionUri(input, "playlist"), ContextUri
-public object PlaylistUriSerializer : KSerializer<PlaylistUri> by SimpleUriSerializer(::PlaylistUri)
+public object PlaylistUriSerializer : KSerializer<PlaylistUri> by SimpleUriSerializer("PlaylistUri", ::PlaylistUri)
 
 /**
  * Convert a playlist id or uri string to a [PlaylistUri] object
@@ -339,7 +339,8 @@ public fun String.toPlaylistUri(): PlaylistUri = PlaylistUri(this)
  */
 @Serializable(with = SpotifyTrackUriSerializer::class)
 public class SpotifyTrackUri(input: String) : PlayableUri(input, "track")
-public object SpotifyTrackUriSerializer : KSerializer<SpotifyTrackUri> by SimpleUriSerializer(::SpotifyTrackUri)
+public object SpotifyTrackUriSerializer :
+    KSerializer<SpotifyTrackUri> by SimpleUriSerializer("SpotifyTrackUri", ::SpotifyTrackUri)
 
 /**
  * Convert a track (non-local) id or uri string to a [SpotifyTrackUri] object
@@ -351,7 +352,8 @@ public fun String.toTrackUri(): SpotifyTrackUri = SpotifyTrackUri(this)
  */
 @Serializable(with = LocalTrackUriSerializer::class)
 public class LocalTrackUri(input: String) : PlayableUri(input, "local", allowColon = true)
-public object LocalTrackUriSerializer : KSerializer<LocalTrackUri> by SimpleUriSerializer(::LocalTrackUri)
+public object LocalTrackUriSerializer :
+    KSerializer<LocalTrackUri> by SimpleUriSerializer("LocalTrackUri", ::LocalTrackUri)
 
 /**
  * Convert a local track id or uri string to a [LocalTrackUri] object
@@ -363,7 +365,7 @@ public fun String.toLocalTrackUri(): LocalTrackUri = LocalTrackUri(this)
  */
 @Serializable(with = EpisodeUriSerializer::class)
 public class EpisodeUri(input: String) : PlayableUri(input, "episode")
-public object EpisodeUriSerializer : KSerializer<EpisodeUri> by SimpleUriSerializer(::EpisodeUri)
+public object EpisodeUriSerializer : KSerializer<EpisodeUri> by SimpleUriSerializer("EpisodeUri", ::EpisodeUri)
 
 /**
  * Convert an episode id or uri string to an [EpisodeUri] object
@@ -375,7 +377,7 @@ public fun String.toEpisodeUri(): EpisodeUri = EpisodeUri(this)
  */
 @Serializable(with = ShowUriSerializer::class)
 public class ShowUri(input: String) : ImmutableCollectionUri(input, "show"), ContextUri
-public object ShowUriSerializer : KSerializer<ShowUri> by SimpleUriSerializer(::ShowUri)
+public object ShowUriSerializer : KSerializer<ShowUri> by SimpleUriSerializer("ShowUri", ::ShowUri)
 
 /**
  * Convert a show id or uri string to a [ShowUri] object
@@ -390,7 +392,8 @@ private const val UserCollectionUriType = "UserCollectionUri"
  */
 @Serializable(with = UserCollectionUriSerializer::class)
 public class UserCollectionUri(input: String) : CollectionUri(input, UserCollectionUriType), ContextUri
-public object UserCollectionUriSerializer : KSerializer<UserCollectionUri> by SimpleUriSerializer(::UserCollectionUri)
+public object UserCollectionUriSerializer :
+    KSerializer<UserCollectionUri> by SimpleUriSerializer("UserCollectionUri", ::UserCollectionUri)
 
 /**
  * Convert a user collection ID or URI string (such as `spotify:user:<user>:collection`) to a [UserCollectionUri] object.
@@ -407,24 +410,28 @@ public interface ContextUri : ISpotifyUri {
          * Creates an abstract [ContextUri] of given input. Prefers [PlaylistUri] if the input is ambiguous.
          */
         public operator fun invoke(input: String): ContextUri {
+            if (input.matchesUserCollectionUri()) return UserCollectionUri(input)
+
             val constructors = listOf(::PlaylistUri, ::AlbumUri, ::ArtistUri, ::ShowUri)
             for (ctor in constructors) {
                 SpotifyUri.safeInitiate(input, ctor)?.also { return it }
             }
-            throw SpotifyUriException("Illegal Spotify ID/URI: '$input' isn't convertible to 'playlist' or 'album' or 'artist' or 'show' id")
+            throw SpotifyUriException(
+                "Illegal Spotify ID/URI: '$input' isn't convertible to a playlist, album, artist, show, or user collection URI"
+            )
         }
     }
 }
 
 /**
- * Convert any (artist, album, playlist, or show) uri string to a [ContextUri] object.
+ * Convert any (artist, album, playlist, user collection, or show) uri string to a [ContextUri] object.
  *
  * *Note*: it is preferable to use a more specific function ([toPlaylistUri], [toAlbumUri], [toArtistUri], [toShowUri]) if possible.
  */
 public fun String.toContextUri(): ContextUri = ContextUri(this)
 
 public object ContextUriSerializer : KSerializer<ContextUri> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("PlayableUri", PrimitiveKind.STRING)
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("ContextUri", PrimitiveKind.STRING)
     override fun deserialize(decoder: Decoder): ContextUri = ContextUri(decoder.decodeString())
     override fun serialize(encoder: Encoder, value: ContextUri): Unit = encoder.encodeString(value.uri)
 }
