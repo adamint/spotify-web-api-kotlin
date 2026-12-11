@@ -1,0 +1,45 @@
+name: Executed samples
+
+on:
+  pull_request:
+    branches: [main, dev, "dev/**"]
+  push:
+    branches: [main, dev, "dev/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: samples-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  execute-samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - name: Execute JVM and headless browser consumers
+        shell: bash
+        run: |
+          python3 -u samples/serve.py > "$RUNNER_TEMP/sample-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
+            -H "Authorization: Bearer offline-sample-token" \
+            http://127.0.0.1:8765/v1/artists/sample-artist > /dev/null
+          ./gradlew --no-daemon -PincludeSamples=true :samples:desktop:run :samples:js-browser:jsBrowserTest
+      - name: Retain sample test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: executed-sample-evidence
+          path: |
+            samples/js-browser/build/reports/tests/
+            ${{ runner.temp }}/sample-server.log
