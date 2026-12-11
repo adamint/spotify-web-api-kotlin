@@ -16,7 +16,7 @@ To build the authored docs site and generated API reference:
 ```shell
 python -m pip install -r requirements-docs.txt
 python -m mkdocs build --strict
-./gradlew --no-daemon dokkaHtml
+./gradlew --no-daemon dokkaGeneratePublicationHtml
 ```
 
 MkDocs writes to `build/docs-site`; Dokka writes to `build/dokka`.

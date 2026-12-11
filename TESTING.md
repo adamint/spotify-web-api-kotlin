@@ -53,7 +53,7 @@ You can use this artifact to test locally by adding the `mavenLocal()` repositor
 To build the API reference and authored docs site, run:
 
 ```shell
-./gradlew --no-daemon dokkaHtml
+./gradlew --no-daemon dokkaGeneratePublicationHtml
 python -m pip install -r requirements-docs.txt
 python -m mkdocs build --strict
 ```

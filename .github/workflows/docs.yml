@@ -43,7 +43,7 @@ jobs:
       - name: Build authored docs
         run: python -m mkdocs build --strict
       - name: Build API reference
-        run: ./gradlew --no-daemon dokkaHtml
+        run: ./gradlew --no-daemon dokkaGeneratePublicationHtml
       - name: Assemble publishable documentation
         run: |
           mkdir -p build/published-docs/guide
