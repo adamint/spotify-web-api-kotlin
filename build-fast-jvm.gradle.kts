@@ -26,7 +26,11 @@ kotlin {
             }
         }
         commonTest {
-            kotlin.include("**/SpotifyApiContractRegressionTest.kt", "**/OfflineTestSupport.kt")
+            kotlin.include(
+                "**/SpotifyApiContractRegressionTest.kt",
+                "**/OfflineTestSupport.kt",
+                "**/PublicTracksApiOfflineTest.kt"
+            )
             dependencies {
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.ktor.client.mock)
@@ -69,6 +73,7 @@ tasks.register<Test>("fastTest") {
     filter {
         includeTestsMatching("com.adamratzman.spotify.FastJvmRegressionTest")
         includeTestsMatching("com.adamratzman.spotify.SpotifyApiContractRegressionTest")
+        includeTestsMatching("com.adamratzman.spotify.pub.PublicTracksApiOfflineTest")
     }
     useJUnit()
 }
