@@ -342,6 +342,13 @@ kotlin {
 
 publishing { registerPublishing() }
 
+nmcpAggregation {
+    localRepository {
+        name.set("Validation")
+        path.set(layout.buildDirectory.dir("nmcp-validation").get().asFile.absolutePath)
+    }
+}
+
 dokka {
     dokkaPublications.html {
         outputDirectory.set(layout.buildDirectory.dir("dokka"))
