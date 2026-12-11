@@ -1,0 +1,98 @@
+name: Docs CI
+
+on:
+  push:
+    branches: [main, dev, "dev/**"]
+  pull_request:
+    branches: [main, dev, "dev/**"]
+  workflow_dispatch:
+    inputs:
+      publish_docs:
+        description: Publish generated docs to the docs repository
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up Gradle and cache
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - name: Install docs dependencies
+        run: python -m pip install -r requirements-docs.txt
+      - name: Build authored docs
+        run: python -m mkdocs build --strict
+      - name: Build API reference
+        run: ./gradlew --no-daemon dokkaHtml
+      - name: Assemble publishable documentation
+        run: |
+          mkdir -p build/published-docs/guide
+          cp -R build/dokka/. build/published-docs/
+          cp -R build/docs-site/. build/published-docs/guide/
+          touch build/published-docs/.nojekyll
+          test -f build/published-docs/index.html
+          test -f build/published-docs/guide/index.html
+      - name: Archive complete documentation
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-docs
+          path: build/published-docs
+          include-hidden-files: true
+          if-no-files-found: error
+
+  publish-docs:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_docs && github.ref == 'refs/heads/main' }}
+    needs: build-docs
+    runs-on: ubuntu-latest
+    environment: docs-publish
+    steps:
+      - name: Download generated docs
+        uses: actions/download-artifact@v4
+        with:
+          name: generated-docs
+          path: generated-docs
+      - name: Check out docs repository
+        uses: actions/checkout@v4
+        with:
+          repository: adamint/spotify-web-api-kotlin-docs
+          ref: main
+          token: ${{ secrets.API_TOKEN_GITHUB }}
+          path: docs-repository
+      - name: Replace published docs
+        shell: bash
+        run: |
+          find docs-repository -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R generated-docs/. docs-repository/
+      - name: Publish changed docs
+        shell: bash
+        run: |
+          cd docs-repository
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          if git diff --cached --quiet; then
+            echo "Generated docs are unchanged."
+            exit 0
+          fi
+          git commit -m "docs: publish $GITHUB_SHA"
+          git push origin HEAD:main

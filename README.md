@@ -93,7 +93,9 @@ packagingOptions {
 You can find a simple sample application demonstrating how to use spotify-web-api-kotlin in a modern Android app, as well as how to integrate with the Spotify app, [here](https://github.com/Nielssg/Spotify-Api-Test-App).
 
 ## Documentation
-The `spotify-web-api-kotlin` JavaDocs are hosted [here](https://adamint.github.io/spotify-web-api-kotlin-docs/).
+The generated API reference is hosted [here](https://adamint.github.io/spotify-web-api-kotlin-docs/). The
+[documentation guide](docs/index.md) links to authorization, Kotlin setup, migration, testing, and the
+[Spotify API compatibility ledger](docs/api-compatibility.md).
 
 ## Have a question?
 If you have a question, you can:
@@ -112,20 +114,23 @@ Please feel free to open an issue/discussion on GitHub or Discord if you need ac
 or have an interest in implementing one, as direction can be provided.
 
 ## Creating a new api instance
-To decide which api you need (SpotifyAppApi, SpotifyClientApi, SpotifyImplicitGrantApi), you can refer 
-to the sections below or the [Spotify authorization guide](https://developer.spotify.com/documentation/general/guides/authorization-guide/). In general:
-- If you don't need client resources, use SpotifyAppApi
-- If you're using the api in a backend application, use SpotifyClientApi (with or without PKCE)
-- If you're using the api in Kotlin/JS browser, use SpotifyImplicitGrantApi
-- If you need access to client resources in an Android or other application, use SpotifyClientApi with PKCE
+Choose an API based on whether you need user data and where the app can safely keep a client secret. See the
+[Spotify authorization guide](https://developer.spotify.com/documentation/web-api/concepts/authorization) and this
+project's [authorization guide](docs/guides/authorization.md).
 
-**Note**: You can use the online [Spotify OAuth Token Generator](https://adamratzman.com/projects/spotify/generate-token) tool to generate a client token for local testing.
+- Use `SpotifyAppApi` with Client Credentials for public catalog data from a trusted backend.
+- Use `SpotifyClientApi` with Authorization Code for a backend that can keep its client secret private.
+- Use `SpotifyClientApi` with PKCE for browser, Android, desktop, and other public clients.
+- Do not use the Implicit Grant for new applications. Spotify is deprecating it; `SpotifyImplicitGrantApi` remains
+  for existing integrations while they migrate.
+
+Do not enter client secrets or user tokens into third-party token-generator sites. For local testing, use credentials
+from your own Spotify app and keep them out of source control.
 
 ### SpotifyAppApi
 This provides access only to public Spotify endpoints.
-Use this when you have a server-side application. Note that implicit grant authorization 
-provides a higher api ratelimit, so consider using implicit grant if your application has 
-significant usage.
+Use this when a trusted server can keep the client secret private. Client Credentials does not provide access to
+user-specific data or require user scopes.
 
 By default, the SpotifyApi `Token` automatically regenerates when needed. 
 This can be changed by overriding the `automaticRefresh` builder setting.
@@ -183,9 +188,9 @@ Building via PKCE returns a `SpotifyClientApi` which has modified refresh logic.
 Use cases:
 1. You are using this library in an application (likely Android), or do not want to expose the client secret.
 
-To learn more about the PKCE flow, please read the [Spotify authorization guide](https://developer.spotify.com/documentation/general/guides/authorization-guide/#implicit-grant-flow).
+To learn more about the PKCE flow, please read the [Spotify authorization guide](https://developer.spotify.com/documentation/web-api/concepts/authorization).
 Some highlights about the flow are:
-- It is refreshable, but each refresh token can only be used once. This library handles token refresh automatically by default
+- It is refreshable while the refresh token is valid. Handle reauthorization when refresh fails. This library handles access-token refresh automatically by default.
 - It does not require a client secret; instead, a set redirect uri and a random code verifier 
 are used to verify the authenticity of the authorization.
 - A code verifier is required. The code verifier is "*a cryptographically random string between 43 and 128 characters in length. 
@@ -292,17 +297,17 @@ println(api.personalization.getTopTracks(limit = 5).items.map { it.name })
 
 
 ### SpotifyImplicitGrantApi
-Use the `SpotifyImplicitGrantApi` if you are using the Spotify implicit grant flow.
+`SpotifyImplicitGrantApi` supports existing integrations that still use the Spotify Implicit Grant.
 `SpotifyImplicitGrantApi` is a superset of `SpotifyClientApi`.
 Unlike the other builders, the `spotifyImplicitGrantApi` builder method directly returns 
 a `SpotifyImplicitGrantApi` instead of an api builder.
 
-Use cases:
-1. You are using the **Kotlin/JS** target for this library.
-2. Your frontend Javascript passes the token received through the implicit grant flow to your 
-backend, where it is then used to create an api instance.
+Spotify is deprecating the Implicit Grant. Do not use it for new applications; migrate browser and other public
+clients to Authorization Code with PKCE. The library keeps this API for compatibility while existing integrations
+migrate.
 
-To learn more about the implicit grant flow, please read the [Spotify authorization guide](https://developer.spotify.com/documentation/general/guides/authorization-guide/#implicit-grant-flow).
+For details, see Spotify's [authorization guide](https://developer.spotify.com/documentation/web-api/concepts/authorization)
+and [migration guidance](https://developer.spotify.com/documentation/web-api/tutorials/migration-implicit-auth-code).
 Some highlights about the flow are:
 - It is non-refreshable
 - It is client-side
@@ -313,8 +318,7 @@ Please see the [spotifyImplicitGrantApi builder docs](https://adamint.github.io/
 The Kotlin/JS target contains the `parseSpotifyCallbackHashToToken` method, which will parse the hash 
 for the current url into a Token object, with which you can then instantiate the api.
 
-**Takeaway**: There are two ways to use implicit grant flow, browser-side only and browser and 
-server. This library provides easy access for both.
+**Takeaway**: Keep this API only while migrating an existing integration. Use PKCE for new browser applications.
 
 ##### Example
 ```kotlin

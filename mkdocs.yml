@@ -1,0 +1,25 @@
+site_name: Spotify Web API Kotlin
+site_description: Guides and API compatibility notes for spotify-web-api-kotlin
+site_url: https://adamint.github.io/spotify-web-api-kotlin-docs/guide/
+docs_dir: docs
+site_dir: build/docs-site
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+markdown_extensions:
+  - admonition
+  - attr_list
+  - pymdownx.details
+  - pymdownx.superfences
+nav:
+  - Start here: index.md
+  - Guides:
+      - Authorization: guides/authorization.md
+      - Kotlin development: guides/kotlin-development.md
+      - Migration: guides/migration.md
+      - Testing: guides/testing.md
+  - Spotify API compatibility: api-compatibility.md
