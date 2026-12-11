@@ -57,6 +57,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Set up Android SDK
+        if: ${{ matrix.target == 'testDebugUnitTest' }}
+        uses: android-actions/setup-android@v4
+      - name: Install Android API 36
+        if: ${{ matrix.target == 'testDebugUnitTest' }}
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Set up Gradle and cache
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Run ${{ matrix.target }}

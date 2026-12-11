@@ -24,17 +24,13 @@ repositories {
 // --- spotify-web-api-kotlin info ---
 val libraryVersion: String = System.getenv("SPOTIFY_API_PUBLISH_VERSION") ?: "0.0.0.SNAPSHOT"
 
-// Publishing credentials (environment variable)
-val nexusUsername: String? = System.getenv("NEXUS_USERNAME")
-val nexusPassword: String? = System.getenv("NEXUS_PASSWORD")
-
 group = "com.adamratzman"
 version = libraryVersion
 
 
 android {
     namespace = "com.adamratzman.spotify"
-    compileSdk = 31
+    compileSdk = 36
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -44,7 +40,7 @@ android {
     }
     defaultConfig {
         minSdk = 23
-        setCompileSdkVersion(31)
+        setCompileSdkVersion(36)
         testInstrumentationRunner = "android.support.test.runner.AndroidJUnitRunner"
     }
 
@@ -340,6 +336,14 @@ kotlin {
 
 }
 
+dependencies {
+    constraints {
+        add("androidMainImplementation", libs.okhttp.android.compat) {
+            because("OkHttp 5.5.x requires compileSdk 37; AGP 8.13.2 supports API 36.")
+        }
+    }
+}
+
 publishing { registerPublishing() }
 
 nmcpAggregation {
@@ -371,13 +375,6 @@ tasks {
             licenseHeader("/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman */")
             ktlint()
         }
-    }
-
-
-    val publishAllPublicationsToNexusRepositoryWithTests by registering(Task::class) {
-        dependsOn.add(check)
-        dependsOn.add("publishAllPublicationsToNexusRepository")
-        dependsOn.add(dokkaGeneratePublicationHtml)
     }
 
     withType<Test> {
@@ -462,23 +459,6 @@ fun PublishingExtension.registerPublishing() {
         val kotlinMultiplatform by getting(MavenPublication::class) {
             artifactId = "spotify-api-kotlin-core"
             setupPom(artifactId)
-        }
-    }
-
-    repositories {
-        maven {
-            name = "nexus"
-
-            // Publishing locations
-            val releasesRepoUrl = "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
-            val snapshotsRepoUrl = "https://oss.sonatype.org/content/repositories/snapshots/"
-
-            url = uri(if (version.toString().endsWith("SNAPSHOT")) snapshotsRepoUrl else releasesRepoUrl)
-
-            credentials {
-                username = nexusUsername
-                password = nexusPassword
-            }
         }
     }
 }

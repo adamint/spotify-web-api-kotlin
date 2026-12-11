@@ -10,6 +10,7 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.5.0"
 kotlinx-serialization = "1.13.0"
 ktor = "3.6.2"
+okhttp-android-compat = "5.4.0"
 spark = "2.9.4"
 spotify-android-auth = "2.1.1"
 spotless = "8.10.4"
@@ -31,6 +32,7 @@ ktor-client-ios = { module = "io.ktor:ktor-client-ios", version.ref = "ktor" }
 ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+okhttp-android-compat = { module = "com.squareup.okhttp3:okhttp", version = { strictly = "5.4.0" } }
 spark-core = { module = "com.sparkjava:spark-core", version.ref = "spark" }
 spotify-android-auth = { module = "com.spotify.android:auth", version.ref = "spotify-android-auth" }
 

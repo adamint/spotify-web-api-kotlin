@@ -12,8 +12,12 @@ plugins {
 
 nmcpSettings {
     centralPortal {
-        username.set(providers.environmentVariable("CENTRAL_PORTAL_USERNAME"))
-        password.set(providers.environmentVariable("CENTRAL_PORTAL_PASSWORD"))
+        providers.environmentVariable("CENTRAL_PORTAL_USERNAME").orNull?.let {
+            username.set(it)
+        }
+        providers.environmentVariable("CENTRAL_PORTAL_PASSWORD").orNull?.let {
+            password.set(it)
+        }
         publishingType.set("USER_MANAGED")
     }
 }

@@ -4,7 +4,7 @@ These samples depend on the SDK project, not copied SDK internals. They make rea
 decode the response through the SDK. No Spotify credentials or live account are used.
 
 Use JDK 17. The full Gradle build, including the Java and browser commands below, also configures the Android target.
-Install Android API 31 and build-tools 35.0.0 and set `ANDROID_HOME` or `sdk.dir` in the ignored `local.properties` file.
+Install Android API 36 and build-tools 36.0.0 and set `ANDROID_HOME` or `sdk.dir` in the ignored `local.properties` file.
 
 ## JVM
 
