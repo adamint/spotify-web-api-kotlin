@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.json.JsonMapper
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackOutput.Target
 
 plugins {
@@ -24,17 +25,13 @@ repositories {
 // --- spotify-web-api-kotlin info ---
 val libraryVersion: String = System.getenv("SPOTIFY_API_PUBLISH_VERSION") ?: "0.0.0.SNAPSHOT"
 
-// Publishing credentials (environment variable)
-val nexusUsername: String? = System.getenv("NEXUS_USERNAME")
-val nexusPassword: String? = System.getenv("NEXUS_PASSWORD")
-
 group = "com.adamratzman"
 version = libraryVersion
 
 
 android {
     namespace = "com.adamratzman.spotify"
-    compileSdk = 31
+    compileSdk = 36
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -44,7 +41,7 @@ android {
     }
     defaultConfig {
         minSdk = 23
-        setCompileSdkVersion(31)
+        setCompileSdkVersion(36)
         testInstrumentationRunner = "android.support.test.runner.AndroidJUnitRunner"
     }
 
@@ -156,8 +153,6 @@ kotlin {
         mavenPublication { setupPom(artifactId) }
     }*/
 
-    applyDefaultHierarchyTemplate()
-
     sourceSets {
         commonMain {
             dependencies {
@@ -219,7 +214,12 @@ kotlin {
             }
         }
 
+        val webMain by creating { dependsOn(commonMain.get()) }
+        val webTest by creating { dependsOn(commonTest.get()) }
+
         jsMain {
+            dependsOn(webMain)
+
             dependencies {
                 implementation(libs.ktor.client.js)
                 implementation(kotlin("stdlib-js"))
@@ -227,6 +227,7 @@ kotlin {
         }
 
         jsTest {
+            dependsOn(webTest)
             dependsOn(commonNonJvmTargetsTest)
 
             dependencies {
@@ -253,6 +254,11 @@ kotlin {
             dependsOn(commonJvmLikeTest)
         }
 
+        val nativeMain by creating { dependsOn(commonMain.get()) }
+        val nativeTest by creating { dependsOn(commonTest.get()) }
+        val appleMain by creating { dependsOn(nativeMain) }
+        val appleTest by creating { dependsOn(nativeTest) }
+
         // desktop targets
         // as kotlin/native, they require special ktor versions
         val desktopMain by creating {
@@ -263,14 +269,38 @@ kotlin {
             }
         }
 
-        linuxMain.get().dependsOn(desktopMain)
-        mingwMain.get().dependsOn(desktopMain)
-        macosMain.get().dependsOn(desktopMain)
+        linuxMain {
+            dependsOn(nativeMain)
+            dependsOn(desktopMain)
+        }
+        mingwMain {
+            dependsOn(nativeMain)
+            dependsOn(desktopMain)
+        }
+        macosMain {
+            dependsOn(appleMain)
+            dependsOn(desktopMain)
+        }
+        linuxX64Main.get().dependsOn(linuxMain.get())
+        mingwX64Main.get().dependsOn(mingwMain.get())
+        macosX64Main.get().dependsOn(macosMain.get())
 
         val desktopTest by creating { dependsOn(commonNonJvmTargetsTest) }
-        linuxTest.get().dependsOn(desktopTest)
-        mingwTest.get().dependsOn(desktopTest)
-        macosTest.get().dependsOn(desktopTest)
+        linuxTest {
+            dependsOn(nativeTest)
+            dependsOn(desktopTest)
+        }
+        mingwTest {
+            dependsOn(nativeTest)
+            dependsOn(desktopTest)
+        }
+        macosTest {
+            dependsOn(appleTest)
+            dependsOn(desktopTest)
+        }
+        linuxX64Test.get().dependsOn(linuxTest.get())
+        mingwX64Test.get().dependsOn(mingwTest.get())
+        macosX64Test.get().dependsOn(macosTest.get())
 
         // darwin targets
 
@@ -284,8 +314,20 @@ kotlin {
 
         val nativeDarwinTest by creating { dependsOn(commonNonJvmTargetsTest) }
 
-        iosMain.get().dependsOn(nativeDarwinMain)
-        iosTest.get().dependsOn(nativeDarwinTest)
+        iosMain {
+            dependsOn(appleMain)
+            dependsOn(nativeDarwinMain)
+        }
+        iosTest {
+            dependsOn(appleTest)
+            dependsOn(nativeDarwinTest)
+        }
+        iosX64Main.get().dependsOn(iosMain.get())
+        iosArm64Main.get().dependsOn(iosMain.get())
+        iosSimulatorArm64Main.get().dependsOn(iosMain.get())
+        iosX64Test.get().dependsOn(iosTest.get())
+        iosArm64Test.get().dependsOn(iosTest.get())
+        iosSimulatorArm64Test.get().dependsOn(iosTest.get())
 
         all {
             languageSettings.optIn("kotlin.RequiresOptIn")
@@ -295,7 +337,37 @@ kotlin {
 
 }
 
+extensions.getByType(YarnRootExtension::class.java).apply {
+    // Patch vulnerable Kotlin/JS tooling dependencies without changing older Karma package ranges.
+    resolution("**/mocha/diff", "8.0.3")
+    resolution("**/mocha/glob", "14.0.6")
+    resolution("**/ajv/glob", "14.0.6")
+    resolution("**/object-inspect/glob", "14.0.6")
+    resolution("**/qs/glob", "14.0.6")
+    resolution("**/fdir/glob", "14.0.6")
+    resolution("**/tinyglobby/glob", "14.0.6")
+    resolution("**/mocha/minimatch", "11.0.8")
+    resolution("**/karma-webpack/minimatch", "11.0.8")
+    resolution("**/mocha/serialize-javascript", "7.1.3")
+    resolution("ws", "8.23.1")
+}
+
+dependencies {
+    constraints {
+        add("androidMainImplementation", libs.okhttp.android.compat) {
+            because("OkHttp 5.5.x requires compileSdk 37; AGP 8.13.2 supports API 36.")
+        }
+    }
+}
+
 publishing { registerPublishing() }
+
+nmcpAggregation {
+    localRepository {
+        name.set("Validation")
+        path.set(layout.buildDirectory.dir("nmcp-validation").get().asFile.absolutePath)
+    }
+}
 
 dokka {
     dokkaPublications.html {
@@ -319,13 +391,6 @@ tasks {
             licenseHeader("/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman */")
             ktlint()
         }
-    }
-
-
-    val publishAllPublicationsToNexusRepositoryWithTests by registering(Task::class) {
-        dependsOn.add(check)
-        dependsOn.add("publishAllPublicationsToNexusRepository")
-        dependsOn.add(dokkaGeneratePublicationHtml)
     }
 
     withType<Test> {
@@ -411,23 +476,6 @@ fun PublishingExtension.registerPublishing() {
         val kotlinMultiplatform by getting(MavenPublication::class) {
             artifactId = "spotify-api-kotlin-core"
             setupPom(artifactId)
-        }
-    }
-
-    repositories {
-        maven {
-            name = "nexus"
-
-            // Publishing locations
-            val releasesRepoUrl = "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
-            val snapshotsRepoUrl = "https://oss.sonatype.org/content/repositories/snapshots/"
-
-            url = uri(if (version.toString().endsWith("SNAPSHOT")) snapshotsRepoUrl else releasesRepoUrl)
-
-            credentials {
-                username = nexusUsername
-                password = nexusPassword
-            }
         }
     }
 }

@@ -1,7 +1,8 @@
 # Spotify Web API Kotlin
 
 This site covers the library's authorization choices, local Kotlin setup, and current Spotify API compatibility.
-The generated Kotlin API reference is hosted [separately](https://adamint.github.io/spotify-web-api-kotlin-docs/).
+The generated Kotlin API reference is published alongside these guides at
+[the API reference root](https://adamint.github.io/spotify-web-api-kotlin/).
 
 ## Start here
 

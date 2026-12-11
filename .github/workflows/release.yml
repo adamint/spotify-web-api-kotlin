@@ -18,15 +18,9 @@ concurrency:
 jobs:
   verify_release:
     runs-on: ubuntu-latest
-    environment: release
     outputs:
       release_version: ${{ steps.release.outputs.release_version }}
       source_sha: ${{ steps.release.outputs.source_sha }}
-    env:
-      SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
-      SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
-      SPOTIFY_TOKEN_STRING: ${{ secrets.SPOTIFY_TOKEN_STRING }}
-      SPOTIFY_REDIRECT_URI: ${{ secrets.SPOTIFY_REDIRECT_URI }}
     steps:
       - name: Validate release tag and version
         id: release
@@ -57,14 +51,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install Android API 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Set up Gradle and cache
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-      - name: Install curl
-        run: sudo apt-get install -y curl libcurl4-openssl-dev
-      - name: Verify Android
-        run: ./gradlew --no-daemon testDebugUnitTest
-      - name: Verify JVM/JS
-        run: ./gradlew --no-daemon jvmTest
+      - name: Verify Android dependency metadata
+        run: ./gradlew --no-daemon checkDebugAarMetadata
+      - name: Verify offline Android smoke tests
+        run: ./gradlew --no-daemon testDebugUnitTest --tests '*OfflineSmokeTest*'
+      - name: Verify offline JVM regressions
+        run: ./gradlew --no-daemon fastTest
       - name: Archive test results
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -72,15 +70,10 @@ jobs:
           name: code-coverage-report
           path: build/reports
 
-  release_android_jvm_linux_js:
+  verify_publications:
     needs: verify_release
-    runs-on: ubuntu-latest
-    environment: release
+    runs-on: macos-latest
     env:
-      NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
-      NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
-      ORG_GRADLE_PROJECT_SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-      ORG_GRADLE_PROJECT_SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
       SPOTIFY_API_PUBLISH_VERSION: ${{ needs.verify_release.outputs.release_version }}
     steps:
       - name: Check out validated source
@@ -92,20 +85,71 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install Android API 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Set up Gradle and cache
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-      - name: Publish JVM/Linux/Android
-        run: ./gradlew --no-daemon publishKotlinMultiplatformPublicationToNexusRepository publishJvmPublicationToNexusRepository publishAndroidPublicationToNexusRepository publishLinuxX64PublicationToNexusRepository publishJsPublicationToNexusRepository
+      - name: Assemble every publication in a local repository
+        run: ./gradlew --no-daemon nmcpPublishAggregationToValidationRepository
+      - name: Verify publication artifacts and POMs
+        env:
+          RELEASE_VERSION: ${{ needs.verify_release.outputs.release_version }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
 
-  release_mac:
+          expected = {
+              "spotify-api-kotlin-core": ".jar",
+              "spotify-api-kotlin-android": ".aar",
+              "spotify-api-kotlin-jvm": ".jar",
+              "spotify-api-kotlin-js": ".klib",
+              "spotify-api-kotlin-macosx64": ".klib",
+              "spotify-api-kotlin-linuxx64": ".klib",
+              "spotify-api-kotlin-mingwx64": ".klib",
+              "spotify-api-kotlin-iosx64": ".klib",
+              "spotify-api-kotlin-iosarm64": ".klib",
+              "spotify-api-kotlin-iossimulatorarm64": ".klib",
+          }
+          namespace = {"m": "http://maven.apache.org/POM/4.0.0"}
+          root = Path("build/nmcp-validation")
+          poms = {}
+          for pom in root.rglob("*.pom"):
+              project = ET.parse(pom).getroot()
+              artifact = project.findtext("m:artifactId", namespaces=namespace)
+              group = project.findtext("m:groupId", namespaces=namespace)
+              version = project.findtext("m:version", namespaces=namespace)
+              if group == "com.adamratzman":
+                  if version != os.environ["RELEASE_VERSION"]:
+                      raise SystemExit(f"{pom}: expected version {os.environ['RELEASE_VERSION']}, found {version}")
+                  poms[artifact] = pom
+
+          missing = set(expected) - set(poms)
+          unexpected = set(poms) - set(expected)
+          if missing or unexpected:
+              raise SystemExit(f"Publication POM mismatch; missing={sorted(missing)}, unexpected={sorted(unexpected)}")
+
+          for artifact, extension in expected.items():
+              prefix = f"{artifact}-{os.environ['RELEASE_VERSION']}"
+              files = list(poms[artifact].parent.iterdir())
+              if not any(path.name.startswith(prefix) and path.name.endswith(extension) for path in files):
+                  raise SystemExit(f"{artifact}: no {extension} artifact found")
+
+          print(f"Verified {len(expected)} Maven publications at version {os.environ['RELEASE_VERSION']}.")
+          PY
+
+  publish_central_portal:
     needs:
       - verify_release
-      - release_android_jvm_linux_js
+      - verify_publications
     runs-on: macos-latest
     environment: release
     env:
-      NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
-      NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+      CENTRAL_PORTAL_USERNAME: ${{ secrets.CENTRAL_PORTAL_USERNAME }}
+      CENTRAL_PORTAL_PASSWORD: ${{ secrets.CENTRAL_PORTAL_PASSWORD }}
       ORG_GRADLE_PROJECT_SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       ORG_GRADLE_PROJECT_SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
       SPOTIFY_API_PUBLISH_VERSION: ${{ needs.verify_release.outputs.release_version }}
@@ -119,36 +163,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install Android API 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Set up Gradle and cache
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-      - name: Publish macOS/iOS
-        run: ./gradlew --no-daemon publishMacosX64PublicationToNexusRepository publishIosX64PublicationToNexusRepository publishIosArm64PublicationToNexusRepository
-
-  release_windows:
-    needs:
-      - verify_release
-      - release_android_jvm_linux_js
-    runs-on: windows-latest
-    environment: release
-    env:
-      NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
-      NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
-      ORG_GRADLE_PROJECT_SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-      ORG_GRADLE_PROJECT_SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-      SPOTIFY_API_PUBLISH_VERSION: ${{ needs.verify_release.outputs.release_version }}
-    steps:
-      - name: Check out validated source
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.verify_release.outputs.source_sha }}
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - name: Set up Gradle and cache
-        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-      - name: Install curl
-        run: choco install curl
-      - name: Publish windows
-        run: ./gradlew --no-daemon publishMingwX64PublicationToNexusRepository
+      - name: Confirm publishing credentials are configured
+        shell: bash
+        run: |
+          if [[ -z "$CENTRAL_PORTAL_USERNAME" || -z "$CENTRAL_PORTAL_PASSWORD" || -z "$ORG_GRADLE_PROJECT_SIGNING_KEY" || -z "$ORG_GRADLE_PROJECT_SIGNING_PASSWORD" ]]; then
+            echo "::error::Central Portal and signing secrets must be configured in the protected release environment."
+            exit 1
+          fi
+      - name: Upload USER_MANAGED Central Portal deployment
+        run: ./gradlew --no-daemon publishAggregationToCentralPortal
