@@ -92,7 +92,8 @@ public class HttpRequest constructor(
         val allHeaders = if (additionalHeaders == null) {
             this@HttpRequest.headers
         } else {
-            this@HttpRequest.headers.filter { oldHeaders -> oldHeaders.key !in additionalHeaders.map { it.key } } + additionalHeaders
+            val overriddenNames = additionalHeaders.mapTo(mutableSetOf()) { it.key.lowercase() }
+            this@HttpRequest.headers.filter { it.key.lowercase() !in overriddenNames } + additionalHeaders
         }
 
         allHeaders.forEach { (key, value) ->

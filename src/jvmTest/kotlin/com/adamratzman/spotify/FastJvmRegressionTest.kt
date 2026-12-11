@@ -22,6 +22,43 @@ import kotlin.test.assertNull
 
 class FastJvmRegressionTest {
     @Test
+    fun additionalHeadersOverrideOriginalsRegardlessOfCase() {
+        val request = HttpRequest(
+            "https://api.spotify.com/v1/me",
+            HttpRequestMethod.GET,
+            null,
+            null,
+            null,
+            listOf(HttpHeader("Authorization", "Bearer original"), HttpHeader("Accept", "application/json"))
+        )
+
+        val headers = request.buildRequest(listOf(HttpHeader("authorization", "Bearer replacement"))).headers
+
+        assertEquals(listOf("Bearer replacement"), headers.getAll("Authorization"))
+        assertEquals("application/json", headers["Accept"])
+    }
+
+    @Test
+    fun additionalHeadersPreserveRepeatedValuesAndUnchangedOriginals() {
+        val request = HttpRequest(
+            "https://api.spotify.com/v1/me",
+            HttpRequestMethod.GET,
+            null,
+            null,
+            null,
+            listOf(HttpHeader("X-Sample", "original"))
+        )
+
+        assertEquals("original", request.buildRequest(null).headers["X-Sample"])
+        assertEquals("original", request.buildRequest(emptyList()).headers["X-Sample"])
+        assertEquals(
+            listOf("first", "second"),
+            request.buildRequest(listOf(HttpHeader("x-sample", "first"), HttpHeader("X-SAMPLE", "second")))
+                .headers.getAll("X-Sample")
+        )
+    }
+
+    @Test
     fun sdkRequestBuilderWorksWithKtorMockEngine() = runBlocking {
         val request = HttpRequest(
             "https://api.spotify.com/v1/me",
