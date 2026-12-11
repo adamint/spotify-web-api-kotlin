@@ -6,7 +6,9 @@ package com.adamratzman.spotify
 import com.adamratzman.spotify.endpoints.client.LibraryType
 import com.adamratzman.spotify.endpoints.client.SpotifyPlayablePositions
 import com.adamratzman.spotify.endpoints.pub.SearchApi
+import com.adamratzman.spotify.http.HttpHeader
 import com.adamratzman.spotify.http.HttpRequest
+import com.adamratzman.spotify.http.HttpRequestMethod
 import com.adamratzman.spotify.models.Album
 import com.adamratzman.spotify.models.Playlist
 import com.adamratzman.spotify.models.Token
@@ -19,6 +21,7 @@ import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.ByteArrayContent
@@ -478,6 +481,50 @@ class SpotifyApiContractRegressionTest {
                 assertEquals(429, error.statusCode)
             }
             assertEquals(1, requests)
+        }
+
+    @Test
+    fun tokenRefreshReplacesAuthorizationHeaderCaseInsensitively(): TestResult =
+        runTestOnDefaultDispatcher {
+            val authorizationHeaders = mutableListOf<List<String>>()
+            var requests = 0
+
+            withClient(handler = { request ->
+                requests++
+                authorizationHeaders += request.headers.getAll(HttpHeaders.Authorization).orEmpty()
+                if (requests == 1) {
+                    respond(
+                        """{"error":{"status":401,"message":"The access token expired"}}""",
+                        HttpStatusCode.Unauthorized,
+                    )
+                } else {
+                    respond("""{"ok":true}""")
+                }
+            }) { api ->
+                api.spotifyApiOptions.automaticRefresh = true
+                api.spotifyApiOptions.refreshTokenProducer = {
+                    Token.from("fresh-token", null, emptyList(), 3600)
+                }
+
+                val response =
+                    HttpRequest(
+                        url = "https://api.spotify.com/v1/test",
+                        method = HttpRequestMethod.GET,
+                        bodyMap = null,
+                        bodyString = null,
+                        contentType = null,
+                        headers = listOf(HttpHeader("Authorization", "Bearer old-token")),
+                        api = api,
+                    ).execute(listOf(HttpHeader("authorization", "Bearer custom-token")))
+
+                assertEquals(200, response.responseCode)
+            }
+
+            assertEquals(2, requests)
+            assertEquals(
+                listOf(listOf("Bearer custom-token"), listOf("Bearer fresh-token")),
+                authorizationHeaders,
+            )
         }
 
     private suspend fun withClient(

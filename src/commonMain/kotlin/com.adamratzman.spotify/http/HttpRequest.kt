@@ -160,7 +160,7 @@ public class HttpRequest constructor(
                 if (respCode == 401 && body.contains("access token") && api?.spotifyApiOptions?.automaticRefresh == true) {
                     api.refreshToken()
                     val newAdditionalHeaders =
-                        additionalHeaders?.toMutableList()?.filter { it.key != "Authorization" }?.toMutableList()
+                        additionalHeaders?.filterNot { it.key.equals("Authorization", ignoreCase = true) }?.toMutableList()
                             ?: mutableListOf()
                     newAdditionalHeaders.add(HttpHeader("Authorization", "Bearer ${api.token.accessToken}"))
                     return execute(
@@ -221,7 +221,7 @@ public class HttpRequest constructor(
                 ) {
                     api.refreshToken()
                     val newAdditionalHeaders =
-                        additionalHeaders?.toMutableList()?.filter { it.key != "Authorization" }?.toMutableList()
+                        additionalHeaders?.filterNot { it.key.equals("Authorization", ignoreCase = true) }?.toMutableList()
                             ?: mutableListOf()
                     newAdditionalHeaders.add(HttpHeader("Authorization", "Bearer ${api.token.accessToken}"))
                     return execute(
