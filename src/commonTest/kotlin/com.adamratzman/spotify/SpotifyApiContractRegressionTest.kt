@@ -390,6 +390,7 @@ class SpotifyApiContractRegressionTest {
         }
 
     @Test
+    @Suppress("DEPRECATION")
     fun compatibilityForwardersPreserveFiftyItemRequests(): TestResult =
         runTestOnDefaultDispatcher {
             val requests = mutableListOf<RecordedRequest>()

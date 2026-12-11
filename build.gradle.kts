@@ -156,8 +156,6 @@ kotlin {
         mavenPublication { setupPom(artifactId) }
     }*/
 
-    applyDefaultHierarchyTemplate()
-
     sourceSets {
         commonMain {
             dependencies {
@@ -219,7 +217,12 @@ kotlin {
             }
         }
 
+        val webMain by creating { dependsOn(commonMain.get()) }
+        val webTest by creating { dependsOn(commonTest.get()) }
+
         jsMain {
+            dependsOn(webMain)
+
             dependencies {
                 implementation(libs.ktor.client.js)
                 implementation(kotlin("stdlib-js"))
@@ -227,6 +230,7 @@ kotlin {
         }
 
         jsTest {
+            dependsOn(webTest)
             dependsOn(commonNonJvmTargetsTest)
 
             dependencies {
@@ -253,6 +257,11 @@ kotlin {
             dependsOn(commonJvmLikeTest)
         }
 
+        val nativeMain by creating { dependsOn(commonMain.get()) }
+        val nativeTest by creating { dependsOn(commonTest.get()) }
+        val appleMain by creating { dependsOn(nativeMain) }
+        val appleTest by creating { dependsOn(nativeTest) }
+
         // desktop targets
         // as kotlin/native, they require special ktor versions
         val desktopMain by creating {
@@ -263,14 +272,38 @@ kotlin {
             }
         }
 
-        linuxMain.get().dependsOn(desktopMain)
-        mingwMain.get().dependsOn(desktopMain)
-        macosMain.get().dependsOn(desktopMain)
+        linuxMain {
+            dependsOn(nativeMain)
+            dependsOn(desktopMain)
+        }
+        mingwMain {
+            dependsOn(nativeMain)
+            dependsOn(desktopMain)
+        }
+        macosMain {
+            dependsOn(appleMain)
+            dependsOn(desktopMain)
+        }
+        linuxX64Main.get().dependsOn(linuxMain.get())
+        mingwX64Main.get().dependsOn(mingwMain.get())
+        macosX64Main.get().dependsOn(macosMain.get())
 
         val desktopTest by creating { dependsOn(commonNonJvmTargetsTest) }
-        linuxTest.get().dependsOn(desktopTest)
-        mingwTest.get().dependsOn(desktopTest)
-        macosTest.get().dependsOn(desktopTest)
+        linuxTest {
+            dependsOn(nativeTest)
+            dependsOn(desktopTest)
+        }
+        mingwTest {
+            dependsOn(nativeTest)
+            dependsOn(desktopTest)
+        }
+        macosTest {
+            dependsOn(appleTest)
+            dependsOn(desktopTest)
+        }
+        linuxX64Test.get().dependsOn(linuxTest.get())
+        mingwX64Test.get().dependsOn(mingwTest.get())
+        macosX64Test.get().dependsOn(macosTest.get())
 
         // darwin targets
 
@@ -284,8 +317,20 @@ kotlin {
 
         val nativeDarwinTest by creating { dependsOn(commonNonJvmTargetsTest) }
 
-        iosMain.get().dependsOn(nativeDarwinMain)
-        iosTest.get().dependsOn(nativeDarwinTest)
+        iosMain {
+            dependsOn(appleMain)
+            dependsOn(nativeDarwinMain)
+        }
+        iosTest {
+            dependsOn(appleTest)
+            dependsOn(nativeDarwinTest)
+        }
+        iosX64Main.get().dependsOn(iosMain.get())
+        iosArm64Main.get().dependsOn(iosMain.get())
+        iosSimulatorArm64Main.get().dependsOn(iosMain.get())
+        iosX64Test.get().dependsOn(iosTest.get())
+        iosArm64Test.get().dependsOn(iosTest.get())
+        iosSimulatorArm64Test.get().dependsOn(iosTest.get())
 
         all {
             languageSettings.optIn("kotlin.RequiresOptIn")
