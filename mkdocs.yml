@@ -1,6 +1,6 @@
 site_name: Spotify Web API Kotlin
 site_description: Guides and API compatibility notes for spotify-web-api-kotlin
-site_url: https://adamint.github.io/spotify-web-api-kotlin-docs/guide/
+site_url: https://adamint.github.io/spotify-web-api-kotlin/guide/
 docs_dir: docs
 site_dir: build/docs-site
 theme:
