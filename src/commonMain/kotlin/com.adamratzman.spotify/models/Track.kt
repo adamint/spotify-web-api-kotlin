@@ -139,7 +139,7 @@ public data class Track(
     val explicit: Boolean,
     @SerialName("linked_from") override val linkedTrack: LinkedTrack? = null,
     val name: String,
-    val popularity: Double,
+    val popularity: Double = -1.0,
     @SerialName("preview_url") val previewUrl: String? = null,
     @SerialName("track_number") val trackNumber: Int,
     override val type: String,

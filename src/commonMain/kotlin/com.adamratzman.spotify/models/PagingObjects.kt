@@ -580,8 +580,8 @@ internal fun Any.instantiateLateinitsIfPagingObjects(api: GenericSpotifyApi) = w
         listOf(this.tracks)
     }
     is Playlist -> {
-        this.tracks.itemClass = PlaylistTrack::class
-        listOf(this.tracks)
+        this.tracks?.itemClass = PlaylistTrack::class
+        listOfNotNull(this.tracks)
     }
     is SpotifySearchResult -> {
         this.albums?.itemClass = SimpleAlbum::class

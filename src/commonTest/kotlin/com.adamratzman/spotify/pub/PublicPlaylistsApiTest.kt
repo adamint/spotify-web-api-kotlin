@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.TestResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -37,13 +38,15 @@ class PublicPlaylistsApiTest : AbstractTest<GenericSpotifyApi>() {
 
         assertEquals("run2", api.playlists.getPlaylist("78eWnYKwDksmCHAjOUNPEj")?.name)
         assertNull(api.playlists.getPlaylist("nope"))
-        assertTrue(api.playlists.getPlaylist("78eWnYKwDksmCHAjOUNPEj")!!.tracks.isNotEmpty())
-        val playlistWithLocalAndNonLocalTracks = api.playlists.getPlaylist("627gNjNzj3sOrSiDm5acc2")!!.tracks
+        assertTrue(assertNotNull(api.playlists.getPlaylist("78eWnYKwDksmCHAjOUNPEj")!!.tracks).isNotEmpty())
+        val playlistWithLocalAndNonLocalTracks =
+            assertNotNull(api.playlists.getPlaylist("627gNjNzj3sOrSiDm5acc2")!!.tracks)
         assertEquals(LocalTrack::class, playlistWithLocalAndNonLocalTracks[0].track!!::class)
         assertEquals(Track::class, playlistWithLocalAndNonLocalTracks[1].track!!::class)
 
         if (api is SpotifyClientApi) {
-            val playlistWithPodcastsTracks = api.playlists.getPlaylist("37i9dQZF1DX8tN3OFXtAqt")!!.tracks
+            val playlistWithPodcastsTracks =
+                assertNotNull(api.playlists.getPlaylist("37i9dQZF1DX8tN3OFXtAqt")!!.tracks)
             assertEquals(PodcastEpisodeTrack::class, playlistWithPodcastsTracks[0].track!!::class)
         }
     }

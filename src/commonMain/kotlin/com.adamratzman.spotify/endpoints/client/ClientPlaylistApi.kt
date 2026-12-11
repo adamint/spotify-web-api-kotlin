@@ -78,10 +78,13 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         if (public != null) body += buildJsonObject { put("public", public) }
         if (collaborative != null) body += buildJsonObject { put("collaborative", collaborative) }
 
-        return post(
-            endpointBuilder("/users/${UserUri(user ?: (api as SpotifyClientApi).getUserId()).id.encodeUrl()}/playlists").toString(),
-            body.mapToJsonString()
-        ).toObject(Playlist.serializer(), api, json)
+        val endpoint = if (user == null) {
+            endpointBuilder("/me/playlists")
+        } else {
+            endpointBuilder("/users/${UserUri(user).id.encodeUrl()}/playlists")
+        }
+
+        return post(endpoint.toString(), body.mapToJsonString()).toObject(Playlist.serializer(), api, json)
     }
 
     /**
@@ -141,7 +144,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
             }
             if (position != null) body += buildJsonObject { put("position", position) }
             post(
-                endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/tracks").toString(),
+                endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").toString(),
                 body.mapToJsonString()
             )
         }
@@ -275,7 +278,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         if (snapshotId != null) body += buildJsonObject { put("snapshot_id", snapshotId) }
 
         return put(
-            endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/tracks").toString(),
+            endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").toString(),
             body.mapToJsonString()
         ).toObject(PlaylistSnapshot.serializer(), api, json)
     }
@@ -305,7 +308,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
             )
         }
         put(
-            endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/tracks").toString(),
+            endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").toString(),
             body.mapToJsonString()
         )
     }
@@ -474,7 +477,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
             if (snapshotId != null) body += buildJsonObject { put("snapshot_id", snapshotId) }
             body += buildJsonObject {
                 put(
-                    "tracks",
+                    "items",
                     JsonArray(
                         chunk.map { (playable, positions) ->
                             val json = jsonMap()
@@ -495,7 +498,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
                 )
             }
             delete(
-                endpointBuilder("/playlists/${PlaylistUri(playlist).id}/tracks").toString(),
+                endpointBuilder("/playlists/${PlaylistUri(playlist).id}/items").toString(),
                 body = body.mapToJsonString()
             ).toObject(PlaylistSnapshot.serializer(), api, json)
         }.last()

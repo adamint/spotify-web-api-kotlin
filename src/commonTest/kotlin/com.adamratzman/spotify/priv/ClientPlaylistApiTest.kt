@@ -78,14 +78,15 @@ class ClientPlaylistApiTest : AbstractTest<SpotifyClientApi>() {
         val globalViral50Uri = "spotify:playlist:37i9dQZEVXbLiRSasKsNU9"
 
         val tracks = listOf(
-            async { api.playlists.getPlaylist(usTop50Uri)!!.tracks.getAllItemsNotNull() },
-            async { api.playlists.getPlaylist(globalTop50Uri)!!.tracks.getAllItemsNotNull() },
-            async { api.playlists.getPlaylist(globalViral50Uri)!!.tracks.getAllItemsNotNull() }
+            async { assertNotNull(api.playlists.getPlaylist(usTop50Uri)!!.tracks).getAllItemsNotNull() },
+            async { assertNotNull(api.playlists.getPlaylist(globalTop50Uri)!!.tracks).getAllItemsNotNull() },
+            async { assertNotNull(api.playlists.getPlaylist(globalViral50Uri)!!.tracks).getAllItemsNotNull() }
         ).awaitAll().flatten().mapNotNull { it.track?.uri }
 
         api.spotifyApiOptions.allowBulkRequests = true
 
-        suspend fun calculatePlaylistSize(): Int? = api.playlists.getClientPlaylist(createdPlaylist!!.id)!!.tracks.total
+        suspend fun calculatePlaylistSize(): Int? =
+            assertNotNull(api.playlists.getClientPlaylist(createdPlaylist!!.id)!!.tracks).total
         val sizeBefore = calculatePlaylistSize() ?: 0
         api.playlists.addPlayablesToClientPlaylist(createdPlaylist!!.id, playables = tracks.toTypedArray())
         assertEquals(sizeBefore + tracks.size, calculatePlaylistSize())

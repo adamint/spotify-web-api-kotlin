@@ -2,22 +2,20 @@
 package com.adamratzman.spotify.endpoints.client
 
 import com.adamratzman.spotify.GenericSpotifyApi
-import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyScope
 import com.adamratzman.spotify.http.SpotifyEndpoint
 import com.adamratzman.spotify.models.AlbumUri
 import com.adamratzman.spotify.models.EpisodeUri
 import com.adamratzman.spotify.models.PagingObject
-import com.adamratzman.spotify.models.PlayableUri
 import com.adamratzman.spotify.models.SavedAlbum
 import com.adamratzman.spotify.models.SavedEpisode
 import com.adamratzman.spotify.models.SavedShow
 import com.adamratzman.spotify.models.SavedTrack
 import com.adamratzman.spotify.models.ShowUri
+import com.adamratzman.spotify.models.SpotifyTrackUri
 import com.adamratzman.spotify.models.serialization.toList
 import com.adamratzman.spotify.models.serialization.toNonNullablePagingObject
 import com.adamratzman.spotify.utils.Market
-import com.adamratzman.spotify.utils.encodeUrl
 import com.adamratzman.spotify.utils.getSpotifyId
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -135,135 +133,127 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     }
 
     /**
-     * Check if the [LibraryType] with id [id] is already saved in the current Spotify user’s ‘Your Music’ library.
+     * Check whether URI-addressed items are in the current user's library.
      *
-     * **Requires** the [SpotifyScope.UserLibraryRead] scope
-     *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/library/)**
-     *
-     * @param type The type of object (album or track)
-     * @param id The id or uri of the object
-     *
-     * @throws BadRequestException if [id] is not found
+     * Spotify accepts at most 40 URIs per request. With bulk requests enabled, larger inputs are chunked.
      */
-    public suspend fun contains(type: LibraryType, id: String): Boolean = contains(type, ids = arrayOf(id))[0]
+    public suspend fun contains(vararg uris: String): List<Boolean> {
+        return containsUris(40, *uris)
+    }
 
-    /**
-     * Check if one or more of [LibraryType] is already saved in the current Spotify user’s ‘Your Music’ library.
-     *
-     * **Requires** the [SpotifyScope.UserLibraryRead] scope
-     *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/library/)**
-     *
-     * @param type The type of objects (album or track)
-     * @param ids The ids or uris of the objects. Maximum **50** ids.
-     *
-     * @throws BadRequestException if any of the provided ids is invalid
-     */
-    public suspend fun contains(type: LibraryType, vararg ids: String): List<Boolean> {
-        requireScopes(SpotifyScope.UserLibraryRead)
+    internal suspend fun containsLegacy(vararg uris: String): List<Boolean> {
+        return containsUris(50, *uris)
+    }
 
-        if (ids.size > 50 && !api.spotifyApiOptions.allowBulkRequests) {
-            throw BadRequestException(
-                "Too many ids (${ids.size}) provided, only 50 allowed",
-                IllegalArgumentException("Bulk requests are not turned on, and too many ids were provided")
-            )
-        }
-        return ids.toList().chunked(50).map { list ->
+    private suspend fun containsUris(maxItemsWithoutBulk: Int, vararg uris: String): List<Boolean> {
+        validateLibraryUris(uris)
+        requireLibraryScopes(uris, modify = false)
+        checkBulkRequesting(maxItemsWithoutBulk, uris.size)
+        return uris.toList().chunked(40).flatMap { chunk ->
             get(
-                endpointBuilder("/me/$type/contains").with("ids", list.joinToString(",") { type.id(it).encodeUrl() })
+                endpointBuilder("/me/library/contains")
+                    .with("uris", chunk.joinToString(","))
                     .toString()
             ).toList(ListSerializer(Boolean.serializer()), api, json)
-        }.flatten()
-    }
-
-    /**
-     * Save one of [LibraryType] to the current user’s ‘Your Music’ library.
-     *
-     * **Requires** the [SpotifyScope.UserLibraryModify] scope
-     *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/library/)**
-     *
-     * @param type The type of object (album or track)
-     * @param id The id or uri of the object
-     *
-     * @throws BadRequestException if the id is invalid
-     */
-    public suspend fun add(type: LibraryType, id: String): Unit = add(type, ids = arrayOf(id))
-
-    /**
-     * Save one or more of [LibraryType] to the current user’s ‘Your Music’ library.
-     *
-     * **Requires** the [SpotifyScope.UserLibraryModify] scope
-     *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/library/)**
-     *
-     * @param type The type of objects to check against (album or track)
-     * @param ids The ids or uris of the objects. Maximum **50** ids.
-     *
-     * @throws BadRequestException if any of the provided ids is invalid
-     */
-    public suspend fun add(type: LibraryType, vararg ids: String) {
-        requireScopes(SpotifyScope.UserLibraryModify)
-
-        if (ids.size > 50 && !api.spotifyApiOptions.allowBulkRequests) {
-            throw BadRequestException(
-                "Too many ids (${ids.size}) provided, only 50 allowed",
-                IllegalArgumentException("Bulk requests are not turned on, and too many ids were provided")
-            )
-        }
-        ids.toList().chunked(50).forEach { list ->
-            put(endpointBuilder("/me/$type").with("ids", list.joinToString(",") { type.id(it).encodeUrl() }).toString())
         }
     }
 
     /**
-     * Remove one of [LibraryType] (track or album) from the current user’s ‘Your Music’ library.
+     * Save URI-addressed items to the current user's library.
      *
-     * Changes to a user’s saved items may not be visible in other Spotify applications immediately.
-     *
-     * **Requires** the [SpotifyScope.UserLibraryModify] scope
-     *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/library/)**
-     *
-     * @param type The type of object to check against (album or track)
-     * @param id The id or uri of the object
-     *
-     * @throws BadRequestException if any of the provided ids is invalid
+     * Spotify accepts at most 40 URIs per request. With bulk requests enabled, larger inputs are chunked.
      */
-    public suspend fun remove(type: LibraryType, id: String): Unit = remove(type, ids = arrayOf(id))
+    public suspend fun save(vararg uris: String) {
+        saveUris(40, *uris)
+    }
+
+    internal suspend fun saveLegacy(vararg uris: String) {
+        saveUris(50, *uris)
+    }
+
+    private suspend fun saveUris(maxItemsWithoutBulk: Int, vararg uris: String) {
+        validateLibraryUris(uris)
+        requireLibraryScopes(uris, modify = true)
+        checkBulkRequesting(maxItemsWithoutBulk, uris.size)
+        uris.toList().chunked(40).forEach { chunk ->
+            put(endpointBuilder("/me/library").with("uris", chunk.joinToString(",")).toString())
+        }
+    }
 
     /**
-     * Remove one or more of the [LibraryType] (tracks or albums) from the current user’s ‘Your Music’ library.
+     * Remove URI-addressed items from the current user's library.
      *
-     * Changes to a user’s saved items may not be visible in other Spotify applications immediately.
-
-     * **Requires** the [SpotifyScope.UserLibraryModify] scope
-     *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/library/)**
-     *
-     * @param type The type of objects to check against (album or track)
-     * @param ids The ids or uris of the objects. Maximum **50** ids.
-     *
-     * @throws BadRequestException if any of the provided ids is invalid
+     * Spotify accepts at most 40 URIs per request. With bulk requests enabled, larger inputs are chunked.
      */
-    public suspend fun remove(type: LibraryType, vararg ids: String) {
-        requireScopes(SpotifyScope.UserLibraryModify)
+    public suspend fun remove(vararg uris: String) {
+        removeUris(40, *uris)
+    }
 
-        if (ids.size > 50 && !api.spotifyApiOptions.allowBulkRequests) {
-            throw BadRequestException(
-                "Too many ids (${ids.size}) provided, only 50 allowed",
-                IllegalArgumentException("Bulk requests are not turned on, and too many ids were provided")
-            )
+    internal suspend fun removeLegacy(vararg uris: String) {
+        removeUris(50, *uris)
+    }
+
+    private suspend fun removeUris(maxItemsWithoutBulk: Int, vararg uris: String) {
+        validateLibraryUris(uris)
+        requireLibraryScopes(uris, modify = true)
+        checkBulkRequesting(maxItemsWithoutBulk, uris.size)
+        uris.toList().chunked(40).forEach { chunk ->
+            delete(endpointBuilder("/me/library").with("uris", chunk.joinToString(",")).toString())
         }
-        ids.toList().chunked(50).forEach { list ->
-            delete(
-                endpointBuilder("/me/$type").with(
-                    "ids",
-                    list.joinToString(",") { type.id(it).encodeUrl() }
-                ).toString()
-            )
+    }
+
+    @Deprecated("Use contains with a Spotify URI.")
+    public suspend fun contains(type: LibraryType, id: String): Boolean = contains(type.uri(id))[0]
+
+    @Deprecated("Use contains with Spotify URIs.")
+    public suspend fun contains(type: LibraryType, vararg ids: String): List<Boolean> =
+        containsLegacy(*ids.map { type.uri(it) }.toTypedArray())
+
+    @Deprecated("Use save with a Spotify URI.")
+    public suspend fun add(type: LibraryType, id: String): Unit = save(type.uri(id))
+
+    @Deprecated("Use save with Spotify URIs.")
+    public suspend fun add(type: LibraryType, vararg ids: String): Unit =
+        saveLegacy(*ids.map { type.uri(it) }.toTypedArray())
+
+    @Deprecated("Use remove with a Spotify URI.")
+    public suspend fun remove(type: LibraryType, id: String): Unit = remove(type.uri(id))
+
+    @Deprecated("Use remove with Spotify URIs.")
+    public suspend fun remove(type: LibraryType, vararg ids: String): Unit =
+        removeLegacy(*ids.map { type.uri(it) }.toTypedArray())
+
+    private fun validateLibraryUris(uris: Array<out String>) {
+        require(uris.isNotEmpty()) { "At least one Spotify URI must be provided" }
+        uris.forEach { uri ->
+            require(uriType(uri) in libraryUriTypes) { "Unsupported Spotify library URI: $uri" }
         }
+    }
+
+    private fun requireLibraryScopes(uris: Array<out String>, modify: Boolean) {
+        val types = uris.map(::uriType).toSet()
+        if (types.any { it in mediaUriTypes }) {
+            requireScopes(if (modify) SpotifyScope.UserLibraryModify else SpotifyScope.UserLibraryRead)
+        }
+        if (types.any { it == "artist" || it == "user" }) {
+            requireScopes(if (modify) SpotifyScope.UserFollowModify else SpotifyScope.UserFollowRead)
+        }
+        if ("playlist" in types) {
+            requireScopes(if (modify) SpotifyScope.PlaylistModifyPublic else SpotifyScope.PlaylistReadPrivate)
+        }
+    }
+
+    private fun uriType(uri: String): String {
+        val parts = uri.split(":")
+        require(parts.size >= 3 && parts[0] == "spotify" && parts[2].isNotBlank()) {
+            "Invalid Spotify URI: $uri"
+        }
+        return parts[1]
+    }
+
+    private companion object {
+        val mediaUriTypes = setOf("track", "album", "episode", "show", "audiobook")
+        val libraryUriTypes = mediaUriTypes + setOf("artist", "user", "playlist")
     }
 }
 
@@ -273,11 +263,15 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
  * @param value Spotify id for the type
  * @param id How to transform an id (or uri) input into its Spotify id
  */
-public enum class LibraryType(private val value: String, internal val id: (String) -> String) {
-    Track("tracks", { PlayableUri(it).id }),
-    Album("albums", { AlbumUri(it).id }),
-    Episode("episodes", { EpisodeUri(it).id }),
-    Show("shows", { ShowUri(it).id });
+public enum class LibraryType(
+    private val value: String,
+    internal val id: (String) -> String,
+    internal val uri: (String) -> String
+) {
+    Track("tracks", { SpotifyTrackUri(it).id }, { SpotifyTrackUri(it).uri }),
+    Album("albums", { AlbumUri(it).id }, { AlbumUri(it).uri }),
+    Episode("episodes", { EpisodeUri(it).id }, { EpisodeUri(it).uri }),
+    Show("shows", { ShowUri(it).id }, { ShowUri(it).uri });
 
     override fun toString(): String = value
 }

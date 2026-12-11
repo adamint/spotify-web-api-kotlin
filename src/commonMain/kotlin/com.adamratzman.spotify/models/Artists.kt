@@ -57,11 +57,11 @@ public data class Artist(
     override val id: String,
     override val uri: ArtistUri,
 
-    val followers: Followers,
+    val followers: Followers = Followers(null, -1),
     val genres: List<String>,
     val images: List<SpotifyImage>? = null,
     val name: String? = null,
-    val popularity: Double,
+    val popularity: Double = -1.0,
     val type: String
 ) : CoreObject() {
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = listOf(this)
