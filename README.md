@@ -55,6 +55,8 @@ repositories {
 implementation("com.adamratzman:spotify-api-kotlin-core:VERSION")
 ```
 
+For runnable JVM and browser consumers, see [the executed samples](samples/README.md). They use local HTTP fixtures
+and need no Spotify credentials.
 
 ### JS
 Please see the [JS Spotify Web Playback SDK wrapper](#js-spotify-web-playback-sdk-wrapper) to learn how to use Spotify's web playback SDK in a browser application.

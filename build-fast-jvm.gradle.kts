@@ -26,6 +26,7 @@ kotlin {
             }
         }
         commonTest {
+            kotlin.include("**/SpotifyApiContractRegressionTest.kt", "**/OfflineTestSupport.kt")
             dependencies {
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.ktor.client.mock)
@@ -38,14 +39,6 @@ kotlin {
                 implementation(libs.android.retrofuture)
             }
         }
-        val commonJvmLikeTest by creating {
-            dependsOn(commonTest.get())
-            dependencies {
-                implementation(kotlin("test-junit"))
-                implementation(libs.spark.core)
-                runtimeOnly(kotlin("reflect"))
-            }
-        }
         jvmMain {
             dependsOn(commonJvmLikeMain)
             dependencies {
@@ -53,8 +46,9 @@ kotlin {
             }
         }
         jvmTest {
-            dependsOn(commonJvmLikeTest)
+            kotlin.include("**/FastJvmRegressionTest.kt")
             dependencies {
+                implementation(kotlin("test-junit"))
                 implementation(libs.ktor.client.mock)
             }
         }

@@ -1,0 +1,9 @@
+{
+  "external_urls": {},
+  "href": "https://api.spotify.com/v1/artists/sample-artist",
+  "id": "sample-artist",
+  "uri": "spotify:artist:sample-artist",
+  "name": "Offline Sample Artist",
+  "type": "artist",
+  "genres": ["sample"]
+}

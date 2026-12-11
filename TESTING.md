@@ -10,7 +10,7 @@ export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
 Run the credential-free JVM regression suite without configuring Android or Spotify credentials:
 
 ```shell
-./gradlew --no-daemon -PfastJvm=true fastTest
+./gradlew -PfastJvm=true fastTest
 ```
 
 The API contract tests also run offline:
@@ -18,6 +18,12 @@ The API contract tests also run offline:
 ```shell
 ./gradlew --no-daemon -PfastJvm=true jvmTest --tests 'com.adamratzman.spotify.SpotifyApiContractRegressionTest'
 ```
+
+Keep the Gradle daemon enabled for local iteration; `--no-daemon` adds a new JVM startup to each invocation.
+For actual JVM and browser consumers with local HTTP fixtures, see [the executed samples](samples/README.md).
+
+`-PfastJvm=true` compiles only the fast regressions and API contract tests, not the credentialed integration suites.
+Use the full build without that property to select other tests.
 
 The full multiplatform build needs Google Maven and platform toolchains. Android tasks also need the Android SDK and
 accepted Android SDK licenses. CI compiles each supported target and runs `OfflineSmokeTest`; the older integration

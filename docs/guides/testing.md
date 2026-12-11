@@ -1,5 +1,11 @@
 # Testing and documentation builds
 
+## Executed consumers
+
+The `Executed samples` workflow runs a JVM consumer and a headless browser button interaction against local HTTP
+fixtures. Run them locally using `samples/README.md`. These checks exercise the SDK as a project dependency; they do
+not use private SDK test hooks and do not claim live Spotify validation. and documentation builds
+
 Use JDK 17 and the Gradle wrapper. The fast JVM suite and API contract tests do not need Spotify credentials:
 
 ```shell
