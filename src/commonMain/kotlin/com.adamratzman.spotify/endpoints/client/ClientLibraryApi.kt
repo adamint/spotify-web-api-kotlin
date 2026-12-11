@@ -5,6 +5,7 @@ import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyScope
 import com.adamratzman.spotify.http.SpotifyEndpoint
 import com.adamratzman.spotify.models.AlbumUri
+import com.adamratzman.spotify.models.AudiobookUri
 import com.adamratzman.spotify.models.EpisodeUri
 import com.adamratzman.spotify.models.PagingObject
 import com.adamratzman.spotify.models.SavedAlbum
@@ -12,6 +13,7 @@ import com.adamratzman.spotify.models.SavedEpisode
 import com.adamratzman.spotify.models.SavedShow
 import com.adamratzman.spotify.models.SavedTrack
 import com.adamratzman.spotify.models.ShowUri
+import com.adamratzman.spotify.models.SimpleAudiobook
 import com.adamratzman.spotify.models.SpotifyTrackUri
 import com.adamratzman.spotify.models.serialization.toList
 import com.adamratzman.spotify.models.serialization.toNonNullablePagingObject
@@ -130,6 +132,22 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
             endpointBuilder("/me/episodes").with("limit", limit).with("offset", offset).with("market", market)
                 .toString()
         ).toNonNullablePagingObject(SavedEpisode.serializer(), api = api, json = json)
+    }
+
+    /**
+     * Get the current user's saved audiobooks. Spotify returns simplified audiobooks directly, without
+     * a saved-at wrapper. Requires [SpotifyScope.UserLibraryRead].
+     *
+     * [Spotify API reference](https://developer.spotify.com/personal/documentation/web-api/reference/get-users-saved-audiobooks)
+     */
+    public suspend fun getSavedAudiobooks(
+        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        offset: Int? = null
+    ): PagingObject<SimpleAudiobook> {
+        requireScopes(SpotifyScope.UserLibraryRead)
+        return get(
+            endpointBuilder("/me/audiobooks").with("limit", limit).with("offset", offset).toString()
+        ).toNonNullablePagingObject(SimpleAudiobook.serializer(), api = api, json = json)
     }
 
     /**
@@ -271,7 +289,8 @@ public enum class LibraryType(
     Track("tracks", { SpotifyTrackUri(it).id }, { SpotifyTrackUri(it).uri }),
     Album("albums", { AlbumUri(it).id }, { AlbumUri(it).uri }),
     Episode("episodes", { EpisodeUri(it).id }, { EpisodeUri(it).uri }),
-    Show("shows", { ShowUri(it).id }, { ShowUri(it).uri });
+    Show("shows", { ShowUri(it).id }, { ShowUri(it).uri }),
+    Audiobook("audiobooks", { AudiobookUri(it).id }, { AudiobookUri(it).uri });
 
     override fun toString(): String = value
 }

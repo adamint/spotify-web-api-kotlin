@@ -68,7 +68,7 @@ public interface ISpotifyUri {
 }
 
 /**
- * Represents any Spotify **URI** (one of [ArtistUri], [PlayableUri], [ImmutableCollectionUri], [UserUri], [PlaylistUri]),
+ * Represents a Spotify **URI** (such as [ArtistUri], [PlayableUri], [ChapterUri], or [CollectionUri]),
  * parsed from either a Spotify ID or taken from an endpoint.
  *
  * @param type The type (per Spotify) corresponding to the Uri.
@@ -215,7 +215,7 @@ public object CollectionUriSerializer : KSerializer<CollectionUri> {
 }
 
 /**
- * Represents a Spotify **Immutable Collection** URI (one of [AlbumUri] or [ShowUri]),
+ * Represents a Spotify **Immutable Collection** URI (one of [AlbumUri], [ShowUri], or [AudiobookUri]),
  * parsed from either a Spotify ID or taken from an endpoint.
  */
 @Serializable(with = ImmutableCollectionUriSerializer::class)
@@ -226,20 +226,20 @@ public sealed class ImmutableCollectionUri(input: String, type: String, allowCol
          * Creates an abstract [ImmutableCollectionUri] of given input. Prefers [AlbumUri] if the input is ambiguous.
          */
         public operator fun invoke(input: String): ImmutableCollectionUri {
-            val constructors = listOf(::AlbumUri, ::ShowUri)
+            val constructors = listOf(::AlbumUri, ::ShowUri, ::AudiobookUri)
             for (ctor in constructors) {
                 safeInitiate(input, ctor)?.also { return it }
             }
-            throw SpotifyUriException("Illegal Spotify ID/URI: '$input' isn't convertible to 'album' or 'show' id")
+            throw SpotifyUriException("Illegal Spotify ID/URI: '$input' isn't convertible to 'album', 'show', or 'audiobook' id")
         }
     }
 }
 
 /**
- * Convert an immutable collection (album/show) id or uri string to an [ImmutableCollectionUri] object.
+ * Convert an immutable collection (album, show, or audiobook) id or uri string to an [ImmutableCollectionUri] object.
  * If an id is provided or the input is ambiguous, [AlbumUri] is preferred.
  *
- * *Note*: it is preferable to use a more specific function ([toAlbumUri], [toShowUri]) if possible.
+ * *Note*: it is preferable to use a more specific function ([toAlbumUri], [toShowUri], [toAudiobookUri]) if possible.
  */
 public fun String.toImmutableCollectionUri(): ImmutableCollectionUri = ImmutableCollectionUri(this)
 
@@ -373,6 +373,17 @@ public object EpisodeUriSerializer : KSerializer<EpisodeUri> by SimpleUriSeriali
 public fun String.toEpisodeUri(): EpisodeUri = EpisodeUri(this)
 
 /**
+ * A chapter URI uses Spotify's `spotify:episode:{id}` scheme. Use this type when the catalog object
+ * is known to be a chapter. Generic parsing returns an [EpisodeUri] for the shared scheme.
+ */
+@Serializable(with = ChapterUriSerializer::class)
+public class ChapterUri(input: String) : SpotifyUri(input, "episode")
+public object ChapterUriSerializer : KSerializer<ChapterUri> by SimpleUriSerializer("ChapterUri", ::ChapterUri)
+
+/** Convert a chapter ID or Spotify episode-scheme URI to a [ChapterUri]. */
+public fun String.toChapterUri(): ChapterUri = ChapterUri(this)
+
+/**
  * Represents a Spotify **Show** URI (spotify:show:XXXXXXXXXX), parsed from either a Spotify ID or taken from an endpoint.
  */
 @Serializable(with = ShowUriSerializer::class)
@@ -383,6 +394,14 @@ public object ShowUriSerializer : KSerializer<ShowUri> by SimpleUriSerializer("S
  * Convert a show id or uri string to a [ShowUri] object
  */
 public fun String.toShowUri(): ShowUri = ShowUri(this)
+
+/** An audiobook ID or URI in the `spotify:audiobook:{id}` scheme. */
+@Serializable(with = AudiobookUriSerializer::class)
+public class AudiobookUri(input: String) : ImmutableCollectionUri(input, "audiobook")
+public object AudiobookUriSerializer : KSerializer<AudiobookUri> by SimpleUriSerializer("AudiobookUri", ::AudiobookUri)
+
+/** Convert an audiobook ID or URI to an [AudiobookUri]. */
+public fun String.toAudiobookUri(): AudiobookUri = AudiobookUri(this)
 
 private const val UserCollectionUriType = "UserCollectionUri"
 

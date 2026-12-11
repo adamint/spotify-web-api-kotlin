@@ -10,6 +10,7 @@ import com.adamratzman.spotify.models.PagingObject
 import com.adamratzman.spotify.models.Playlist
 import com.adamratzman.spotify.models.SearchFilter
 import com.adamratzman.spotify.models.SimpleAlbum
+import com.adamratzman.spotify.models.SimpleAudiobook
 import com.adamratzman.spotify.models.SimpleEpisode
 import com.adamratzman.spotify.models.SimplePlaylist
 import com.adamratzman.spotify.models.SimpleShow
@@ -48,8 +49,8 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         Artist("artist"),
         Playlist("playlist"),
         Show("show"),
-        Episode("episode");
-        //Audiobook("audiobook"); // TODO Spotify API returns 502 when including this in a search
+        Episode("episode"),
+        Audiobook("audiobook")
     }
 
     /**
@@ -160,7 +161,8 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
             map["episodes"]?.toString()
                 ?.toNullablePagingObject(SimpleEpisode.serializer(), api = api, json = json),
             map["shows"]?.toString()?.toNullablePagingObject(SimpleShow.serializer(), api = api, json = json),
-            map["best_match"]?.toString()?.toObject(SpotifySearchBestMatch.serializer(), api, json)
+            map["best_match"]?.toString()?.toObject(SpotifySearchBestMatch.serializer(), api, json),
+            map["audiobooks"]?.toString()?.toNonNullablePagingObject(SimpleAudiobook.serializer(), api = api, json = json)
         )
     }
 
@@ -324,6 +326,21 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         language: Language? = null
     ): PagingObject<SimpleEpisode> = get(build(query, market, limit, offset, filters, SearchType.Episode, language = language))
         .toNonNullablePagingObject(SimpleEpisode.serializer(), "episodes", api, json)
+
+    /**
+     * Search the audiobook catalog. See [search] for query syntax and access-tier limits.
+     *
+     * [Spotify API reference](https://developer.spotify.com/personal/documentation/web-api/reference/search)
+     */
+    public suspend fun searchAudiobook(
+        query: String,
+        filters: List<SearchFilter> = listOf(),
+        limit: Int? = null,
+        offset: Int? = null,
+        market: Market? = null,
+        language: Language? = null
+    ): PagingObject<SimpleAudiobook> = get(build(query, market, limit, offset, filters, SearchType.Audiobook, language = language))
+        .toNonNullablePagingObject(SimpleAudiobook.serializer(), "audiobooks", api, json)
 
     /**
      * Get Spotify Catalog information about any searchable type that match the keyword string. See [SearchApi.search] for more information

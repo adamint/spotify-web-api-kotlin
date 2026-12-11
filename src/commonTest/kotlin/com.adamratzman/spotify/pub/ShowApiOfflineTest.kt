@@ -4,7 +4,11 @@
 package com.adamratzman.spotify.pub
 
 import com.adamratzman.spotify.http.HttpRequest
+import com.adamratzman.spotify.models.ShowItem
+import com.adamratzman.spotify.models.SimpleChapter
+import com.adamratzman.spotify.models.SimpleEpisode
 import com.adamratzman.spotify.models.Token
+import com.adamratzman.spotify.models.serialization.nonstrictJson
 import com.adamratzman.spotify.runTestOnDefaultDispatcher
 import com.adamratzman.spotify.spotifyClientApi
 import com.adamratzman.spotify.utils.Market
@@ -12,13 +16,82 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
+@Suppress("DEPRECATION")
 class ShowApiOfflineTest {
+    @Test
+    fun getShowItemsPreservesEpisodeAndChapterTypesAndOrder(): TestResult = runTestOnDefaultDispatcher {
+        val next = "https://api.spotify.com/v1/shows/mixed/episodes?market=US&limit=2&offset=4"
+        val requests = mutableListOf<Url>()
+        withMockCatalogApi(MockEngine { request ->
+            requests += request.url
+            val response = if (request.url.parameters["offset"] == "2") {
+                catalogPage(
+                    listOf(
+                        simpleEpisodeResponse("episode-1", "Episode one"),
+                        simpleEpisodeResponse("chapter-1", "Chapter one", type = "chapter")
+                    ),
+                    offset = 2,
+                    next = next
+                )
+            } else {
+                catalogPage(listOf(chapterResponse("chapter-2", 2)), offset = 4)
+            }
+            respond(response)
+        }) {
+            val api = catalogClient()
+            val page = api.shows.getShowItems("spotify:show:mixed", limit = 2, offset = 2, market = Market.US)
+            assertEquals(listOf("episode-1", "chapter-1"), page.items.map { it.id })
+            assertEquals("Episode one", assertIs<SimpleEpisode>(page.items[0]).name)
+            val chapter = assertIs<SimpleChapter>(page.items[1])
+            assertNull(chapter.chapterNumber)
+            assertEquals("Chapter one", chapter.name)
+            assertEquals(false, chapter.isExternallyHosted)
+            assertEquals("spotify:episode:chapter-1", chapter.uri.uri)
+            assertEquals("chapter-2", assertIs<SimpleChapter>(assertNotNull(page.getNext()).items.single()).id)
+
+            for (item in page.items) {
+                val encoded = nonstrictJson.encodeToString(ShowItem.serializer(), item)
+                assertEquals(item, nonstrictJson.decodeFromString(ShowItem.serializer(), encoded))
+            }
+        }
+        assertEquals(listOf("/v1/shows/mixed/episodes", "/v1/shows/mixed/episodes"), requests.map { it.encodedPath })
+        assertEquals(listOf<String?>("US", "US"), requests.map { it.parameters["market"] })
+        assertEquals(listOf<String?>("2", "2"), requests.map { it.parameters["limit"] })
+        assertEquals(listOf<String?>("2", "4"), requests.map { it.parameters["offset"] })
+    }
+
+    @Test
+    fun getShowEpisodesFiltersChaptersFromEveryPage(): TestResult = runTestOnDefaultDispatcher {
+        val next = "https://api.spotify.com/v1/shows/mixed/episodes?limit=1&offset=1"
+        withMockCatalogApi(MockEngine { request ->
+            assertEquals("/v1/shows/mixed/episodes", request.url.encodedPath)
+            assertNull(request.url.parameters["market"])
+            val response = if (request.url.parameters["offset"] == "1") {
+                catalogPage(listOf(simpleEpisodeResponse("episode-1", "Episode one"), chapterResponse("chapter-2", 2)), offset = 1)
+            } else {
+                catalogPage(listOf(chapterResponse("chapter-1", 1)), next = next)
+            }
+            respond(response)
+        }) {
+            val api = catalogClient()
+            val page = api.shows.getShowEpisodes("mixed", limit = 1)
+            assertEquals(emptyList(), page.items)
+            assertEquals(next, page.next)
+            assertEquals(listOf("episode-1"), assertNotNull(page.getNext()).items.map { it.id })
+            assertIs<SimpleChapter>(api.shows.getShowItems("spotify:audiobook:mixed", limit = 1).items.single())
+        }
+    }
+
     @Test
     fun getShowEpisodesUsesShowEpisodesEndpointAndParsesPaging(): TestResult = runTestOnDefaultDispatcher {
         val requests = mutableListOf<RequestedShowEpisodesEndpoint>()
@@ -103,7 +176,7 @@ class ShowApiOfflineTest {
             }
         """.trimIndent()
 
-    private fun simpleEpisodeResponse(id: String, name: String): String =
+    private fun simpleEpisodeResponse(id: String, name: String, type: String = "episode"): String =
         """
             {
                 "audio_preview_url": null,
@@ -120,7 +193,7 @@ class ShowApiOfflineTest {
                 "name": "$name",
                 "release_date": "2023-01-01",
                 "release_date_precision": "day",
-                "type": "episode",
+                "type": "$type",
                 "uri": "spotify:episode:$id"
             }
         """.trimIndent()

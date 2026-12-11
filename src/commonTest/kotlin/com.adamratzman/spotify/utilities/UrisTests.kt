@@ -5,6 +5,10 @@ import com.adamratzman.spotify.models.AlbumUri
 import com.adamratzman.spotify.models.AlbumUriSerializer
 import com.adamratzman.spotify.models.ArtistUri
 import com.adamratzman.spotify.models.ArtistUriSerializer
+import com.adamratzman.spotify.models.AudiobookUri
+import com.adamratzman.spotify.models.AudiobookUriSerializer
+import com.adamratzman.spotify.models.ChapterUri
+import com.adamratzman.spotify.models.ChapterUriSerializer
 import com.adamratzman.spotify.models.CollectionUri
 import com.adamratzman.spotify.models.ContextUri
 import com.adamratzman.spotify.models.ContextUriSerializer
@@ -37,6 +41,27 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class UrisTests {
+    @Test
+    fun audiobookUriRoundTripsAndParsesGenerically() {
+        val audiobook = AudiobookUri("book")
+        val encoded = Json.encodeToString(AudiobookUriSerializer, audiobook)
+        assertEquals("\"spotify:audiobook:book\"", encoded)
+        assertEquals("book", Json.decodeFromString(AudiobookUriSerializer, encoded).id)
+        assertIs<AudiobookUri>(SpotifyUri(audiobook.uri))
+        assertIs<AudiobookUri>(CollectionUri(audiobook.uri))
+    }
+
+    @Test
+    fun chapterUriRoundTripsExplicitlyWithoutChangingGenericEpisodeParsing() {
+        val chapter = ChapterUri("chapter")
+        val encoded = Json.encodeToString(ChapterUriSerializer, chapter)
+        assertEquals("\"spotify:episode:chapter\"", encoded)
+        assertEquals("chapter", Json.decodeFromString(ChapterUriSerializer, encoded).id)
+        assertIs<EpisodeUri>(SpotifyUri(chapter.uri))
+        assertIs<EpisodeUri>(PlayableUri(chapter.uri))
+        assertFailsWith<SpotifyUriException> { ChapterUri("spotify:chapter:chapter") }
+    }
+
     @Test
     fun testSpotifyTrackUri() {
         assertFailsWith<SpotifyUriException> {
