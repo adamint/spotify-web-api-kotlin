@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_docs:
-        description: Publish generated docs to the docs repository
+        description: Publish generated docs to GitHub Pages
         required: false
         default: false
         type: boolean
@@ -52,47 +52,35 @@ jobs:
           touch build/published-docs/.nojekyll
           test -f build/published-docs/index.html
           test -f build/published-docs/guide/index.html
-      - name: Archive complete documentation
-        uses: actions/upload-artifact@v4
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: generated-docs
           path: build/published-docs
-          include-hidden-files: true
-          if-no-files-found: error
 
-  publish-docs:
+  approve-docs-publish:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_docs && github.ref == 'refs/heads/main' }}
     needs: build-docs
     runs-on: ubuntu-latest
     environment: docs-publish
     steps:
-      - name: Download generated docs
-        uses: actions/download-artifact@v4
-        with:
-          name: generated-docs
-          path: generated-docs
-      - name: Check out docs repository
-        uses: actions/checkout@v4
-        with:
-          repository: adamint/spotify-web-api-kotlin-docs
-          ref: main
-          token: ${{ secrets.API_TOKEN_GITHUB }}
-          path: docs-repository
-      - name: Replace published docs
-        shell: bash
-        run: |
-          find docs-repository -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          cp -R generated-docs/. docs-repository/
-      - name: Publish changed docs
-        shell: bash
-        run: |
-          cd docs-repository
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add --all
-          if git diff --cached --quiet; then
-            echo "Generated docs are unchanged."
-            exit 0
-          fi
-          git commit -m "docs: publish $GITHUB_SHA"
-          git push origin HEAD:main
+      - name: Record approved deployment gate
+        run: echo "The protected docs-publish environment approved this deployment."
+
+  deploy-pages:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_docs && github.ref == 'refs/heads/main' }}
+    needs:
+      - build-docs
+      - approve-docs-publish
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Deploy GitHub Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@v4
