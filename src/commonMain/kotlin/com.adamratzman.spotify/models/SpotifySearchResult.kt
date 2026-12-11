@@ -1,7 +1,18 @@
 /* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
 package com.adamratzman.spotify.models
 
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Available filters that Spotify allows in search, in addition to filtering by object type.
@@ -33,5 +44,37 @@ public data class SpotifySearchResult(
     val playlists: PagingObject<SimplePlaylist>? = null,
     val tracks: PagingObject<Track>? = null,
     val episodes: NullablePagingObject<SimpleEpisode>? = null,
-    val shows: NullablePagingObject<SimpleShow>? = null
+    val shows: NullablePagingObject<SimpleShow>? = null,
+    @SerialName("best_match") val bestMatch: SpotifySearchBestMatch? = null
 )
+
+@Serializable
+public data class SpotifySearchBestMatch(
+    val items: List<SpotifySearchBestMatchItem> = emptyList()
+)
+
+@Serializable(with = SpotifySearchBestMatchItemSerializer::class)
+public data class SpotifySearchBestMatchItem(
+    val type: String,
+    val id: String? = null,
+    val uri: String? = null,
+    val raw: JsonObject
+)
+
+public object SpotifySearchBestMatchItemSerializer : KSerializer<SpotifySearchBestMatchItem> {
+    override val descriptor: SerialDescriptor = JsonObject.serializer().descriptor
+
+    override fun deserialize(decoder: Decoder): SpotifySearchBestMatchItem {
+        val raw = (decoder as JsonDecoder).decodeJsonElement().jsonObject
+        return SpotifySearchBestMatchItem(
+            type = raw["type"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            id = raw["id"]?.jsonPrimitive?.contentOrNull,
+            uri = raw["uri"]?.jsonPrimitive?.contentOrNull,
+            raw = raw
+        )
+    }
+
+    override fun serialize(encoder: Encoder, value: SpotifySearchBestMatchItem) {
+        (encoder as JsonEncoder).encodeJsonElement(value.raw)
+    }
+}

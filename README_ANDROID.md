@@ -30,11 +30,13 @@ See https://github.com/Nielssg/Spotify-Api-Test-App
 ## Authentication
 
 spotify-web-api-kotlin comes with two built-in authorization schemes. The library includes a full implementation of the
-PKCE authorization scheme, which allows you to refresh the token you obtain indefinitely*, as well as wrapping around
+PKCE authorization scheme, which allows you to refresh access tokens while the refresh token is valid*, as well as wrapping around
 the `spotify-auth` to provide a simple way to perform implicit grant authorization (non-refreshable tokens).
 
-\* PKCE tokens are refreshable unless they are revoked. If they are revoked, requests will fail with error 400, and you
-should begin authorization flow again.
+\* Spotify refresh tokens can expire. Handle reauthorization when refresh fails.
+
+Use PKCE for new Android applications. Spotify is deprecating the Implicit Grant, so the implicit wrapper below is
+documented only for existing integrations that still need to migrate.
 
 ### Spotify Credential Store
 
@@ -175,9 +177,8 @@ After Spotify redirects back to this activity, the library exchanges the authori
 API in `onSuccess`, as shown in the example above.
 
 ### Implicit auth
-Implicit grant authorization, provided by wrapping the `spotify-auth` library, returns a temporary, non-refreshable 
-access token. Implementing this authorization method is very similar to PKCE authorization, as both follow the 
-same general format.
+This legacy wrapper around the `spotify-auth` library returns a temporary, non-refreshable access token. Do not use
+the Implicit Grant for new applications; migrate to PKCE.
 
 #### 1. Create a class implementing AbstractSpotifyAppLoginActivity or AbstractSpotifyAppCompatImplicitLoginActivity.
 You first need to create a class that extends `AbstractSpotifyAppLoginActivity` or `AbstractSpotifyAppCompatImplicitLoginActivity` 

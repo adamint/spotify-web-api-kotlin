@@ -5,8 +5,10 @@ import com.adamratzman.spotify.SpotifyAppApi
 import com.adamratzman.spotify.SpotifyRestAction
 import com.adamratzman.spotify.endpoints.client.PlaylistSnapshot
 import com.adamratzman.spotify.utils.Market
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 
 /**
  * Simplified Playlist object that can be used to retrieve a full [Playlist]
@@ -46,10 +48,14 @@ public data class SimplePlaylist(
     @SerialName("primary_color") val primaryColor: String? = null,
     val public: Boolean? = null,
     @SerialName("snapshot_id") private val snapshotIdString: String,
+    @OptIn(ExperimentalSerializationApi::class)
+    @SerialName("items")
+    @JsonNames("tracks")
     val tracks: PlaylistTrackInfo,
     val type: String
 ) : CoreObject() {
     val snapshot: PlaylistSnapshot get() = PlaylistSnapshot(snapshotIdString)
+    val items: PlaylistTrackInfo get() = tracks
 
     /**
      * Converts this [SimplePlaylist] into a full [Playlist] object with the given
@@ -88,9 +94,14 @@ public data class PlaylistTrack(
     @SerialName("added_at") val addedAt: String? = null,
     @SerialName("added_by") val addedBy: SpotifyPublicUser? = null,
     @SerialName("is_local") val isLocal: Boolean? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @SerialName("item")
+    @JsonNames("track")
     @Serializable(with = PlayableSerializer::class) val track: Playable? = null,
     @SerialName("video_thumbnail") val videoThumbnail: VideoThumbnail? = null
-)
+) {
+    val item: Playable? get() = track
+}
 
 /**
  * Represents a Playlist on Spotify
@@ -110,7 +121,7 @@ public data class PlaylistTrack(
  * @param public The playlist’s public/private status: true the playlist is public, false the playlist is private,
  * null the playlist status is not relevant
  * a specific playlist version
- * @param tracks Information about the tracks of the playlist.
+ * @param tracks Information about the items of the playlist. Spotify-owned editorial playlists omit this field.
  * @param type The object type: “playlist”
  *
  * @property snapshot The version identifier for the current playlist. Can be supplied in other requests to target
@@ -131,10 +142,14 @@ public data class Playlist(
     val owner: SpotifyPublicUser,
     val public: Boolean? = null,
     @SerialName("snapshot_id") private val snapshotIdString: String,
-    val tracks: PagingObject<PlaylistTrack>,
+    @OptIn(ExperimentalSerializationApi::class)
+    @SerialName("items")
+    @JsonNames("tracks")
+    val tracks: PagingObject<PlaylistTrack>? = null,
     val type: String
 ) : CoreObject() {
     val snapshot: PlaylistSnapshot get() = PlaylistSnapshot(snapshotIdString)
+    val items: PagingObject<PlaylistTrack>? get() = tracks
 
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = listOf(tracks, this)
 }

@@ -1,0 +1,692 @@
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
+package com.adamratzman.spotify
+
+import com.adamratzman.spotify.endpoints.client.LibraryType
+import com.adamratzman.spotify.endpoints.client.SpotifyPlayablePositions
+import com.adamratzman.spotify.endpoints.pub.SearchApi
+import com.adamratzman.spotify.http.HttpRequest
+import com.adamratzman.spotify.models.Album
+import com.adamratzman.spotify.models.Playlist
+import com.adamratzman.spotify.models.Token
+import com.adamratzman.spotify.models.serialization.nonstrictJson
+import com.adamratzman.spotify.models.toTrackUri
+import com.adamratzman.spotify.utils.Market
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.ByteArrayContent
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestResult
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.jsonObject
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class SpotifyApiContractRegressionTest {
+    @Test
+    fun playlistRequestsUseCurrentRoutesAndPayloadNames(): TestResult =
+        runTestOnDefaultDispatcher {
+            val requests = mutableListOf<RecordedRequest>()
+            withClient(
+                scopes = listOf(SpotifyScope.PlaylistModifyPublic),
+                handler = { request ->
+                    requests += request.record()
+                    when {
+                        request.url.encodedPath == "/v1/me/playlists" -> respond(playlistFixture)
+                        request.method == HttpMethod.Get -> respond(playlistItemsFixture)
+                        else -> respond("""{"snapshot_id":"snapshot"}""")
+                    }
+                },
+            ) { api ->
+                api.playlists.createClientPlaylist("name")
+                api.playlists.getPlaylistItems("playlist", limit = 10, offset = 2, market = Market.US)
+                api.playlists.addPlayableToClientPlaylist("playlist", "track".toTrackUri(), position = 3)
+                api.playlists.reorderClientPlaylistPlayables("playlist", 1, insertionPoint = 0)
+                api.playlists.removePlayableFromClientPlaylist(
+                    "playlist",
+                    "track".toTrackUri(),
+                    SpotifyPlayablePositions(0),
+                )
+            }
+
+            assertEquals(HttpMethod.Post, requests[0].method)
+            assertEquals("/v1/me/playlists", requests[0].path)
+            assertTrue(requests[0].body.orEmpty().contains("\"name\":\"name\""))
+
+            assertEquals(HttpMethod.Get, requests[1].method)
+            assertEquals("/v1/playlists/playlist/items", requests[1].path)
+            assertEquals("10", requests[1].query["limit"])
+            assertEquals("2", requests[1].query["offset"])
+            assertEquals("US", requests[1].query["market"])
+
+            assertEquals(HttpMethod.Post, requests[2].method)
+            assertEquals("/v1/playlists/playlist/items", requests[2].path)
+            assertTrue(requests[2].body.orEmpty().contains("\"position\":3"))
+
+            assertEquals(HttpMethod.Put, requests[3].method)
+            assertEquals("/v1/playlists/playlist/items", requests[3].path)
+
+            assertEquals(HttpMethod.Delete, requests[4].method)
+            assertEquals("/v1/playlists/playlist/items", requests[4].path)
+            assertTrue(requests[4].body.orEmpty().contains("\"items\""))
+            assertTrue(!requests[4].body.orEmpty().contains("\"tracks\""))
+        }
+
+    @Test
+    fun playlistModelsAcceptCurrentAndLegacyFieldNames(): TestResult =
+        runTestOnDefaultDispatcher {
+            withClient(handler = { respond(playlistFixture) }) { api ->
+                val playlist = api.playlists.getPlaylist("playlist")
+                assertNotNull(playlist)
+                val items = assertNotNull(playlist.items)
+                assertEquals(items, playlist.tracks)
+                assertEquals(
+                    items.items
+                        .single()
+                        .item,
+                    items.items
+                        .single()
+                        .track,
+                )
+            }
+
+            val legacy =
+                nonstrictJson.decodeFromString<Playlist>(
+                    playlistFixture
+                        .replaceFirst("\"items\":{", "\"tracks\":{")
+                        .replaceFirst("\"item\":{", "\"track\":{"),
+                )
+            val legacyItems = assertNotNull(legacy.items)
+            assertEquals(1, legacyItems.total)
+            assertEquals(
+                "track",
+                legacyItems.items
+                    .single()
+                    .item
+                    ?.id,
+            )
+            val serialized = nonstrictJson.encodeToString(Playlist.serializer(), legacy)
+            assertTrue(serialized.contains("\"items\":"))
+            assertTrue(serialized.contains("\"item\":"))
+            assertTrue(!serialized.contains("\"tracks\":"))
+            assertTrue(!serialized.contains("\"track\":"))
+
+            val both =
+                nonstrictJson.decodeFromString<Playlist>(
+                    playlistFixture.replace(
+                        "\"type\": \"playlist\"",
+                        "\"tracks\": $playlistItemsFixture, \"type\": \"playlist\"",
+                    ),
+                )
+            assertEquals(1, assertNotNull(both.items).total)
+        }
+
+    @Test
+    fun editorialPlaylistDetailsDeserializeWithoutItems() {
+        val playlist = nonstrictJson.decodeFromString<Playlist>(editorialPlaylistFixture)
+
+        assertEquals("editorial", playlist.id)
+        assertNull(playlist.items)
+        assertNull(playlist.tracks)
+    }
+
+    @Test
+    fun businessCompatibilityRoutesRemainAvailable(): TestResult =
+        runTestOnDefaultDispatcher {
+            val requests = mutableListOf<RecordedRequest>()
+            withClient(
+                scopes = listOf(SpotifyScope.PlaylistModifyPublic, SpotifyScope.PlaylistModifyPrivate),
+                handler = { request ->
+                    requests += request.record()
+                    if (request.method == HttpMethod.Post) {
+                        respond(playlistFixture)
+                    } else {
+                        respond("", HttpStatusCode.NoContent)
+                    }
+                },
+            ) { api ->
+                api.playlists.createClientPlaylist("name", user = "business-user")
+                api.following.followPlaylist("playlist", followPublicly = false)
+            }
+
+            assertEquals(HttpMethod.Post, requests[0].method)
+            assertEquals("/v1/users/business-user/playlists", requests[0].path)
+            assertEquals(HttpMethod.Put, requests[1].method)
+            assertEquals("/v1/playlists/playlist/followers", requests[1].path)
+            assertEquals("""{"public": false}""", requests[1].body)
+        }
+
+    @Test
+    fun genericLibraryOperationsUseUrisQueryAndFortyItemChunks(): TestResult =
+        runTestOnDefaultDispatcher {
+            val requests = mutableListOf<RecordedRequest>()
+            withClient(
+                scopes =
+                    listOf(
+                        SpotifyScope.UserLibraryModify,
+                        SpotifyScope.UserLibraryRead,
+                        SpotifyScope.UserFollowModify,
+                        SpotifyScope.UserFollowRead,
+                    ),
+                handler = { request ->
+                    requests += request.record()
+                    if (request.method == HttpMethod.Get) {
+                        val count =
+                            request.url.parameters["uris"]!!
+                                .split(",")
+                                .size
+                        respond(List(count) { it % 2 == 0 }.joinToString(prefix = "[", postfix = "]"))
+                    } else {
+                        respond("", HttpStatusCode.NoContent)
+                    }
+                },
+            ) { api ->
+                api.library.save("spotify:track:track", "spotify:artist:artist")
+                api.library.remove("spotify:album:album")
+                assertEquals(listOf(true, false), api.library.contains("spotify:track:track", "spotify:artist:artist"))
+                api.spotifyApiOptions.allowBulkRequests = true
+                val uris = (0..40).map { "spotify:track:track$it" }.toTypedArray()
+                assertEquals(41, api.library.contains(*uris).size)
+            }
+
+            assertEquals(HttpMethod.Put, requests[0].method)
+            assertEquals("/v1/me/library", requests[0].path)
+            assertEquals("spotify:track:track,spotify:artist:artist", requests[0].query["uris"])
+            assertEquals(HttpMethod.Delete, requests[1].method)
+            assertEquals("spotify:album:album", requests[1].query["uris"])
+            assertEquals("/v1/me/library/contains", requests[2].path)
+            assertEquals(listOf(1, 40), requests.drop(3).map { it.query["uris"]!!.split(",").size }.sorted())
+        }
+
+    @Test
+    fun libraryOperationsRequireScopesBeforeSendingRequests(): TestResult =
+        runTestOnDefaultDispatcher {
+            var requests = 0
+            withClient(handler = {
+                requests++
+                respond("", HttpStatusCode.NoContent)
+            }) { api ->
+                assertFailsWith<SpotifyException.SpotifyScopesNeededException> {
+                    api.library.save("spotify:track:track")
+                }
+            }
+            assertEquals(0, requests)
+        }
+
+    @Test
+    fun followingOperationsForwardToGenericLibraryRoutes(): TestResult =
+        runTestOnDefaultDispatcher {
+            val requests = mutableListOf<RecordedRequest>()
+            withClient(
+                scopes =
+                    listOf(
+                        SpotifyScope.UserFollowModify,
+                        SpotifyScope.UserFollowRead,
+                        SpotifyScope.PlaylistModifyPublic,
+                        SpotifyScope.PlaylistReadPrivate,
+                    ),
+                handler = { request ->
+                    requests += request.record()
+                    if (request.method == HttpMethod.Get) respond("[true]") else respond("", HttpStatusCode.NoContent)
+                },
+            ) { api ->
+                api.following.followArtist("artist")
+                api.following.unfollowUser("user")
+                assertTrue(api.following.isFollowingArtists("artist").single())
+                api.following.followPlaylist("playlist")
+            }
+
+            assertEquals(
+                listOf(
+                    "spotify:artist:artist",
+                    "spotify:user:user",
+                    "spotify:artist:artist",
+                    "spotify:playlist:playlist",
+                ),
+                requests.map { it.query["uris"] },
+            )
+            assertEquals(
+                listOf("/v1/me/library", "/v1/me/library", "/v1/me/library/contains", "/v1/me/library"),
+                requests.map { it.path },
+            )
+        }
+
+    @Test
+    fun searchSupportsBestMatchAndPersonalFieldOmissions(): TestResult =
+        runTestOnDefaultDispatcher {
+            var request: RecordedRequest? = null
+            withClient(handler = {
+                request = it.record()
+                respond(searchFixture)
+            }) { api ->
+                val result =
+                    api.search.search(
+                        "Miles",
+                        SearchApi.SearchType.Track,
+                        SearchApi.SearchType.Artist,
+                        limit = 10,
+                        bestMatch = true,
+                    )
+                assertEquals(
+                    "track",
+                    result.bestMatch
+                        ?.items
+                        ?.single()
+                        ?.type,
+                )
+                assertEquals(
+                    "track",
+                    result.bestMatch
+                        ?.items
+                        ?.single()
+                        ?.id,
+                )
+                assertEquals(
+                    "track",
+                    result.tracks
+                        ?.items
+                        ?.single()
+                        ?.id,
+                )
+                assertEquals(
+                    -1.0,
+                    result.tracks
+                        ?.items
+                        ?.single()
+                        ?.popularity,
+                )
+                assertEquals(
+                    -1.0,
+                    result.artists
+                        ?.items
+                        ?.single()
+                        ?.popularity,
+                )
+            }
+
+            assertEquals("true", request?.query?.get("best_match"))
+            assertEquals("10", request?.query?.get("limit"))
+            val album = nonstrictJson.decodeFromString<Album>(albumFixture)
+            assertEquals("", album.label)
+            assertEquals(-1.0, album.popularity)
+            assertEquals("TEST", album.externalIds.single().id)
+        }
+
+    @Test
+    fun playlistItemPagingFollowsCurrentItemsLinks(): TestResult =
+        runTestOnDefaultDispatcher {
+            val paths = mutableListOf<String>()
+            withClient(handler = { request ->
+                paths += request.url.encodedPath
+                val next =
+                    if (request.url.parameters["offset"] == "1") {
+                        null
+                    } else {
+                        "https://api.spotify.com/v1/playlists/playlist/items?offset=1&limit=1"
+                    }
+                respond(playlistItemsFixture.replace("\"next\": null", "\"next\": ${next?.let { "\"$it\"" } ?: "null"}"))
+            }) { api ->
+                val items = api.playlists.getPlaylistItems("playlist", limit = 1, offset = 0).getAllItemsNotNull()
+                assertEquals(2, items.size)
+            }
+            assertEquals(
+                listOf("/v1/playlists/playlist/items", "/v1/playlists/playlist/items"),
+                paths,
+            )
+        }
+
+    @Test
+    fun decemberRestoredPersonalMultiGetContractsHaveFixtures(): TestResult =
+        runTestOnDefaultDispatcher {
+            val requests = mutableListOf<RecordedRequest>()
+            val responses =
+                mapOf(
+                    "/v1/albums" to """{"albums":[null]}""",
+                    "/v1/artists" to """{"artists":[null]}""",
+                    "/v1/episodes" to """{"episodes":[null]}""",
+                    "/v1/shows" to """{"shows":[null]}""",
+                    "/v1/tracks" to """{"tracks":[null]}""",
+                )
+
+            withClient(handler = { request ->
+                requests += request.record()
+                respond(responses.getValue(request.url.encodedPath))
+            }) { api ->
+                assertNull(api.albums.getAlbums("album").single())
+                assertNull(api.artists.getArtists("artist").single())
+                assertNull(api.episodes.getEpisodes("episode", market = Market.US).single())
+                assertNull(api.shows.getShows("show", market = Market.US).single())
+                assertNull(api.tracks.getTracks("track").single())
+            }
+
+            assertEquals(
+                listOf("/v1/albums", "/v1/artists", "/v1/episodes", "/v1/shows", "/v1/tracks"),
+                requests.map { it.path },
+            )
+            assertTrue(requests.all { it.method == HttpMethod.Get })
+            assertEquals(listOf("album", "artist", "episode", "show", "track"), requests.map { it.query["ids"] })
+            assertEquals(listOf(null, null, "US", "US", null), requests.map { it.query["market"] })
+
+            val audiobookEnvelope =
+                nonstrictJson.parseToJsonElement("""{"audiobooks":[null]}""").jsonObject
+            val chapterEnvelope =
+                nonstrictJson.parseToJsonElement("""{"chapters":[null]}""").jsonObject
+            assertTrue("audiobooks" in audiobookEnvelope)
+            assertTrue("chapters" in chapterEnvelope)
+        }
+
+    @Test
+    fun compatibilityForwardersPreserveFiftyItemRequests(): TestResult =
+        runTestOnDefaultDispatcher {
+            val requests = mutableListOf<RecordedRequest>()
+            withClient(
+                scopes =
+                    listOf(
+                        SpotifyScope.UserLibraryRead,
+                        SpotifyScope.UserLibraryModify,
+                        SpotifyScope.UserFollowRead,
+                        SpotifyScope.UserFollowModify,
+                    ),
+                allowBulkRequests = false,
+                handler = { request ->
+                    requests += request.record()
+                    if (request.method == HttpMethod.Get) {
+                        val count = request.url.parameters["uris"]!!.split(",").size
+                        respond((1..count).joinToString(prefix = "[", postfix = "]") { "true" })
+                    } else {
+                        respond("")
+                    }
+                },
+            ) { api ->
+                listOf(40, 41, 50).forEach { size ->
+                    val ids = (1..size).map { "track$it" }.toTypedArray()
+                    assertEquals(size, api.library.contains(LibraryType.Track, *ids).size)
+                }
+
+                assertFailsWith<SpotifyException.BadRequestException> {
+                    api.library.contains(*(1..41).map { "spotify:track:track$it" }.toTypedArray())
+                }
+
+                val trackIds = (1..50).map { "track$it" }.toTypedArray()
+                api.library.add(LibraryType.Track, *trackIds)
+                api.library.remove(LibraryType.Track, *trackIds)
+
+                val userIds = (1..50).map { "user$it" }.toTypedArray()
+                assertEquals(50, api.following.isFollowingUsers(*userIds).size)
+                api.following.followUsers(*userIds)
+                api.following.unfollowUsers(*userIds)
+
+                val artistIds = (1..50).map { "artist$it" }.toTypedArray()
+                assertEquals(50, api.following.isFollowingArtists(*artistIds).size)
+                api.following.followArtists(*artistIds)
+                api.following.unfollowArtists(*artistIds)
+            }
+
+            assertEquals(9, requests.count { it.method == HttpMethod.Get })
+            assertEquals(6, requests.count { it.method == HttpMethod.Put })
+            assertEquals(6, requests.count { it.method == HttpMethod.Delete })
+            assertTrue(requests.all { it.query.getValue("uris").split(",").size <= 40 })
+        }
+
+    @Test
+    fun quotaErrorsPreserveSpotifyReason(): TestResult =
+        runTestOnDefaultDispatcher {
+            withClient(handler = {
+                respond(
+                    """{"error":{"status":429,"message":"Too many requests","reason":"QUOTA_EXCEEDED"}}""",
+                    HttpStatusCode.TooManyRequests,
+                )
+            }) { api ->
+                val error =
+                    assertFailsWith<SpotifyException.BadRequestException> {
+                        api.search.searchTrack("query")
+                    }
+                assertEquals(429, error.statusCode)
+                assertEquals("QUOTA_EXCEEDED", error.reason)
+            }
+        }
+
+    @Test
+    fun rateLimitWithoutRetryAfterFailsInsteadOfGuessingADelay(): TestResult =
+        runTestOnDefaultDispatcher {
+            var requests = 0
+            withClient(handler = {
+                requests++
+                if (requests == 1) {
+                    respond(
+                        """{"error":{"status":429,"message":"Too many requests"}}""",
+                        HttpStatusCode.TooManyRequests,
+                    )
+                } else {
+                    respond(searchFixture)
+                }
+            }) { api ->
+                val error = assertFailsWith<SpotifyException.BadRequestException> {
+                    api.search.searchTrack("query")
+                }
+                assertEquals(429, error.statusCode)
+            }
+            assertEquals(1, requests)
+        }
+
+    private suspend fun withClient(
+        scopes: List<SpotifyScope> = emptyList(),
+        allowBulkRequests: Boolean = true,
+        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+        block: suspend (SpotifyClientApi) -> Unit,
+    ) {
+        val previousHttpClient = HttpRequest.httpClient
+        val mockHttpClient =
+            HttpClient(MockEngine(handler)) {
+                expectSuccess = false
+            }
+        HttpRequest.httpClient = mockHttpClient
+        try {
+            val api =
+                spotifyClientApi {
+                    authorization {
+                        token = Token.from("test-token", null, scopes, 3600)
+                    }
+                    options {
+                        proxyBaseUrl = "https://api.spotify.com/v1"
+                        useCache = false
+                        automaticRefresh = false
+                        this.allowBulkRequests = allowBulkRequests
+                    }
+                }.build()
+            block(api)
+        } finally {
+            HttpRequest.httpClient = previousHttpClient
+            mockHttpClient.close()
+        }
+    }
+
+    private fun HttpRequestData.record(): RecordedRequest =
+        RecordedRequest(
+            method = method,
+            path = url.encodedPath,
+            query = url.parameters.entries().associate { it.key to it.value.single() },
+            body = (body as? ByteArrayContent)?.bytes()?.decodeToString(),
+        )
+
+    private data class RecordedRequest(
+        val method: HttpMethod,
+        val path: String,
+        val query: Map<String, String>,
+        val body: String?,
+    )
+
+    private companion object {
+        val trackFixture =
+            """
+            {
+              "album": {
+                "album_type": "album",
+                "artists": [],
+                "available_markets": ["US"],
+                "external_urls": {},
+                "href": "https://api.spotify.com/v1/albums/album",
+                "id": "album",
+                "images": [],
+                "name": "Album",
+                "release_date": "2026",
+                "release_date_precision": "year",
+                "total_tracks": 1,
+                "type": "album",
+                "uri": "spotify:album:album"
+              },
+              "artists": [],
+              "disc_number": 1,
+              "duration_ms": 1000,
+              "explicit": false,
+              "external_ids": {"isrc": "TEST"},
+              "external_urls": {},
+              "href": "https://api.spotify.com/v1/tracks/track",
+              "id": "track",
+              "is_local": false,
+              "name": "Track",
+              "track_number": 1,
+              "type": "track",
+              "uri": "spotify:track:track"
+            }
+            """.trimIndent()
+
+        val playlistItemsFixture =
+            """
+            {
+              "href": "https://api.spotify.com/v1/playlists/playlist/items",
+              "items": [{
+                "added_at": "2026-12-11T00:00:00Z",
+                "is_local": false,
+                "item": $trackFixture
+              }],
+              "limit": 1,
+              "next": null,
+              "offset": 0,
+              "previous": null,
+              "total": 1
+            }
+            """.trimIndent()
+
+        val playlistFixture =
+            """
+            {
+              "collaborative": false,
+              "description": "Fixture",
+              "external_urls": {},
+              "followers": {"total": 1},
+              "href": "https://api.spotify.com/v1/playlists/playlist",
+              "id": "playlist",
+              "images": [],
+              "name": "Playlist",
+              "owner": {
+                "external_urls": {},
+                "href": "https://api.spotify.com/v1/users/owner",
+                "id": "owner",
+                "type": "user",
+                "uri": "spotify:user:owner"
+              },
+              "public": true,
+              "snapshot_id": "snapshot",
+              "items": $playlistItemsFixture,
+              "type": "playlist",
+              "uri": "spotify:playlist:playlist"
+            }
+            """.trimIndent()
+
+        val editorialPlaylistFixture =
+            """
+            {
+              "collaborative": false,
+              "description": "Editorial fixture",
+              "external_urls": {},
+              "followers": {"total": 1},
+              "href": "https://api.spotify.com/v1/playlists/editorial",
+              "id": "editorial",
+              "images": [],
+              "name": "Editorial playlist",
+              "owner": {
+                "external_urls": {},
+                "href": "https://api.spotify.com/v1/users/spotify",
+                "id": "spotify",
+                "type": "user",
+                "uri": "spotify:user:spotify"
+              },
+              "public": true,
+              "snapshot_id": "snapshot",
+              "type": "playlist",
+              "uri": "spotify:playlist:editorial"
+            }
+            """.trimIndent()
+
+        val searchFixture =
+            """
+            {
+              "best_match": {"items": [$trackFixture]},
+              "tracks": {
+                "href": "https://api.spotify.com/v1/search",
+                "items": [$trackFixture],
+                "limit": 10,
+                "offset": 0,
+                "total": 1
+              },
+              "artists": {
+                "href": "https://api.spotify.com/v1/search",
+                "items": [{
+                  "external_urls": {},
+                  "genres": [],
+                  "href": "https://api.spotify.com/v1/artists/artist",
+                  "id": "artist",
+                  "images": [],
+                  "name": "Artist",
+                  "type": "artist",
+                  "uri": "spotify:artist:artist"
+                }],
+                "limit": 10,
+                "offset": 0,
+                "total": 1
+              }
+            }
+            """.trimIndent()
+
+        val albumFixture =
+            """
+            {
+              "album_type": "album",
+              "artists": [],
+              "available_markets": ["US"],
+              "copyrights": [],
+              "external_ids": {"upc": "TEST"},
+              "external_urls": {},
+              "genres": [],
+              "href": "https://api.spotify.com/v1/albums/album",
+              "id": "album",
+              "images": [],
+              "name": "Album",
+              "release_date": "2026",
+              "release_date_precision": "year",
+              "total_tracks": 1,
+              "tracks": {
+                "href": "https://api.spotify.com/v1/albums/album/tracks",
+                "items": [],
+                "limit": 1,
+                "offset": 0,
+                "total": 0
+              },
+              "type": "album",
+              "uri": "spotify:album:album"
+            }
+            """.trimIndent()
+    }
+}

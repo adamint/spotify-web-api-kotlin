@@ -1,0 +1,82 @@
+# Spotify Web API compatibility
+
+This ledger records the wire contracts used by the library as of December 11, 2026. Spotify's December corrections supersede the February 2026 announcements where they conflict.
+
+## Access tiers
+
+Spotify renamed Development Mode to **Personal** and Extended Quota Access to **Business** in December 2026. The token does not identify its tier, so the library does not guess or add a global tier/quota annotation.
+
+| SDK API | Method and path | Personal | Business | Scope | Compatibility | Offline fixture |
+|---|---|---|---|---|---|---|
+| `getPlaylistItems` | `GET /playlists/{id}/items` | Yes. Accessible user-owned playlists; Spotify editorial playlists can return 404. | Yes. | Public playlists need no scope; private access depends on playlist authorization. | Current name and route. `getPlaylistTracks` forwards to it and is deprecated. | `playlistRequestsUseCurrentRoutesAndPayloadNames`, `playlistItemPagingFollowsCurrentItemsLinks` |
+| Playlist add/reorder/replace/remove methods | `POST`, `PUT`, `DELETE /playlists/{id}/items` | Yes | Yes | `playlist-modify-public` or `playlist-modify-private` as applicable | The Business `/tracks` routes remain documented as deprecated. Requests use `/items`; remove bodies use `items`. | `playlistRequestsUseCurrentRoutesAndPayloadNames` |
+| `getClientPlaylists` | `GET /me/playlists` | Yes | Yes | `playlist-read-private` for private playlists; `playlist-read-collaborative` for collaborative playlists | Current-user replacement for Personal's removed `GET /users/{id}/playlists`. | `playlistRequestsUseCurrentRoutesAndPayloadNames` |
+| `createClientPlaylist` | `POST /me/playlists`; `POST /users/{id}/playlists` when `user` is supplied | Current-user route only | Both routes | `playlist-modify-public` or `playlist-modify-private` | The optional `user` argument preserves the Business user-specific route. Personal callers should omit it. | `playlistRequestsUseCurrentRoutesAndPayloadNames`, `businessCompatibilityRoutesRemainAvailable` |
+| `library.save` | `PUT /me/library?uris=...` | Yes | Yes | Media: `user-library-modify`; artist/user: `user-follow-modify`; playlist: `playlist-modify-public`. Mixed requests require every applicable scope. | Current URI-based operation, maximum 40 URIs per request. Typed `add` overloads forward here and are deprecated. | `genericLibraryOperationsUseUrisQueryAndFortyItemChunks`, `libraryOperationsRequireScopesBeforeSendingRequests` |
+| `library.remove` | `DELETE /me/library?uris=...` | Yes | Yes | Same modify scopes as save | Current URI-based operation, maximum 40 URIs per request. Typed remove overloads forward here and are deprecated. | `genericLibraryOperationsUseUrisQueryAndFortyItemChunks` |
+| `library.contains` | `GET /me/library/contains?uris=...` | Yes | Yes | Media: `user-library-read`; artist/user: `user-follow-read`; playlist: `playlist-read-private`. | Current URI-based operation, maximum 40 URIs per request. Typed contains overloads forward here and are deprecated. | `genericLibraryOperationsUseUrisQueryAndFortyItemChunks` |
+| Follow/unfollow/check artist, user, or playlist | `/me/library` and `/me/library/contains`; private playlist follow uses `PUT /playlists/{id}/followers` | Generic routes | Generic and legacy routes | Follow or playlist scopes for the URI type | Personal replacement for the February-removed following routes. The legacy Business route remains available when `followPublicly=false`, because generic library saves cannot express private following. | `followingOperationsForwardToGenericLibraryRoutes`, `businessCompatibilityRoutesRemainAvailable` |
+| `search` and typed search helpers | `GET /search` | Default 5, maximum 10 per type | Default 20, maximum 50 per type | None | The SDK omits `limit` by default so Spotify applies the correct tier default. Explicit values are validated against the shared 1–50 range; Personal rejects values above 10. | `searchSupportsBestMatchAndPersonalFieldOmissions` |
+| Search `bestMatch` | `GET /search?best_match=true` | Yes | Yes | None | Returns `best_match.items` alongside normal per-type paging objects. The array contains at most one raw, typed item. | `searchSupportsBestMatchAndPersonalFieldOmissions` |
+| Search audiobooks | `GET /search?type=audiobook` | Yes; audiobook availability is limited to the US, UK, Canada, Ireland, New Zealand, and Australia | Yes; same market restriction | None | [Personal Search](https://developer.spotify.com/personal/documentation/web-api/reference/search) and [Business Search](https://developer.spotify.com/business/documentation/web-api/reference/search) document this type, but the SDK's `SearchType` and `SpotifySearchResult` do not model it. An older source comment records 502 responses; this ledger does not claim SDK support without a fixture. | Not covered by an offline fixture |
+| Quota error | HTTP 429 with `error.reason=QUOTA_EXCEEDED` | Yes | Not documented as an account quota | None | Preserved as `BadRequestException.reason`; it is not treated as a normal short-term rate-limit retry. | `quotaErrorsPreserveSpotifyReason` |
+
+## December-restored Personal multi-get endpoints
+
+Spotify's December corrections restored these Personal endpoints after the February changelog marked them as removed. They remain available in Business.
+
+| SDK API | Method and path | Personal | Business | Scope | Compatibility | Offline fixture | Sources |
+|---|---|---|---|---|---|---|---|
+| `getAlbums` | `GET /albums` | Yes; restored in December 2026 | Yes | None | Existing SDK API remains current. | `decemberRestoredPersonalMultiGetContractsHaveFixtures` | [Personal](https://developer.spotify.com/personal/documentation/web-api/reference/get-multiple-albums), [Business](https://developer.spotify.com/business/documentation/web-api/reference/get-multiple-albums), [December changelog](https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026) |
+| `getArtists` | `GET /artists` | Yes; restored in December 2026 | Yes | None | Existing SDK API remains current. | `decemberRestoredPersonalMultiGetContractsHaveFixtures` | [Personal](https://developer.spotify.com/personal/documentation/web-api/reference/get-multiple-artists), [Business](https://developer.spotify.com/business/documentation/web-api/reference/get-multiple-artists), [December changelog](https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026) |
+| Not currently modeled | `GET /audiobooks` | Yes; restored in December 2026 | Yes | None | Spotify contract is recorded without adding an audiobook API/model surface in this pass. | `decemberRestoredPersonalMultiGetContractsHaveFixtures` | [Personal](https://developer.spotify.com/personal/documentation/web-api/reference/get-multiple-audiobooks), [Business](https://developer.spotify.com/business/documentation/web-api/reference/get-multiple-audiobooks), [December changelog](https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026) |
+| Not currently modeled | `GET /chapters` | Yes; restored in December 2026 | Yes | None | Spotify contract is recorded without adding a chapter API/model surface in this pass. | `decemberRestoredPersonalMultiGetContractsHaveFixtures` | [Personal](https://developer.spotify.com/personal/documentation/web-api/reference/get-several-chapters), [Business](https://developer.spotify.com/business/documentation/web-api/reference/get-several-chapters), [December changelog](https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026) |
+| `getEpisodes` | `GET /episodes` | Yes; restored in December 2026 | Yes | None | Existing SDK API remains current. | `decemberRestoredPersonalMultiGetContractsHaveFixtures` | [Personal](https://developer.spotify.com/personal/documentation/web-api/reference/get-multiple-episodes), [Business](https://developer.spotify.com/business/documentation/web-api/reference/get-multiple-episodes), [December changelog](https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026) |
+| `getShows` | `GET /shows` | Yes; restored in December 2026 | Yes | None | Existing SDK API remains current. | `decemberRestoredPersonalMultiGetContractsHaveFixtures` | [Personal](https://developer.spotify.com/personal/documentation/web-api/reference/get-multiple-shows), [Business](https://developer.spotify.com/business/documentation/web-api/reference/get-multiple-shows), [December changelog](https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026) |
+| `getTracks` | `GET /tracks` | Yes; restored in December 2026 | Yes | None | Existing SDK API remains current. | `decemberRestoredPersonalMultiGetContractsHaveFixtures` | [Personal](https://developer.spotify.com/personal/documentation/web-api/reference/get-several-tracks), [Business](https://developer.spotify.com/business/documentation/web-api/reference/get-several-tracks), [December changelog](https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026) |
+
+## Response fields
+
+| Wire field | Personal | Business | Library behavior |
+|---|---|---|---|
+| Playlist `items` | Current, but omitted from Spotify-owned editorial playlist detail responses | Current | Deserializes into nullable `Playlist.items` and serializes with the current name. The `tracks` compatibility property reads the same nullable data. This is a source-level API correction: callers must null-check full-playlist contents because omission is distinct from an empty playlist. See [Personal playlist behavior](https://developer.spotify.com/personal/documentation/web-api/concepts/playlists). |
+| Playlist entry `item` | Current | Current | Deserializes into `PlaylistTrack.item` and serializes with the current name. The source-compatible `track` property reads the same data. |
+| Playlist `tracks` / entry `track` | Deprecated response aliases | Deprecated response aliases | Still accepted for sanitized older fixtures and responses. |
+| Album and track `external_ids` | Available; March reverted February's removal | Available | Retained. |
+| Album `album_group`, `available_markets`, `label` | Restored in December where documented | Available | Retained; omitted full-album `label` uses an empty compatibility value. |
+| Track `available_markets` | Restored in December | Available | Retained. |
+| Audiobook/show `available_markets` and `publisher`; chapter `available_markets` | Restored in December | Available | Existing models retain these fields. |
+| Track/album/artist `popularity`; artist `followers`; track `linked_from` | Still omitted from Personal responses | Available | Models keep Business data. Missing popularity uses `-1.0`, missing followers uses an unknown total, and missing `linked_from` remains `null`. |
+| User `country`, `email`, `explicit_content`, `followers`, `product` | Still omitted under the February Personal contract | Available where authorized in Business | Existing nullable/default model fields continue to deserialize both tiers. |
+
+## Changelog audit
+
+The weekly/manual `Spotify changelog triage` workflow compares Spotify's official Markdown pages with
+`.github/spotify-api-changelog-state.json`, including the current and previous month. It opens one triage issue per
+changed page while an existing issue is open; it never edits SDK code or accepts a new baseline automatically.
+Review the source changes, reconcile this ledger and its fixtures, then update the corresponding hash in a reviewed PR.
+Fetch failures other than an absent new month fail the workflow rather than silently accepting missing evidence.
+
+- [February 2026 changelog](https://developer.spotify.com/personal/documentation/web-api/references/changes/february-2026): introduced `/items`, `/me/library`, `/me/playlists`, Personal Search limits, endpoint removals, and field removals.
+- [March 2026 changelog](https://developer.spotify.com/personal/documentation/web-api/references/changes/march-2026): restored album and track `external_ids`.
+- [July 2026 changelog](https://developer.spotify.com/personal/documentation/web-api/references/changes/july-2026): raised the app limit, made Personal quota accounting developer-wide, and added `QUOTA_EXCEEDED`.
+- [December 2026 changelog](https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026): introduced Personal/Business naming, added `best_match`, corrected playlist access, and restored selected Personal endpoints and fields.
+
+## Current official references
+
+- [Access tiers](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers)
+- [Personal API reference](https://developer.spotify.com/personal/documentation/web-api/reference)
+- [Business API reference](https://developer.spotify.com/business/documentation/web-api/reference)
+- [Personal: Get Playlist Items](https://developer.spotify.com/personal/documentation/web-api/reference/get-playlists-items)
+- [Business: Get Playlist Items](https://developer.spotify.com/business/documentation/web-api/reference/get-playlists-items)
+- [Personal: Create Playlist](https://developer.spotify.com/personal/documentation/web-api/reference/create-playlist)
+- [Business: Create Playlist](https://developer.spotify.com/business/documentation/web-api/reference/create-playlist)
+- [Personal: Save Items to Library](https://developer.spotify.com/personal/documentation/web-api/reference/save-library-items)
+- [Personal: Remove Items from Library](https://developer.spotify.com/personal/documentation/web-api/reference/remove-library-items)
+- [Personal: Check User's Saved Items](https://developer.spotify.com/personal/documentation/web-api/reference/check-library-contains)
+- [Business: Save Items to Library](https://developer.spotify.com/business/documentation/web-api/reference/save-library-items)
+- [Business: Remove Items from Library](https://developer.spotify.com/business/documentation/web-api/reference/remove-library-items)
+- [Business: Check User's Saved Items](https://developer.spotify.com/business/documentation/web-api/reference/check-library-contains)
+- [Personal: Search](https://developer.spotify.com/personal/documentation/web-api/reference/search)
+- [Business: Search](https://developer.spotify.com/business/documentation/web-api/reference/search)
+- [Personal quotas and rate limits](https://developer.spotify.com/personal/documentation/web-api/concepts/rate-limits-personal)

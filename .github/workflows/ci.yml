@@ -27,6 +27,12 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Set up Gradle and cache
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Run offline JVM regressions
-        run: ./gradlew --no-daemon --info -PfastJvm=true fastTest
+        run: ./gradlew --no-daemon -PfastJvm=true fastTest
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test changelog triage offline
+        run: python -m unittest discover -s scripts/tests -v

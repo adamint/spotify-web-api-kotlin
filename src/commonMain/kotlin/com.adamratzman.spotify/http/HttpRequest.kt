@@ -29,6 +29,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 
 public enum class HttpRequestMethod(internal val externalMethod: HttpMethod) {
     GET(HttpMethod.Get),
@@ -124,8 +125,21 @@ public class HttpRequest constructor(
                 // otherwise, if it's 5xx and retryIfInternalServerErrorLeft == 0 we just continue and fail
 
                 if (respCode == 429) {
+                    val responseBody = response.bodyAsText()
+                    val error = try {
+                        nonstrictJson.decodeFromString(ErrorResponse.serializer(), responseBody).error
+                    } catch (exception: SerializationException) {
+                        throw BadRequestException("Invalid Spotify rate-limit response", statusCode = 429, cause = exception)
+                    }
+                    if (error.reason == "QUOTA_EXCEEDED") {
+                        throw BadRequestException(error)
+                    }
+                    val retryAfter = response.headers["Retry-After"]?.toLongOrNull()
+                    if (retryAfter == null || retryAfter !in 0 until Long.MAX_VALUE / 1000) {
+                        throw BadRequestException(error)
+                    }
                     if (api?.spotifyApiOptions?.enableDebugMode == true) Console.debug("Received 429, attempting to retry")
-                    val ratelimit = response.headers["Retry-After"]!!.toLong() + 1L
+                    val ratelimit = retryAfter + 1L
                     if (api?.spotifyApiOptions?.retryWhenRateLimited == true) {
                         delay(ratelimit * 1000)
                         return@let execute(

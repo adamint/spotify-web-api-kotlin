@@ -14,10 +14,12 @@ import com.adamratzman.spotify.models.SimpleEpisode
 import com.adamratzman.spotify.models.SimplePlaylist
 import com.adamratzman.spotify.models.SimpleShow
 import com.adamratzman.spotify.models.SimpleTrack
+import com.adamratzman.spotify.models.SpotifySearchBestMatch
 import com.adamratzman.spotify.models.SpotifySearchResult
 import com.adamratzman.spotify.models.Track
 import com.adamratzman.spotify.models.serialization.toNonNullablePagingObject
 import com.adamratzman.spotify.models.serialization.toNullablePagingObject
+import com.adamratzman.spotify.models.serialization.toObject
 import com.adamratzman.spotify.utils.Language
 import com.adamratzman.spotify.utils.Market
 import com.adamratzman.spotify.utils.encodeUrl
@@ -104,10 +106,10 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     "remaster%20track:Doxy+artist:Miles%20Davis"
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param searchTypes A list of item types to search across. Search results include hits from all the specified item types.
-     * @param limit Maximum number of results to return.
-    Default: 20
+     * @param limit Maximum number of results to return. Omit it to use the access-tier default.
+    Personal default: 5; maximum: 10.
+    Business default: 20; maximum: 50.
     Minimum: 1
-    Maximum: 50
     Note: The limit is applied within each type, not on the total response.
     For example, if the limit value is 3 and the type is artist,album, the response contains 3 artists and 3 albums.
      * @param offset The index of the first result to return.
@@ -120,6 +122,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     - Users can view the country that is associated with their account in the account settings. A user must grant access to the [SpotifyScope.UserReadPrivate] scope prior to when the access token is issued.
      **Note**: episodes will not be returned if this is NOT specified
      * @param includeExternal If true, the response will include any relevant audio content that is hosted externally. By default external content is filtered out from responses.
+     * @param bestMatch Whether to include Spotify's single best match alongside the per-type results.
      *
      * @throws IllegalArgumentException if no search types are provided, or if [SearchType.Episode] is provided but [market] is not
      */
@@ -127,11 +130,12 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         query: String,
         vararg searchTypes: SearchType,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = null,
         offset: Int? = null,
         market: Market? = null,
         includeExternal: Boolean? = null,
-        language: Language? = null
+        language: Language? = null,
+        bestMatch: Boolean = false
     ): SpotifySearchResult {
         require(searchTypes.isNotEmpty()) { "At least one search type must be provided" }
         if (SearchType.Episode in searchTypes) {
@@ -139,7 +143,12 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         }
 
         val jsonString =
-            get(build(query, market, limit, offset, filters, *searchTypes, includeExternal = includeExternal, language = language))
+            get(
+                build(
+                    query, market, limit, offset, filters, *searchTypes,
+                    includeExternal = includeExternal, language = language, bestMatch = bestMatch
+                )
+            )
         val map = json.decodeFromString(MapSerializer(String.serializer(), JsonObject.serializer()), jsonString)
 
         return SpotifySearchResult(
@@ -150,7 +159,8 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
             map["tracks"]?.toString()?.toNonNullablePagingObject(Track.serializer(), api = api, json = json),
             map["episodes"]?.toString()
                 ?.toNullablePagingObject(SimpleEpisode.serializer(), api = api, json = json),
-            map["shows"]?.toString()?.toNullablePagingObject(SimpleShow.serializer(), api = api, json = json)
+            map["shows"]?.toString()?.toNullablePagingObject(SimpleShow.serializer(), api = api, json = json),
+            map["best_match"]?.toString()?.toObject(SpotifySearchBestMatch.serializer(), api, json)
         )
     }
 
@@ -173,7 +183,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchPlaylist(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = null,
         offset: Int? = null,
         market: Market? = null,
         language: Language? = null
@@ -200,7 +210,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchArtist(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = null,
         offset: Int? = null,
         market: Market? = null,
         language: Language? = null
@@ -227,7 +237,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchAlbum(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = null,
         offset: Int? = null,
         market: Market? = null,
         language: Language? = null
@@ -254,7 +264,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchTrack(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = null,
         offset: Int? = null,
         market: Market? = null,
         language: Language? = null
@@ -281,7 +291,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchShow(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = null,
         offset: Int? = null,
         market: Market,
         language: Language? = null
@@ -308,7 +318,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchEpisode(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = null,
         offset: Int? = null,
         market: Market,
         language: Language? = null
@@ -333,12 +343,16 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun searchAllTypes(
         query: String,
         filters: List<SearchFilter> = listOf(),
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = null,
         offset: Int? = null,
         market: Market,
-        language: Language? = null
+        language: Language? = null,
+        bestMatch: Boolean = false
     ): SpotifySearchResult =
-        search(query, filters = filters, searchTypes = SearchType.entries.toTypedArray(), limit = limit, offset = offset, market = market, language = language)
+        search(
+            query, filters = filters, searchTypes = SearchType.entries.toTypedArray(),
+            limit = limit, offset = offset, market = market, language = language, bestMatch = bestMatch
+        )
 
     protected fun build(
         query: String,
@@ -348,8 +362,10 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         filters: List<SearchFilter> = listOf(),
         vararg types: SearchType,
         includeExternal: Boolean? = null,
-        language: Language? = null
+        language: Language? = null,
+        bestMatch: Boolean = false
     ): String {
+        require(limit == null || limit in 1..50) { "Limit must be between 1 and 50. Provided $limit" }
         val queryString = if (filters.isEmpty()) query
         else "$query ${filters.joinToString(" ") { "${it.filterType.id}:${it.filterValue}" }}"
 
@@ -358,6 +374,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
             .with("type", types.joinToString(",") { it.id })
             .with("market", market?.getSpotifyId()).with("limit", limit).with("offset", offset)
             .with("locale", language?.name)
-            .with("include_external", if (includeExternal == true) "audio" else null).toString()
+            .with("include_external", if (includeExternal == true) "audio" else null)
+            .with("best_match", if (bestMatch) true else null).toString()
     }
 }

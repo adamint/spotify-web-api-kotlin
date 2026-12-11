@@ -7,13 +7,13 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackOutput.Target
 
 plugins {
-    kotlin("multiplatform")
+    alias(libs.plugins.kotlin.multiplatform)
     `maven-publish`
     signing
-    id("com.android.library")
-    kotlin("plugin.serialization")
-    id("com.diffplug.spotless") version "8.10.4"
-    id("org.jetbrains.dokka")
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.spotless)
+    alias(libs.plugins.dokka)
 }
 
 repositories {
@@ -64,7 +64,7 @@ android {
 val dokkaJar: TaskProvider<Jar> by tasks.registering(Jar::class) {
     group = JavaBasePlugin.DOCUMENTATION_GROUP
     description = "spotify-web-api-kotlin generated documentation"
-    from(tasks.dokkaHtml)
+    from(tasks.dokkaGeneratePublicationHtml.flatMap { it.outputDirectory })
     archiveClassifier.set("javadoc")
 }
 
@@ -159,29 +159,21 @@ kotlin {
     applyDefaultHierarchyTemplate()
 
     sourceSets {
-        val kotlinxDatetimeVersion: String by project
-        val kotlinxSerializationVersion: String by project
-        val kotlinxCoroutinesVersion: String by project
-        val ktorVersion: String by project
-
-        val sparkVersion: String by project
-        val korlibsVersion: String by project
-
         commonMain {
             dependencies {
-                implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxSerializationVersion")
-                implementation("io.ktor:ktor-client-core:$ktorVersion")
-                implementation("com.soywiz.korlibs.krypto:krypto:$korlibsVersion")
-                implementation("com.soywiz.korlibs.korim:korim:$korlibsVersion")
-                implementation("org.jetbrains.kotlinx:kotlinx-datetime:$kotlinxDatetimeVersion")
-                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:$kotlinxCoroutinesVersion")
+                implementation(libs.kotlinx.serialization.json)
+                implementation(libs.ktor.client.core)
+                implementation(libs.korlibs.krypto)
+                implementation(libs.korlibs.korim)
+                implementation(libs.kotlinx.datetime)
+                implementation(libs.kotlinx.coroutines.core)
             }
         }
 
         commonTest {
             dependencies {
-                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$kotlinxCoroutinesVersion")
-                implementation("io.ktor:ktor-client-mock:$ktorVersion")
+                implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.ktor.client.mock)
                 implementation(kotlin("test-common"))
                 implementation(kotlin("test-annotations-common"))
             }
@@ -191,7 +183,7 @@ kotlin {
             dependsOn(commonMain.get())
 
             dependencies {
-                implementation("net.sourceforge.streamsupport:android-retrofuture:1.7.3")
+                implementation(libs.android.retrofuture)
             }
         }
 
@@ -199,7 +191,7 @@ kotlin {
             dependsOn(commonTest.get())
             dependencies {
                 implementation(kotlin("test-junit"))
-                implementation("com.sparkjava:spark-core:$sparkVersion")
+                implementation(libs.spark.core)
                 runtimeOnly(kotlin("reflect"))
             }
         }
@@ -216,20 +208,20 @@ kotlin {
             }
 
             dependencies {
-                implementation("io.ktor:ktor-client-cio:$ktorVersion")
+                implementation(libs.ktor.client.cio)
             }
         }
 
         jvmTest.get().dependsOn(commonJvmLikeTest)
         jvmTest {
             dependencies {
-                implementation("io.ktor:ktor-client-mock:$ktorVersion")
+                implementation(libs.ktor.client.mock)
             }
         }
 
         jsMain {
             dependencies {
-                implementation("io.ktor:ktor-client-js:$ktorVersion")
+                implementation(libs.ktor.client.js)
                 implementation(kotlin("stdlib-js"))
             }
         }
@@ -250,14 +242,10 @@ kotlin {
             }
 
             dependencies {
-                val androidSpotifyAuthVersion: String by project
-                val androidCryptoVersion: String by project
-                val androidxCompatVersion: String by project
-
-                api("com.spotify.android:auth:$androidSpotifyAuthVersion")
-                implementation("io.ktor:ktor-client-okhttp:$ktorVersion")
-                implementation("androidx.security:security-crypto:$androidCryptoVersion")
-                implementation("androidx.appcompat:appcompat:$androidxCompatVersion")
+                api(libs.spotify.android.auth)
+                implementation(libs.ktor.client.okhttp)
+                implementation(libs.androidx.security.crypto)
+                implementation(libs.androidx.appcompat)
             }
         }
 
@@ -271,7 +259,7 @@ kotlin {
             dependsOn(commonMain.get())
 
             dependencies {
-                implementation("io.ktor:ktor-client-curl:$ktorVersion")
+                implementation(libs.ktor.client.curl)
             }
         }
 
@@ -290,7 +278,7 @@ kotlin {
             dependsOn(commonMain.get())
 
             dependencies {
-                implementation("io.ktor:ktor-client-ios:$ktorVersion")
+                implementation(libs.ktor.client.ios)
             }
         }
 
@@ -309,23 +297,22 @@ kotlin {
 
 publishing { registerPublishing() }
 
-tasks {
-    dokkaHtml {
-        outputDirectory.set(projectDir.resolve("docs"))
-
-        dokkaSourceSets {
-            configureEach {
-                skipDeprecated.set(true)
-
-                sourceLink {
-                    localDirectory.set(file("src"))
-                    remoteUrl.set(uri("https://github.com/adamint/spotify-web-api-kotlin/tree/master/src").toURL())
-                    remoteLineSuffix.set("#L")
-                }
-            }
-        }
+dokka {
+    dokkaPublications.html {
+        outputDirectory.set(layout.buildDirectory.dir("dokka"))
     }
 
+    dokkaSourceSets.configureEach {
+        skipDeprecated.set(true)
+        sourceLink {
+            localDirectory.set(file("src"))
+            remoteUrl.set(uri("https://github.com/adamint/spotify-web-api-kotlin/tree/main/src"))
+            remoteLineSuffix.set("#L")
+        }
+    }
+}
+
+tasks {
     spotless {
         kotlin {
             target("**/*.kt")
@@ -338,7 +325,7 @@ tasks {
     val publishAllPublicationsToNexusRepositoryWithTests by registering(Task::class) {
         dependsOn.add(check)
         dependsOn.add("publishAllPublicationsToNexusRepository")
-        dependsOn.add(dokkaHtml)
+        dependsOn.add(dokkaGeneratePublicationHtml)
     }
 
     withType<Test> {
@@ -356,6 +343,7 @@ tasks {
         dependsOn("jvmTestClasses")
         filter {
             includeTestsMatching("com.adamratzman.spotify.FastJvmRegressionTest")
+            includeTestsMatching("com.adamratzman.spotify.SpotifyApiContractRegressionTest")
         }
         useJUnit()
     }

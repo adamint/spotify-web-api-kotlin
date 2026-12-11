@@ -17,8 +17,9 @@ class UtilityTests {
         buildSpotifyApi(this::class.simpleName!!, ::testPagingObjectGetAllItems.name)?.let { api = it }
 
         val spotifyWfhPlaylist = api!!.playlists.getPlaylist("37i9dQZF1DWTLSN7iG21yC")!!
-        val totalTracks = spotifyWfhPlaylist.tracks.total
-        val allTracks = spotifyWfhPlaylist.tracks.getAllItemsNotNull()
+        val tracks = assertNotNull(spotifyWfhPlaylist.tracks)
+        val totalTracks = tracks.total
+        val allTracks = tracks.getAllItemsNotNull()
         assertEquals(totalTracks, allTracks.size)
     }
 

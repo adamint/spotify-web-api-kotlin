@@ -12,10 +12,6 @@ import com.adamratzman.spotify.models.CursorBasedPagingObject
 import com.adamratzman.spotify.models.PlaylistUri
 import com.adamratzman.spotify.models.UserUri
 import com.adamratzman.spotify.models.serialization.toCursorBasedPagingObject
-import com.adamratzman.spotify.models.serialization.toList
-import com.adamratzman.spotify.utils.encodeUrl
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.serializer
 
 /**
  * These endpoints allow you manage the artists, users and playlists that a Spotify user follows.
@@ -56,10 +52,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      * @return Whether the current user is following [playlistId]
      */
     public suspend fun isFollowingPlaylist(playlistId: String): Boolean {
-        return isFollowingPlaylist(
-            playlistId,
-            (api as SpotifyClientApi).getUserId()
-        )
+        return (api as SpotifyClientApi).library.contains(PlaylistUri(playlistId).uri)[0]
     }
 
     /**
@@ -75,14 +68,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      * @return A list of booleans corresponding to [users] of whether the current user is following that user
      */
     public suspend fun isFollowingUsers(vararg users: String): List<Boolean> {
-        requireScopes(SpotifyScope.UserFollowRead)
-        checkBulkRequesting(50, users.size)
-        return bulkStatelessRequest(50, users.toList()) { chunk ->
-            get(
-                endpointBuilder("/me/following/contains").with("type", "user")
-                    .with("ids", chunk.joinToString(",") { UserUri(it).id.encodeUrl() }).toString()
-            ).toList(ListSerializer(Boolean.serializer()), api, json)
-        }.flatten()
+        return (api as SpotifyClientApi).library.containsLegacy(*users.map { UserUri(it).uri }.toTypedArray())
     }
 
     /**
@@ -112,14 +98,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      * @return A list of booleans corresponding to [artists] of whether the current user is following that artist
      */
     public suspend fun isFollowingArtists(vararg artists: String): List<Boolean> {
-        requireScopes(SpotifyScope.UserFollowRead)
-        checkBulkRequesting(50, artists.size)
-        return bulkStatelessRequest(50, artists.toList()) { chunk ->
-            get(
-                endpointBuilder("/me/following/contains").with("type", "artist")
-                    .with("ids", chunk.joinToString(",") { ArtistUri(it).id.encodeUrl() }).toString()
-            ).toList(ListSerializer(Boolean.serializer()), api, json)
-        }.flatten()
+        return (api as SpotifyClientApi).library.containsLegacy(*artists.map { ArtistUri(it).uri }.toTypedArray())
     }
 
     /**
@@ -171,14 +150,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      * @throws BadRequestException if an invalid id is provided
      */
     public suspend fun followUsers(vararg users: String) {
-        requireScopes(SpotifyScope.UserFollowModify)
-        checkBulkRequesting(50, users.size)
-        bulkStatelessRequest(50, users.toList()) { chunk ->
-            put(
-                endpointBuilder("/me/following").with("type", "user")
-                    .with("ids", chunk.joinToString(",") { UserUri(it).id.encodeUrl() }).toString()
-            )
-        }
+        (api as SpotifyClientApi).library.saveLegacy(*users.map { UserUri(it).uri }.toTypedArray())
     }
 
     /**
@@ -204,14 +176,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      * @throws BadRequestException if an invalid id is provided
      */
     public suspend fun followArtists(vararg artists: String) {
-        requireScopes(SpotifyScope.UserFollowModify)
-        checkBulkRequesting(50, artists.size)
-        bulkStatelessRequest(50, artists.toList()) { chunk ->
-            put(
-                endpointBuilder("/me/following").with("type", "artist")
-                    .with("ids", chunk.joinToString(",") { ArtistUri(it).id.encodeUrl() }).toString()
-            )
-        }
+        (api as SpotifyClientApi).library.saveLegacy(*artists.map { ArtistUri(it).uri }.toTypedArray())
     }
 
     /**
@@ -234,12 +199,15 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      * @throws BadRequestException if the playlist is not found
      */
     public suspend fun followPlaylist(playlist: String, followPublicly: Boolean = true): String {
-        requireScopes(SpotifyScope.PlaylistModifyPublic, SpotifyScope.PlaylistModifyPrivate, anyOf = true)
-
-        return put(
-            endpointBuilder("/playlists/${PlaylistUri(playlist).id}/followers").toString(),
-            "{\"public\": $followPublicly}"
-        )
+        if (!followPublicly) {
+            requireScopes(SpotifyScope.PlaylistModifyPrivate)
+            return put(
+                endpointBuilder("/playlists/${PlaylistUri(playlist).id}/followers").toString(),
+                "{\"public\": false}"
+            )
+        }
+        (api as SpotifyClientApi).library.save(PlaylistUri(playlist).uri)
+        return ""
     }
 
     /**
@@ -267,14 +235,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      * @throws BadRequestException if an invalid id is provided
      */
     public suspend fun unfollowUsers(vararg users: String) {
-        requireScopes(SpotifyScope.UserFollowModify)
-        checkBulkRequesting(50, users.size)
-        bulkStatelessRequest(50, users.toList()) { list ->
-            delete(
-                endpointBuilder("/me/following").with("type", "user")
-                    .with("ids", list.joinToString(",") { UserUri(it).id.encodeUrl() }).toString()
-            )
-        }
+        (api as SpotifyClientApi).library.removeLegacy(*users.map { UserUri(it).uri }.toTypedArray())
     }
 
     /**
@@ -303,14 +264,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      * @throws BadRequestException if an invalid id is provided
      */
     public suspend fun unfollowArtists(vararg artists: String) {
-        requireScopes(SpotifyScope.UserFollowModify)
-        checkBulkRequesting(50, artists.size)
-        bulkStatelessRequest(50, artists.toList()) { list ->
-            delete(
-                endpointBuilder("/me/following").with("type", "artist")
-                    .with("ids", list.joinToString(",") { ArtistUri(it).id.encodeUrl() }).toString()
-            )
-        }
+        (api as SpotifyClientApi).library.removeLegacy(*artists.map { ArtistUri(it).uri }.toTypedArray())
     }
 
     /**
@@ -329,8 +283,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      * @throws BadRequestException if the playlist is not found
      */
     public suspend fun unfollowPlaylist(playlist: String): String {
-        requireScopes(SpotifyScope.PlaylistModifyPublic, SpotifyScope.PlaylistModifyPrivate, anyOf = true)
-
-        return delete(endpointBuilder("/playlists/${PlaylistUri(playlist).id}/followers").toString())
+        (api as SpotifyClientApi).library.remove(PlaylistUri(playlist).uri)
+        return ""
     }
 }
