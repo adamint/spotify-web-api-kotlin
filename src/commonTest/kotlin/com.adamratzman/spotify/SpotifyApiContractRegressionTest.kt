@@ -25,6 +25,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.ByteArrayContent
+import io.ktor.http.headersOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlinx.serialization.decodeFromString
@@ -446,18 +447,26 @@ class SpotifyApiContractRegressionTest {
     @Test
     fun quotaErrorsPreserveSpotifyReason(): TestResult =
         runTestOnDefaultDispatcher {
-            withClient(handler = {
-                respond(
-                    """{"error":{"status":429,"message":"Too many requests","reason":"QUOTA_EXCEEDED"}}""",
-                    HttpStatusCode.TooManyRequests,
-                )
-            }) { api ->
-                val error =
-                    assertFailsWith<SpotifyException.BadRequestException> {
+            for (expectSuccess in listOf(false, true)) {
+                var requests = 0
+                withClient(expectSuccess = expectSuccess, handler = {
+                    if (++requests == 1) {
+                        respond(
+                            """{"error":{"status":429,"message":"Too many requests","reason":"QUOTA_EXCEEDED"}}""",
+                            HttpStatusCode.TooManyRequests,
+                            headersOf(HttpHeaders.RetryAfter, "0"),
+                        )
+                    } else {
+                        respond(searchFixture)
+                    }
+                }) { api ->
+                    val error = assertFailsWith<SpotifyException.BadRequestException> {
                         api.search.searchTrack("query")
                     }
-                assertEquals(429, error.statusCode)
-                assertEquals("QUOTA_EXCEEDED", error.reason)
+                    assertEquals(429, error.statusCode)
+                    assertEquals("QUOTA_EXCEEDED", error.reason)
+                }
+                assertEquals(1, requests)
             }
         }
 
@@ -482,6 +491,81 @@ class SpotifyApiContractRegressionTest {
                 assertEquals(429, error.statusCode)
             }
             assertEquals(1, requests)
+        }
+
+    @Test
+    fun rateLimitResponseExceptionWithoutRetryAfterFailsInsteadOfGuessingADelay(): TestResult =
+        runTestOnDefaultDispatcher {
+            var requests = 0
+            withClient(expectSuccess = true, handler = {
+                if (++requests == 1) {
+                    respond(
+                        """{"error":{"status":429,"message":"Too many requests"}}""",
+                        HttpStatusCode.TooManyRequests,
+                    )
+                } else {
+                    respond(searchFixture)
+                }
+            }) { api ->
+                val error = assertFailsWith<SpotifyException.BadRequestException> {
+                    api.search.searchTrack("query")
+                }
+                assertEquals(429, error.statusCode)
+            }
+            assertEquals(1, requests)
+        }
+
+    @Test
+    fun rateLimitResponseExceptionRejectsInvalidRetryAfter(): TestResult =
+        runTestOnDefaultDispatcher {
+            for (retryAfter in listOf("-1", "invalid", Long.MAX_VALUE.toString())) {
+                var requests = 0
+                withClient(expectSuccess = true, handler = {
+                    if (++requests == 1) {
+                        respond(
+                            """{"error":{"status":429,"message":"Too many requests"}}""",
+                            HttpStatusCode.TooManyRequests,
+                            headersOf(HttpHeaders.RetryAfter, retryAfter),
+                        )
+                    } else {
+                        respond(searchFixture)
+                    }
+                }) { api ->
+                    val error = assertFailsWith<SpotifyException.BadRequestException> {
+                        api.search.searchTrack("query")
+                    }
+                    assertEquals(429, error.statusCode)
+                }
+                assertEquals(1, requests)
+            }
+        }
+
+    @Test
+    fun storedRefreshTokenEnablesDefaultClientRefresh(): TestResult =
+        runTestOnDefaultDispatcher {
+            val api = spotifyClientApi(
+                clientId = "client-id",
+                clientSecret = "client-secret",
+                redirectUri = null,
+                authorization = SpotifyUserAuthorization(tokenString = "access-token", refreshTokenString = "refresh-token"),
+            ).build()
+
+            assertEquals("refresh-token", api.token.refreshToken)
+            assertNotNull(api.spotifyApiOptions.refreshTokenProducer)
+        }
+
+    @Test
+    fun storedRefreshTokenEnablesDefaultPkceRefreshWithoutClientSecret(): TestResult =
+        runTestOnDefaultDispatcher {
+            val api = spotifyClientPkceApi(
+                clientId = "client-id",
+                redirectUri = null,
+                authorization = SpotifyUserAuthorization(tokenString = "access-token", refreshTokenString = "refresh-token"),
+            ).build()
+
+            assertTrue(api.usesPkceAuth)
+            assertEquals("refresh-token", api.token.refreshToken)
+            assertNotNull(api.spotifyApiOptions.refreshTokenProducer)
         }
 
     @Test
@@ -531,13 +615,14 @@ class SpotifyApiContractRegressionTest {
     private suspend fun withClient(
         scopes: List<SpotifyScope> = emptyList(),
         allowBulkRequests: Boolean = true,
+        expectSuccess: Boolean = false,
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
         block: suspend (SpotifyClientApi) -> Unit,
     ) {
         val previousHttpClient = HttpRequest.httpClient
         val mockHttpClient =
             HttpClient(MockEngine(handler)) {
-                expectSuccess = false
+                this.expectSuccess = expectSuccess
             }
         HttpRequest.httpClient = mockHttpClient
         try {

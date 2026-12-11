@@ -22,6 +22,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.request.url
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.content.ByteArrayContent
 import io.ktor.utils.io.core.toByteArray
@@ -135,12 +136,9 @@ public class HttpRequest constructor(
                     if (error.reason == "QUOTA_EXCEEDED") {
                         throw BadRequestException(error)
                     }
-                    val retryAfter = response.headers["Retry-After"]?.toLongOrNull()
-                    if (retryAfter == null || retryAfter !in 0 until Long.MAX_VALUE / 1000) {
-                        throw BadRequestException(error)
-                    }
+                    val ratelimit = rateLimitDuration(response.headers[HttpHeaders.RetryAfter])
+                        ?: throw BadRequestException(error)
                     if (api?.spotifyApiOptions?.enableDebugMode == true) Console.debug("Received 429, attempting to retry")
-                    val ratelimit = retryAfter + 1L
                     if (api?.spotifyApiOptions?.retryWhenRateLimited == true) {
                         delay(ratelimit * 1000)
                         return@let execute(
@@ -203,9 +201,16 @@ public class HttpRequest constructor(
                 }
 
                 if (respCode == 429) {
-                    val ratelimit = e.response.headers["Retry-After"]!!.toLong() + 1L
+                    val error = try {
+                        nonstrictJson.decodeFromString(ErrorResponse.serializer(), errorBody).error
+                    } catch (_: SerializationException) {
+                        null
+                    }
+                    val ratelimit = rateLimitDuration(e.response.headers[HttpHeaders.RetryAfter])
+                    if (error?.reason == "QUOTA_EXCEEDED" || ratelimit == null) {
+                        throw if (error != null) BadRequestException(error) else BadRequestException(e)
+                    }
                     if (api?.spotifyApiOptions?.retryWhenRateLimited == true) {
-                        // println("The request ($url) was ratelimited for $ratelimit seconds at ${getCurrentTimeMs()}")
                         delay(ratelimit * 1000)
                         return execute(
                             additionalHeaders,
@@ -250,6 +255,9 @@ public class HttpRequest constructor(
             }
         }
     }
+
+    private fun rateLimitDuration(retryAfter: String?): Long? =
+        retryAfter?.toLongOrNull()?.takeIf { it in 0 until Long.MAX_VALUE / 1000 }?.plus(1L)
 
     override fun toString(): String {
         // we don't want to print this sensitive information
