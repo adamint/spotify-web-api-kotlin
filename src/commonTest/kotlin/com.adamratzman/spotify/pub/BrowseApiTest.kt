@@ -193,6 +193,28 @@ class BrowseApiTest : AbstractTest<GenericSpotifyApi>() {
     }
 
     @Test
+    fun testTuneableTrackAttributeRejectsNonFiniteValues() {
+        assertFailsWith<IllegalArgumentException> {
+            TuneableTrackAttribute.Acousticness.asTrackAttribute(Float.NaN)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            TuneableTrackAttribute.Acousticness.asTrackAttribute(Float.POSITIVE_INFINITY)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            TuneableTrackAttribute.Tempo.asTrackAttribute(Float.POSITIVE_INFINITY)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            TuneableTrackAttribute.Tempo.asTrackAttribute(Float.NEGATIVE_INFINITY)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            TuneableTrackAttribute.Tempo.asTrackAttribute(Double.MAX_VALUE)
+        }
+
+        assertEquals(0f, TuneableTrackAttribute.Acousticness.asTrackAttribute(0f).value)
+        assertEquals(1f, TuneableTrackAttribute.Acousticness.asTrackAttribute(1f).value)
+    }
+
+    @Test
     fun testTuneableTrackAttributeTypes() {
         val float1: TuneableTrackAttribute<*> = TuneableTrackAttribute.Speechiness
         val float2: TuneableTrackAttribute<*> = TuneableTrackAttribute.Acousticness

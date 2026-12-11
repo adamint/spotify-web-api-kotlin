@@ -419,10 +419,14 @@ public sealed class TuneableTrackAttribute<T : Number>(
     override fun toString(): String = attribute
 
     public fun <V : Number> asTrackAttribute(value: V): TrackAttribute<T> {
+        require(value.toDouble().isFinite()) { "Attribute value for $this must be finite!" }
         require(!(min != null && min.toDouble() > value.toDouble())) { "Attribute value for $this must be greater than $min!" }
         require(!(max != null && max.toDouble() < value.toDouble())) { "Attribute value for $this must be less than $max!" }
         if (typeClass == Int::class) {
             require(value.isIntegralValue()) { "Attribute value for $this must be an integer!" }
+        }
+        if (typeClass == Float::class) {
+            require(value.toFloat().isFinite()) { "Attribute value for $this must be finite!" }
         }
 
         @Suppress("UNCHECKED_CAST")
