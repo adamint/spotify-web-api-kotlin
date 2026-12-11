@@ -12,7 +12,7 @@ kotlinx-serialization = "1.13.0"
 ktor = "3.6.2"
 okhttp-android-compat = "5.4.0"
 spark = "2.9.4"
-spotify-android-auth = "2.1.1"
+spotify-android-auth = "5.0.0"
 spotless = "8.10.4"
 
 [libraries]
