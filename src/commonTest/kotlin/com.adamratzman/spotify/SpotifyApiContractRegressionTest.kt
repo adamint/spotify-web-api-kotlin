@@ -267,6 +267,73 @@ class SpotifyApiContractRegressionTest {
         }
 
     @Test
+    fun followingChecksUsePlaylistAndLibraryContainsRoutes(): TestResult =
+        runTestOnDefaultDispatcher {
+            val requests = mutableListOf<FollowingCheckRequest>()
+            withClient(
+                scopes = listOf(SpotifyScope.UserFollowRead, SpotifyScope.PlaylistReadPrivate),
+                handler = { request ->
+                    requests +=
+                        FollowingCheckRequest(
+                            path = request.url.encodedPath,
+                            query = request.url.parameters.entries().associate { it.key to it.value.single() },
+                            authorization = request.headers[HttpHeaders.Authorization],
+                        )
+
+                    when (val uris = request.url.parameters["uris"]) {
+                        null ->
+                            if (request.url.encodedPath == "/v1/playlists/playlist/followers/contains") {
+                                respond("[true]")
+                            } else {
+                                error("Unexpected following endpoint without uris query: ${request.url.encodedPath}")
+                            }
+                        "spotify:playlist:playlist" -> respond("[false]")
+                        "spotify:user:user-1,spotify:user:user-2" -> respond("[true,false]")
+                        "spotify:artist:artist-1,spotify:artist:artist-2" -> respond("[false,true]")
+                        else -> error("Unexpected following uris query: $uris")
+                    }
+                },
+            ) { api ->
+                assertTrue(api.following.isFollowingPlaylist("playlist", "user-1"))
+                assertEquals(false, api.following.isFollowingPlaylist("playlist"))
+                assertEquals(
+                    listOf(true, false),
+                    api.following.isFollowingUsers("user-1", "spotify:user:user-2"),
+                )
+                assertEquals(
+                    listOf(false, true),
+                    api.following.isFollowingArtists("artist-1", "spotify:artist:artist-2"),
+                )
+            }
+
+            assertEquals(
+                listOf(
+                    FollowingCheckRequest(
+                        path = "/v1/playlists/playlist/followers/contains",
+                        query = mapOf("ids" to "user-1"),
+                        authorization = "Bearer test-token",
+                    ),
+                    FollowingCheckRequest(
+                        path = "/v1/me/library/contains",
+                        query = mapOf("uris" to "spotify:playlist:playlist"),
+                        authorization = "Bearer test-token",
+                    ),
+                    FollowingCheckRequest(
+                        path = "/v1/me/library/contains",
+                        query = mapOf("uris" to "spotify:user:user-1,spotify:user:user-2"),
+                        authorization = "Bearer test-token",
+                    ),
+                    FollowingCheckRequest(
+                        path = "/v1/me/library/contains",
+                        query = mapOf("uris" to "spotify:artist:artist-1,spotify:artist:artist-2"),
+                        authorization = "Bearer test-token",
+                    ),
+                ),
+                requests,
+            )
+        }
+
+    @Test
     fun searchSupportsBestMatchAndPersonalFieldOmissions(): TestResult =
         runTestOnDefaultDispatcher {
             var request: RecordedRequest? = null
@@ -658,6 +725,12 @@ class SpotifyApiContractRegressionTest {
         val path: String,
         val query: Map<String, String>,
         val body: String?,
+    )
+
+    private data class FollowingCheckRequest(
+        val path: String,
+        val query: Map<String, String>,
+        val authorization: String?,
     )
 
     private companion object {
