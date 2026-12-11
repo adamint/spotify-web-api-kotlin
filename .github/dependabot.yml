@@ -1,0 +1,33 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      gradle-minor-patch:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "com.android.library"
+          - "gradle"
+          - "io.ktor:*"
+          - "org.jetbrains.kotlin.multiplatform"
+          - "org.jetbrains.kotlin.plugin.serialization"
+          - "org.jetbrains.kotlinx:kotlinx-coroutines-*"
+          - "org.jetbrains.kotlinx:kotlinx-serialization-*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      github-actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch

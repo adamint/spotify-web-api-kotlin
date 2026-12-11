@@ -1,6 +1,6 @@
 plugins {
-    kotlin("multiplatform")
-    kotlin("plugin.serialization")
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 repositories {
@@ -15,54 +15,47 @@ kotlin {
     }
 
     sourceSets {
-        val kotlinxDatetimeVersion: String by project
-        val kotlinxSerializationVersion: String by project
-        val kotlinxCoroutinesVersion: String by project
-        val ktorVersion: String by project
-        val korlibsVersion: String by project
-        val sparkVersion: String by project
-
         commonMain {
             dependencies {
-                implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxSerializationVersion")
-                implementation("io.ktor:ktor-client-core:$ktorVersion")
-                implementation("com.soywiz.korlibs.krypto:krypto:$korlibsVersion")
-                implementation("com.soywiz.korlibs.korim:korim:$korlibsVersion")
-                implementation("org.jetbrains.kotlinx:kotlinx-datetime:$kotlinxDatetimeVersion")
-                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:$kotlinxCoroutinesVersion")
+                implementation(libs.kotlinx.serialization.json)
+                implementation(libs.ktor.client.core)
+                implementation(libs.korlibs.krypto)
+                implementation(libs.korlibs.korim)
+                implementation(libs.kotlinx.datetime)
+                implementation(libs.kotlinx.coroutines.core)
             }
         }
         commonTest {
             dependencies {
-                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$kotlinxCoroutinesVersion")
-                implementation("io.ktor:ktor-client-mock:$ktorVersion")
+                implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.ktor.client.mock)
                 implementation(kotlin("test"))
             }
         }
         val commonJvmLikeMain by creating {
             dependsOn(commonMain.get())
             dependencies {
-                implementation("net.sourceforge.streamsupport:android-retrofuture:1.7.3")
+                implementation(libs.android.retrofuture)
             }
         }
         val commonJvmLikeTest by creating {
             dependsOn(commonTest.get())
             dependencies {
                 implementation(kotlin("test-junit"))
-                implementation("com.sparkjava:spark-core:$sparkVersion")
+                implementation(libs.spark.core)
                 runtimeOnly(kotlin("reflect"))
             }
         }
         jvmMain {
             dependsOn(commonJvmLikeMain)
             dependencies {
-                implementation("io.ktor:ktor-client-cio:$ktorVersion")
+                implementation(libs.ktor.client.cio)
             }
         }
         jvmTest {
             dependsOn(commonJvmLikeTest)
             dependencies {
-                implementation("io.ktor:ktor-client-mock:$ktorVersion")
+                implementation(libs.ktor.client.mock)
             }
         }
         all {
@@ -81,6 +74,7 @@ tasks.register<Test>("fastTest") {
     dependsOn("jvmTestClasses")
     filter {
         includeTestsMatching("com.adamratzman.spotify.FastJvmRegressionTest")
+        includeTestsMatching("com.adamratzman.spotify.SpotifyApiContractRegressionTest")
     }
     useJUnit()
 }

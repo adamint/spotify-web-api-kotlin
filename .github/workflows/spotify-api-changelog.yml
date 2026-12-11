@@ -1,0 +1,53 @@
+name: Spotify changelog triage
+
+on:
+  schedule:
+    - cron: "23 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spotify-changelog
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check official changelog pages
+        run: python scripts/check_spotify_changelog.py --output changelog-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spotify-changelog-report
+          path: changelog-report.json
+          if-no-files-found: error
+
+  report:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: spotify-changelog-report
+      - name: Open deduplicated triage issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_PROMPT_DISABLED: "1"
+          GH_REPO: ${{ github.repository }}
+        run: python scripts/check_spotify_changelog.py --publish --repository "$GH_REPO"
