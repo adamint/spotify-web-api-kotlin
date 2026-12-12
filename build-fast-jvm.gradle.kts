@@ -27,6 +27,7 @@ kotlin {
         }
         commonTest {
             kotlin.include(
+                "**/ExternalUrlsTests.kt",
                 "**/SpotifyApiContractRegressionTest.kt",
                 "**/OfflineTestSupport.kt",
                 "**/PublicTracksApiOfflineTest.kt"
@@ -72,6 +73,7 @@ tasks.register<Test>("fastTest") {
     dependsOn("jvmTestClasses")
     filter {
         includeTestsMatching("com.adamratzman.spotify.FastJvmRegressionTest")
+        includeTestsMatching("com.adamratzman.spotify.utilities.ExternalUrlsTests")
         includeTestsMatching("com.adamratzman.spotify.SpotifyApiContractRegressionTest")
         includeTestsMatching("com.adamratzman.spotify.pub.PublicTracksApiOfflineTest")
     }
