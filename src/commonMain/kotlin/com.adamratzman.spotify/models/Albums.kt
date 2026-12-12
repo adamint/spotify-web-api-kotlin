@@ -110,7 +110,7 @@ public enum class AlbumResultType(public val id: String) {
  * @param href A link to the Web API endpoint providing full details of the album.
  * @param id The Spotify ID for the album.
  * @param images The cover art for the album in various sizes, widest first.
- * @param label The label for the album.
+ * @param label The label for the album, when returned by Spotify.
  * @param name The name of the album. In case of an album takedown, the value may be an empty string.
  * @param popularity The popularity of the album. The value will be between 0 and 100, with 100 being the most
  * popular. The popularity is calculated from the popularity of the album’s individual tracks.
@@ -141,9 +141,9 @@ public data class Album(
 
     val artists: List<SimpleArtist>,
     val copyrights: List<SpotifyCopyright>,
-    val genres: List<String>,
+    val genres: List<String> = emptyList(),
     val images: List<SpotifyImage>? = null,
-    val label: String = "",
+    val label: String? = null,
     val name: String,
     val popularity: Double = -1.0,
     @SerialName("release_date") private val releaseDateString: String,

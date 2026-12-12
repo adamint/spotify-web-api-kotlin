@@ -58,7 +58,7 @@ public data class Artist(
     override val uri: ArtistUri,
 
     val followers: Followers = Followers(null, -1),
-    val genres: List<String>,
+    val genres: List<String> = emptyList(),
     val images: List<SpotifyImage>? = null,
     val name: String? = null,
     val popularity: Double = -1.0,

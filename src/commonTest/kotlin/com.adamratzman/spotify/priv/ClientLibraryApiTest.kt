@@ -7,6 +7,7 @@ import com.adamratzman.spotify.AbstractTest
 import com.adamratzman.spotify.SpotifyClientApi
 import com.adamratzman.spotify.SpotifyException
 import com.adamratzman.spotify.endpoints.client.LibraryType
+import com.adamratzman.spotify.models.SimpleEpisode
 import com.adamratzman.spotify.runTestOnDefaultDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
@@ -87,29 +88,29 @@ class ClientLibraryApiTest : AbstractTest<SpotifyClientApi>() {
         buildApi<SpotifyClientApi>(::testLibraryEpisodes.name)
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
-        val testEpisode = "5outVI1srKZtqwPrthvkKb"
-        if (api.library.contains(LibraryType.Episode, testEpisode)) {
-            api.library.remove(LibraryType.Episode, testEpisode)
+        val episode = api.shows.getShowItems("6z4NLXyHPga1UmSJsPK7G1").items.filterIsInstance<SimpleEpisode>().first()
+        val uri = episode.uri.uri
+        suspend fun isSaved(): Boolean = api.library.contains(uri).single()
+        val wasSaved = isSaved()
+
+        suspend fun isInSavedEpisodes(): Boolean =
+            api.library.getSavedEpisodes().getAllItemsNotNull().any { it.episode.id == episode.id }
+
+        try {
+            if (wasSaved) api.library.remove(uri)
+            assertFalse(isSaved())
+            assertFalse(isInSavedEpisodes())
+
+            api.library.save(uri)
+            assertTrue(isSaved())
+            assertTrue(isInSavedEpisodes())
+
+            api.library.remove(uri)
+            assertFalse(isSaved())
+            assertFalse(isInSavedEpisodes())
+        } finally {
+            if (wasSaved) api.library.save(uri) else api.library.remove(uri)
         }
-
-        assertFalse(api.library.contains(LibraryType.Episode, testEpisode))
-        assertFalse(
-            api.library.getSavedEpisodes().getAllItemsNotNull().map { it.episode.id }.contains(testEpisode)
-        )
-
-        api.library.add(LibraryType.Episode, testEpisode)
-
-        assertTrue(api.library.contains(LibraryType.Episode, testEpisode))
-        assertTrue(
-            api.library.getSavedEpisodes().getAllItemsNotNull().map { it.episode.id }.contains(testEpisode)
-        )
-
-        api.library.remove(LibraryType.Episode, testEpisode)
-
-        assertFalse(api.library.contains(LibraryType.Episode, testEpisode))
-        assertFalse(
-            api.library.getSavedEpisodes().getAllItemsNotNull().map { it.episode.id }.contains(testEpisode)
-        )
     }
 
     @Test

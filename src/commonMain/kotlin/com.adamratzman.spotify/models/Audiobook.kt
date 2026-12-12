@@ -28,7 +28,7 @@ public data class SimpleAudiobook(
     val name: String,
     val narrators: List<AudiobookContributor>,
     val publisher: String? = null,
-    @SerialName("total_chapters") val totalChapters: Int,
+    @SerialName("total_chapters") val totalChapters: Int? = null,
     val type: String,
     override val uri: AudiobookUri
 ) : CoreObject() {
@@ -57,7 +57,7 @@ public data class Audiobook(
     val name: String,
     val narrators: List<AudiobookContributor>,
     val publisher: String? = null,
-    @SerialName("total_chapters") val totalChapters: Int,
+    @SerialName("total_chapters") val totalChapters: Int? = null,
     val type: String,
     override val uri: AudiobookUri,
     val chapters: PagingObject<SimpleChapter>

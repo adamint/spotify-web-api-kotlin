@@ -29,11 +29,11 @@ class PublicTracksApiTest : AbstractTest<GenericSpotifyApi>() {
     fun testGetTracks(): TestResult = runTestOnDefaultDispatcher {
         buildApi(::testGetTracks.name)
 
-        assertEquals(listOf(null, null), api.tracks.getTracks("hi", "dad", market = Market.US))
-        assertEquals(
-            listOf("Alors souris", null),
-            api.tracks.getTracks("0o4jSZBxOQUiDKzMJSqR4x", "j").map { it?.name }
-        )
+        val trackIds = listOf("0o4jSZBxOQUiDKzMJSqR4x", "5OT3k9lPxI2jkaryRK3Aop")
+        assertEquals(400, assertFailsWith<SpotifyException.BadRequestException> {
+            api.tracks.getTracks(trackIds.first(), "j", market = Market.US)
+        }.statusCode)
+        assertEquals(trackIds, api.tracks.getTracks(*trackIds.toTypedArray()).map { it?.id })
     }
 
     @Test
