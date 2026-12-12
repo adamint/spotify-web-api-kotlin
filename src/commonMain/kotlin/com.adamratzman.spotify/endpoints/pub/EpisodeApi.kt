@@ -1,6 +1,8 @@
 /* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
 package com.adamratzman.spotify.endpoints.pub
 
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
+
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyAppApi
 import com.adamratzman.spotify.SpotifyClientApi
@@ -37,13 +39,12 @@ public open class EpisodeApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return possibly-null [Episode].
      */
-    public suspend fun getEpisode(id: String, market: Market): Episode? {
-        return catch {
-            get(
-                endpointBuilder("/episodes/${EpisodeUri(id).id.encodeUrl()}").with("market", market.getSpotifyId()).toString()
-            ).toObject(Episode.serializer(), api, json)
-        }
-    }
+    public suspend fun getEpisode(id: String, market: Market): Episode? = catch { fetchEpisode(id, market) }
+
+    internal suspend fun fetchEpisode(id: String, market: Market?): Episode =
+        get(
+            endpointBuilder("/episodes/${EpisodeUri(id).id.encodeUrl()}").with("market", market?.getSpotifyId()).toString()
+        ).toObject(Episode.serializer(), api, json)
 
     /**
      * Get Spotify catalog information for multiple episodes based on their Spotify IDs.
@@ -67,10 +68,12 @@ public open class EpisodeApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         checkBulkRequesting(50, ids.size)
 
         return bulkStatelessRequest(50, ids.toList()) { chunk ->
-            get(
-                endpointBuilder("/episodes").with("ids", chunk.joinToString(",") { EpisodeUri(it).id.encodeUrl() })
-                    .with("market", market.getSpotifyId()).toString()
-            ).toObject(EpisodeList.serializer(), api, json).episodes
+            fetchCatalogBatch(chunk, { fetchEpisode(it, market) }) {
+                get(
+                    endpointBuilder("/episodes").with("ids", chunk.joinToString(",") { EpisodeUri(it).id.encodeUrl() })
+                        .with("market", market.getSpotifyId()).toString()
+                ).toObject(EpisodeList.serializer(), api, json).episodes
+            }
         }.flatten()
     }
 }

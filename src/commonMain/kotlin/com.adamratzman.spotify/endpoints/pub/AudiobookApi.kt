@@ -1,6 +1,8 @@
 /* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman */
 package com.adamratzman.spotify.endpoints.pub
 
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
+
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyClientApi
 import com.adamratzman.spotify.http.SpotifyEndpoint
@@ -47,10 +49,12 @@ public open class AudiobookApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     internal suspend fun getAudiobooksForMarket(ids: Array<out String>, market: Market?): List<Audiobook?> {
         checkBulkRequesting(50, ids.size)
         return bulkStatelessRequest(50, ids.toList()) { chunk ->
-            get(
-                endpointBuilder("/audiobooks").with("ids", chunk.joinToString(",") { AudiobookUri(it).id.encodeUrl() })
-                    .with("market", market?.getSpotifyId()).toString()
-            ).toObject(AudiobookList.serializer(), api, json).audiobooks
+            fetchCatalogBatch(chunk, { getAudiobookForMarket(it, market) }) {
+                get(
+                    endpointBuilder("/audiobooks").with("ids", chunk.joinToString(",") { AudiobookUri(it).id.encodeUrl() })
+                        .with("market", market?.getSpotifyId()).toString()
+                ).toObject(AudiobookList.serializer(), api, json).audiobooks
+            }
         }.flatten()
     }
 

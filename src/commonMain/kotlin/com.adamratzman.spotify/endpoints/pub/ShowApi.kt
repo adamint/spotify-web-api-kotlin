@@ -1,6 +1,8 @@
 /* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
 package com.adamratzman.spotify.endpoints.pub
 
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
+
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyAppApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
@@ -44,13 +46,17 @@ public open class ShowApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return possibly-null Show. This behavior is *not the same* as in [getShows]
      */
-    public suspend fun getShow(id: String, market: Market): Show? {
-        return catch {
-            get(
-                endpointBuilder("/shows/${ShowUri(id).id.encodeUrl()}").with("market", market.getSpotifyId()).toString()
-            ).toObject(Show.serializer(), api, json)
-        }
+    public suspend fun getShow(id: String, market: Market): Show? = catch {
+        fetchShow(id, market).toObject(Show.serializer(), api, json)
     }
+
+    internal suspend fun fetchShow(id: String, market: Market?): String =
+        get(
+            endpointBuilder("/shows/${ShowUri(id).id.encodeUrl()}").with("market", market?.getSpotifyId()).toString()
+        )
+
+    internal suspend fun fetchSimpleShow(id: String, market: Market?): SimpleShow =
+        fetchShow(id, market).toObject(SimpleShow.serializer(), api, json)
 
     /**
      * Get Spotify catalog information for multiple shows based on their Spotify IDs.
@@ -72,10 +78,12 @@ public open class ShowApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun getShows(vararg ids: String, market: Market): List<SimpleShow?> {
         checkBulkRequesting(50, ids.size)
         return bulkStatelessRequest(50, ids.toList()) { chunk ->
-            get(
-                endpointBuilder("/shows").with("ids", chunk.joinToString(",") { ShowUri(it).id.encodeUrl() })
-                    .with("market", market.getSpotifyId()).toString()
-            ).toObject(ShowList.serializer(), api, json).shows
+            fetchCatalogBatch(chunk, { fetchSimpleShow(it, market) }) {
+                get(
+                    endpointBuilder("/shows").with("ids", chunk.joinToString(",") { ShowUri(it).id.encodeUrl() })
+                        .with("market", market.getSpotifyId()).toString()
+                ).toObject(ShowList.serializer(), api, json).shows
+            }
         }.flatten()
     }
 

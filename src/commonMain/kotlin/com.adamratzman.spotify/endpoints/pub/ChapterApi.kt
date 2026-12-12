@@ -1,6 +1,8 @@
 /* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman */
 package com.adamratzman.spotify.endpoints.pub
 
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
+
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyClientApi
 import com.adamratzman.spotify.SpotifyScope
@@ -37,10 +39,12 @@ public open class ChapterApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     internal suspend fun getChaptersForMarket(ids: Array<out String>, market: Market?): List<Chapter?> {
         checkBulkRequesting(50, ids.size)
         return bulkStatelessRequest(50, ids.toList()) { chunk ->
-            get(
-                endpointBuilder("/chapters").with("ids", chunk.joinToString(",") { ChapterUri(it).id.encodeUrl() })
-                    .with("market", market?.getSpotifyId()).toString()
-            ).toObject(ChapterList.serializer(), api, json).chapters
+            fetchCatalogBatch(chunk, { getChapterForMarket(it, market) }) {
+                get(
+                    endpointBuilder("/chapters").with("ids", chunk.joinToString(",") { ChapterUri(it).id.encodeUrl() })
+                        .with("market", market?.getSpotifyId()).toString()
+                ).toObject(ChapterList.serializer(), api, json).chapters
+            }
         }.flatten()
     }
 }

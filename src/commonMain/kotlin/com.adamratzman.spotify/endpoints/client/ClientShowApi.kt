@@ -1,6 +1,8 @@
 /* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
 package com.adamratzman.spotify.endpoints.client
 
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
+
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyScope
@@ -35,12 +37,8 @@ public class ClientShowApi(api: GenericSpotifyApi) : ShowApi(api) {
      *
      * @return possibly-null Show. This behavior is *not the same* as in [getShows]
      */
-    public suspend fun getShow(id: String): Show? {
-        return catch {
-            get(
-                endpointBuilder("/shows/${ShowUri(id).id.encodeUrl()}").toString()
-            ).toObject(Show.serializer(), api, json)
-        }
+    public suspend fun getShow(id: String): Show? = catch {
+        fetchShow(id, market = null).toObject(Show.serializer(), api, json)
     }
 
     /**
@@ -61,11 +59,13 @@ public class ClientShowApi(api: GenericSpotifyApi) : ShowApi(api) {
     public suspend fun getShows(vararg ids: String): List<SimpleShow?> {
         checkBulkRequesting(50, ids.size)
         return bulkStatelessRequest(50, ids.toList()) { chunk ->
-            get(
-                endpointBuilder("/shows")
-                    .with("ids", chunk.joinToString(",") { ShowUri(it).id.encodeUrl() })
-                    .toString()
-            ).toObject(ShowList.serializer(), api, json).shows
+            fetchCatalogBatch(chunk, { fetchSimpleShow(it, market = null) }) {
+                get(
+                    endpointBuilder("/shows")
+                        .with("ids", chunk.joinToString(",") { ShowUri(it).id.encodeUrl() })
+                        .toString()
+                ).toObject(ShowList.serializer(), api, json).shows
+            }
         }.flatten()
     }
 

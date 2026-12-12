@@ -1,6 +1,8 @@
 /* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
 package com.adamratzman.spotify.endpoints.pub
 
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
+
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.http.SpotifyEndpoint
@@ -32,14 +34,15 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return possibly-null Track. This behavior is *the same* as in [getTracks]
      */
-    public suspend fun getTrack(track: String, market: Market? = null): Track? = catch {
+    public suspend fun getTrack(track: String, market: Market? = null): Track? = catch { fetchTrack(track, market) }
+
+    private suspend fun fetchTrack(track: String, market: Market?): Track =
         get(
             endpointBuilder("/tracks/${PlayableUri(track).id.encodeUrl()}").with(
                 "market",
                 market?.getSpotifyId()
             ).toString()
         ).toObject(Track.serializer(), api, json)
-    }
 
     /**
      * Get Spotify catalog information for multiple tracks based on their Spotify IDs.
@@ -54,15 +57,18 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun getTracks(vararg tracks: String, market: Market? = null): List<Track?> {
         checkBulkRequesting(50, tracks.size)
         return bulkStatelessRequest(50, tracks.toList()) { chunk ->
-            get(
-                endpointBuilder("/tracks").with("ids", chunk.joinToString(",") { PlayableUri(it).id.encodeUrl() })
-                    .with("market", market?.getSpotifyId()).toString()
-            ).toObject(TrackList.serializer(), api, json).tracks
+            fetchCatalogBatch(chunk, { fetchTrack(it, market) }) {
+                get(
+                    endpointBuilder("/tracks").with("ids", chunk.joinToString(",") { PlayableUri(it).id.encodeUrl() })
+                        .with("market", market?.getSpotifyId()).toString()
+                ).toObject(TrackList.serializer(), api, json).tracks
+            }
         }.flatten()
     }
 
     /**
      * Get a detailed audio analysis for a single track identified by its unique Spotify ID.
+     * Spotify removed this endpoint for development-mode apps in November 2024. There is no replacement.
      *
      * The Audio Analysis endpoint provides low-level audio analysis for all of the tracks in the Spotify catalog.
      * The Audio Analysis describes the track’s structure and musical content, including rhythm, pitch, and timbre.
@@ -79,12 +85,14 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if [track] cannot be found
      */
+    @Deprecated("Removed by Spotify for development-mode apps in November 2024; no replacement.")
     public suspend fun getAudioAnalysis(track: String): AudioAnalysis =
         get(endpointBuilder("/audio-analysis/${PlayableUri(track).id.encodeUrl()}").toString())
             .toObject(AudioAnalysis.serializer(), api, json)
 
     /**
      * Get audio feature information for a single track identified by its unique Spotify ID.
+     * Spotify removed this endpoint for development-mode apps in November 2024. There is no replacement.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/tracks/get-audio-features/)**
      *
@@ -92,12 +100,14 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if [track] cannot be found
      */
+    @Deprecated("Removed by Spotify for development-mode apps in November 2024; no replacement.")
     public suspend fun getAudioFeatures(track: String): AudioFeatures =
         get(endpointBuilder("/audio-features/${PlayableUri(track).id.encodeUrl()}").toString())
             .toObject(AudioFeatures.serializer(), api, json)
 
     /**
      * Get audio features for multiple tracks based on their Spotify IDs.
+     * Spotify removed this endpoint for development-mode apps in November 2024. There is no replacement.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/tracks/get-several-audio-features/)**
      *
@@ -105,6 +115,7 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return Ordered list of possibly-null [AudioFeatures] objects.
      */
+    @Deprecated("Removed by Spotify for development-mode apps in November 2024; no replacement.")
     public suspend fun getAudioFeatures(vararg tracks: String): List<AudioFeatures?> {
         checkBulkRequesting(100, tracks.size)
         return bulkStatelessRequest(100, tracks.toList()) { chunk ->

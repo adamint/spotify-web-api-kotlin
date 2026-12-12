@@ -1,6 +1,8 @@
 /* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
 package com.adamratzman.spotify.endpoints.pub
 
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
+
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.http.SpotifyEndpoint
@@ -32,14 +34,15 @@ public class AlbumApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return Full [Album] object if the provided id is found, otherwise null
      */
-    public suspend fun getAlbum(album: String, market: Market? = null): Album? = catch {
+    public suspend fun getAlbum(album: String, market: Market? = null): Album? = catch { fetchAlbum(album, market) }
+
+    private suspend fun fetchAlbum(album: String, market: Market?): Album =
         get(
             endpointBuilder("/albums/${AlbumUri(album).id}").with(
                 "market",
                 market?.getSpotifyId()
             ).toString()
         ).toObject(Album.serializer(), api, json)
-    }
 
     /**
      * Get Spotify catalog information for multiple albums identified by their Spotify IDs.
@@ -55,10 +58,12 @@ public class AlbumApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun getAlbums(vararg albums: String, market: Market? = null): List<Album?> {
         checkBulkRequesting(20, albums.size)
         return bulkStatelessRequest(20, albums.toList()) { chunk ->
-            get(
-                endpointBuilder("/albums").with("ids", chunk.joinToString(",") { AlbumUri(it).id.encodeUrl() })
-                    .with("market", market?.getSpotifyId()).toString()
-            ).toObject(AlbumsResponse.serializer(), api, json).albums
+            fetchCatalogBatch(chunk, { fetchAlbum(it, market) }) {
+                get(
+                    endpointBuilder("/albums").with("ids", chunk.joinToString(",") { AlbumUri(it).id.encodeUrl() })
+                        .with("market", market?.getSpotifyId()).toString()
+                ).toObject(AlbumsResponse.serializer(), api, json).albums
+            }
         }.flatten()
     }
 

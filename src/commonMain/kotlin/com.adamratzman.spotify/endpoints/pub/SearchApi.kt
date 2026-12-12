@@ -108,8 +108,8 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param searchTypes A list of item types to search across. Search results include hits from all the specified item types.
      * @param limit Maximum number of results to return. Omit it to use the access-tier default.
-    Personal default: 5; maximum: 10.
-    Business default: 20; maximum: 50.
+    Development Mode (Personal) default: 5; maximum: 10.
+    Extended Quota (Business) default: 20; maximum: 50.
     Minimum: 1
     Note: The limit is applied within each type, not on the total response.
     For example, if the limit value is 3 and the type is artist,album, the response contains 3 artists and 3 albums.
@@ -174,7 +174,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Development Mode (Personal): default 5, max 10. Business: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
@@ -200,7 +200,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Development Mode (Personal): default 5, max 10. Business: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
@@ -227,7 +227,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Development Mode (Personal): default 5, max 10. Business: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
@@ -254,7 +254,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Development Mode (Personal): default 5, max 10. Business: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
@@ -281,7 +281,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Development Mode (Personal): default 5, max 10. Business: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
@@ -308,7 +308,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Development Mode (Personal): default 5, max 10. Business: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
@@ -330,6 +330,8 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
      * Search the audiobook catalog. See [search] for query syntax and access-tier limits.
      *
+     * @param limit Results per type. Development Mode (Personal): default 5, max 10. Business: default 20, max 50. Minimum: 1.
+     *
      * [Spotify API reference](https://developer.spotify.com/personal/documentation/web-api/reference/search)
      */
     public suspend fun searchAudiobook(
@@ -350,7 +352,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Development Mode (Personal): default 5, max 10. Business: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
