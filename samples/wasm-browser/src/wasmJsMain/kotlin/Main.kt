@@ -1,4 +1,7 @@
 /* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman */
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+
+import com.adamratzman.spotify.getSpotifyPkceCodeChallenge
 import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.spotifyClientApi
 import kotlinx.coroutines.MainScope
@@ -12,6 +15,11 @@ private external fun origin(): String
 private external fun setResult(text: String)
 
 fun main() {
+    check(
+        getSpotifyPkceCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk") ==
+            "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+    ) { "PKCE challenge did not match the RFC 7636 test vector" }
+
     MainScope().launch {
         withTimeout(15_000) {
             val api = spotifyClientApi {
