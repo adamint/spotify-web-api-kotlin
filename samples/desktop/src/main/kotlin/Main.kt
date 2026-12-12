@@ -1,6 +1,8 @@
 import com.adamratzman.spotify.http.HttpHeader
 import com.adamratzman.spotify.http.HttpRequest
 import com.adamratzman.spotify.http.HttpRequestMethod
+import com.adamratzman.spotify.models.SpotifySearchBestMatch
+import com.adamratzman.spotify.models.SpotifySearchResult
 import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.spotifyClientApi
 import com.sun.net.httpserver.HttpServer
@@ -14,6 +16,13 @@ fun main(args: Array<String>) {
         benchmarkRequestBuilder()
         return
     }
+
+    val createSearchResult = ::SpotifySearchResult
+    val copySearchResult = SpotifySearchResult::copy
+    val bestMatch = SpotifySearchBestMatch()
+    val search = createSearchResult(null, null, null, null, null, null, bestMatch, null)
+    check(search.bestMatch == bestMatch)
+    check(copySearchResult(search, null, null, null, null, null, null, null, null).bestMatch == null)
 
     val requests = AtomicInteger()
     val fixture = checkNotNull(Thread.currentThread().contextClassLoader.getResourceAsStream("artist.json"))

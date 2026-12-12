@@ -18,10 +18,13 @@ public final class JavaConsumer {
     private JavaConsumer() {}
 
     public static void main(String[] args) throws Exception {
-        SpotifySearchResult search = new SpotifySearchResult(null, null, null, null, null, null, null);
         SpotifySearchBestMatch bestMatch = new SpotifySearchBestMatch();
-        if (search.copy(null, null, null, null, null, null, bestMatch).getBestMatch() != bestMatch) {
-            throw new IllegalStateException("The legacy Java search-result copy did not preserve the new best match.");
+        SpotifySearchResult legacy = new SpotifySearchResult(null, null, null, null, null, null);
+        SpotifySearchResult search = new SpotifySearchResult(null, null, null, null, null, null, bestMatch);
+        if (legacy.getBestMatch() != null
+            || search.copy(null, null, null, null, null, null).getBestMatch() != bestMatch
+            || search.copy(null, null, null, null, null, null, null).getBestMatch() != null) {
+            throw new IllegalStateException("Java search-result constructor or copy compatibility failed.");
         }
 
         byte[] fixture;
