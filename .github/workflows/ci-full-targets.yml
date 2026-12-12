@@ -83,8 +83,9 @@ jobs:
         run: |
           ./gradlew --no-daemon "-Dmaven.repo.local=$SDK_REPOSITORY" \
             publishKotlinMultiplatformPublicationToMavenLocal "publish${NATIVE_PUBLICATION}PublicationToMavenLocal"
+          # Reuse the runner's shell so Windows Python does not pick WSL's bash.exe.
           python samples/native/run_with_fixture.py \
-            bash ./gradlew --no-daemon --rerun-tasks --no-build-cache -p samples/native "$NATIVE_TEST" \
+            "$BASH" ./gradlew --no-daemon --rerun-tasks --no-build-cache -p samples/native "$NATIVE_TEST" \
             "-PsdkRepository=$SDK_REPOSITORY" "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION"
 
   # Keep the protected legacy check as a gate for the entire credential-free matrix.
