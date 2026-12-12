@@ -38,6 +38,7 @@ public class SpotifyDefaultCredentialStore(
 ) {
     public companion object {
         private val pkceVerifierLock = Any()
+        private const val pkceStateKey = "spotifyCurrentPkceState"
 
         /**
          * The key used with spotify scope string in [EncryptedSharedPreferences]
@@ -132,13 +133,31 @@ public class SpotifyDefaultCredentialStore(
         get() = encryptedPreferences.getString(SpotifyCurrentPkceCodeVerifierKey, null)
         set(value) {
             synchronized(pkceVerifierLock) {
-                encryptedPreferences.edit().putString(SpotifyCurrentPkceCodeVerifierKey, value).apply()
+                encryptedPreferences.edit()
+                    .putString(SpotifyCurrentPkceCodeVerifierKey, value)
+                    .remove(pkceStateKey)
+                    .apply()
             }
         }
 
-    internal fun consumeSpotifyPkceCodeVerifier(): String? = synchronized(pkceVerifierLock) {
+    internal fun saveSpotifyPkceAttempt(verifier: String, state: String) {
+        synchronized(pkceVerifierLock) {
+            encryptedPreferences.edit()
+                .putString(SpotifyCurrentPkceCodeVerifierKey, verifier)
+                .putString(pkceStateKey, state)
+                .apply()
+        }
+    }
+
+    internal fun consumeSpotifyPkceCodeVerifier(callbackState: String?): String? = synchronized(pkceVerifierLock) {
         val verifier = currentSpotifyPkceCodeVerifier ?: return@synchronized null
-        check(encryptedPreferences.edit().remove(SpotifyCurrentPkceCodeVerifierKey).commit()) {
+        val expectedState = encryptedPreferences.getString(pkceStateKey, null) ?: return@synchronized null
+        check(callbackState == expectedState) { "Spotify callback state did not match the pending login." }
+        val cleared = encryptedPreferences.edit()
+            .remove(SpotifyCurrentPkceCodeVerifierKey)
+            .remove(pkceStateKey)
+            .commit()
+        check(cleared) {
             "Could not clear the Spotify PKCE verifier. Start Spotify login again."
         }
         verifier

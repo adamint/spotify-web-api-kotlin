@@ -32,7 +32,7 @@ import kotlin.random.Random
  * This class hooks into spotify-web-api-kotlin to provide PKCE authorization for Android application. Paired with [SpotifyDefaultCredentialStore] to easily store credentials.
  * To use, you must extend this class and follow the instructions in the spotify-web-api-kotlin README.
  *
- * @property state The state to use to verify the login request.
+ * @property state The state to use to verify the login request. Use a unique value for each login.
  * @property clientId Your application's Spotify client id.
  * @property redirectUri Your application's Spotify redirect id - NOTE that this should be an android scheme (such as spotifyapp://authback)
  * and that this must be registered in your manifest.
@@ -70,12 +70,14 @@ public abstract class AbstractSpotifyPkceLoginActivity : AppCompatActivity() {
     /**
      * Get the authorization url that the client will be redirected to during PKCE authorization.
      */
-    public fun getAuthorizationUrl(): Uri = getSpotifyPkceAuthorizationUrl(
+    public fun getAuthorizationUrl(): Uri = getAuthorizationUrl(pkceCodeVerifier, state)
+
+    private fun getAuthorizationUrl(verifier: String, loginState: String): Uri = getSpotifyPkceAuthorizationUrl(
         *scopes.toTypedArray(),
         clientId = clientId,
         redirectUri = redirectUri,
-        codeChallenge = getPkceCodeChallenge(),
-        state = state
+        codeChallenge = getSpotifyPkceCodeChallenge(verifier),
+        state = loginState
     ).let { Uri.parse(it) }
 
     /**
@@ -100,8 +102,10 @@ public abstract class AbstractSpotifyPkceLoginActivity : AppCompatActivity() {
         restoredExchange = savedInstanceState?.getBoolean("spotifyPkceExchangeStarted") == true
 
         if (!restoredExchange && !intent.isSpotifyPkceAuthIntent(redirectUri)) {
-            val authorizationIntent = Intent(Intent.ACTION_VIEW, getAuthorizationUrl())
-            credentialStore.currentSpotifyPkceCodeVerifier = pkceCodeVerifier
+            val verifier = pkceCodeVerifier
+            val loginState = state
+            val authorizationIntent = Intent(Intent.ACTION_VIEW, getAuthorizationUrl(verifier, loginState))
+            credentialStore.saveSpotifyPkceAttempt(verifier, loginState)
             startActivity(authorizationIntent)
             finish()
             return
@@ -110,6 +114,7 @@ public abstract class AbstractSpotifyPkceLoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 exchange.state.collect { state ->
+                    if (!canDeliverResult()) return@collect
                     when (state) {
                         PkceExchangeViewModel.State.Running -> setLoadingContent(true)
                         is PkceExchangeViewModel.State.Finished -> exchange.takeResult()?.let(::deliverResult)
@@ -153,11 +158,12 @@ public abstract class AbstractSpotifyPkceLoginActivity : AppCompatActivity() {
         }
         val code = response.code
         check(!code.isNullOrBlank()) { "Authorization code was null or blank." }
+        val callbackState = response.state
         val store = credentialStore
         val authorization = SpotifyUserAuthorization(authorizationCode = code)
         val builder = spotifyClientPkceApi(clientId, redirectUri, authorization, options ?: {})
         return {
-            val verifier = withContext(Dispatchers.IO) { store.consumeSpotifyPkceCodeVerifier() }
+            val verifier = withContext(Dispatchers.IO) { store.consumeSpotifyPkceCodeVerifier(callbackState) }
             authorization.pkceCodeVerifier = checkNotNull(verifier) {
                 "No pending Spotify PKCE verifier. Start Spotify login again."
             }
@@ -165,9 +171,13 @@ public abstract class AbstractSpotifyPkceLoginActivity : AppCompatActivity() {
         }
     }
 
+    private fun canDeliverResult(): Boolean =
+        !isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+
     private fun deliverResult(result: Result<SpotifyClientApi>) {
         try {
             setLoadingContent(false)
+            if (!canDeliverResult()) return
             val outcome = result.mapCatching { api ->
                 credentialStore.spotifyToken = api.token
                 api

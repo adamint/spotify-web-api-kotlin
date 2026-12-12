@@ -106,7 +106,8 @@ the [README](README.md) if you'd like to learn more.
 
 The code exchange does not block the UI. It continues across rotation and calls `onSuccess` or `onFailure` once,
 when the login activity is resumed. Dismissing login cancels the exchange. If Android kills the app during the
-exchange, start a new login instead of retrying the same callback.
+exchange, start a new login instead of retrying the same callback. If you override `state`, use a different
+value for each login so only the matching callback can use its verifier.
 
 #### 1. Create a class implementing AbstractSpotifyPkceLoginActivity
 
