@@ -1,15 +1,16 @@
 /* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
 package com.soywiz.korim.format.jpg
 
-import com.soywiz.korim.format.ImageData
-import com.soywiz.korim.format.ImageDecodingProps
-import com.soywiz.korim.format.ImageEncodingProps
-import com.soywiz.korim.format.ImageFormat
-import com.soywiz.korim.format.ImageFrame
-import com.soywiz.korim.format.ImageInfo
-import com.soywiz.korio.stream.SyncStream
-import com.soywiz.korio.stream.readAll
-import com.soywiz.korio.stream.writeBytes
+import korlibs.image.format.ImageData
+import korlibs.image.format.ImageDataContainer
+import korlibs.image.format.ImageDecodingProps
+import korlibs.image.format.ImageEncodingProps
+import korlibs.image.format.ImageFormat
+import korlibs.image.format.ImageFrame
+import korlibs.image.format.ImageInfo
+import korlibs.io.stream.SyncStream
+import korlibs.io.stream.readAll
+import korlibs.io.stream.writeBytes
 
 public object JPEG : ImageFormat("jpg", "jpeg") {
     override fun decodeHeader(s: SyncStream, props: ImageDecodingProps): ImageInfo? = try {
@@ -23,12 +24,12 @@ public object JPEG : ImageFormat("jpg", "jpeg") {
         null
     }
 
-    override fun readImage(s: SyncStream, props: ImageDecodingProps): ImageData {
+    override fun readImageContainer(s: SyncStream, props: ImageDecodingProps): ImageDataContainer {
         @Suppress("DEPRECATION")
-        return ImageData(listOf(ImageFrame(JPEGDecoder.decode(s.readAll()))))
+        return ImageDataContainer(ImageData(listOf(ImageFrame(JPEGDecoder.decode(s.readAll())))))
     }
 
-    override fun writeImage(image: ImageData, s: SyncStream, props: ImageEncodingProps) {
-        s.writeBytes(JPEGEncoder.encode(image.mainBitmap.toBMP32(), quality = (props.quality * 100).toInt()))
+    override fun writeImageContainer(image: ImageDataContainer, s: SyncStream, props: ImageEncodingProps) {
+        s.writeBytes(JPEGEncoder.encode(image.default.mainBitmap.toBMP32(), quality = (props.quality * 100).toInt()))
     }
 }

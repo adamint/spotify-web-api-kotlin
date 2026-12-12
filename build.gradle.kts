@@ -158,8 +158,9 @@ kotlin {
             dependencies {
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.ktor.client.core)
-                implementation(libs.korlibs.krypto)
-                implementation(libs.korlibs.korim)
+                api(libs.korlibs.image)
+                api(libs.korlibs.io.vfs)
+                implementation(libs.korlibs.crypto)
                 implementation(libs.kotlinx.datetime)
                 implementation(libs.kotlinx.coroutines.core)
             }
@@ -412,6 +413,7 @@ tasks {
             includeTestsMatching("com.adamratzman.spotify.FastJvmRegressionTest")
             includeTestsMatching("com.adamratzman.spotify.SpotifyApiContractRegressionTest")
             includeTestsMatching("com.adamratzman.spotify.*ApiOfflineTest")
+            includeTestsMatching("com.soywiz.korim.format.jpg.JPEGDecoderTest")
         }
         useJUnit()
     }

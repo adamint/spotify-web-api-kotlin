@@ -10,5 +10,9 @@ URI serializers still encode concrete values as strings such as `"spotify:album:
 types for polymorphic serialization, migrate any stored type names before upgrading. For example, an album URI
 previously stored as `["SimpleUri","spotify:album:album-id"]` now uses `["AlbumUri","spotify:album:album-id"]`.
 
+Korlibs moved `Bitmap` to `korlibs.image.bitmap.Bitmap` and `VfsFile` to `korlibs.io.file.VfsFile`.
+Update your imports and recompile if you use these types with the SDK's image and file helpers.
+Playlist cover uploads that pass Base64 `imageData` do not require new imports.
+
 Spotify is deprecating Implicit Grant. New browser, Android, desktop, and other public clients should use PKCE.
 See the [authorization guide](authorization.md) and [API compatibility ledger](../api-compatibility.md) for details.

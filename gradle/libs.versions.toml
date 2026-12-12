@@ -5,7 +5,7 @@ androidx-appcompat = "1.7.0-alpha03"
 androidx-security-crypto = "1.1.0"
 dokka = "2.2.0"
 error-prone-annotations = "2.53.0"
-korlibs = "3.4.0"
+korlibs = "6.0.0"
 kotlin = "2.4.21"
 kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.5.0"
@@ -21,8 +21,9 @@ android-retrofuture = { module = "net.sourceforge.streamsupport:android-retrofut
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }
 androidx-security-crypto = { module = "androidx.security:security-crypto", version.ref = "androidx-security-crypto" }
 error-prone-annotations = { module = "com.google.errorprone:error_prone_annotations", version.ref = "error-prone-annotations" }
-korlibs-korim = { module = "com.soywiz.korlibs.korim:korim", version.ref = "korlibs" }
-korlibs-krypto = { module = "com.soywiz.korlibs.krypto:krypto", version.ref = "korlibs" }
+korlibs-crypto = { module = "com.soywiz:korlibs-crypto", version.ref = "korlibs" }
+korlibs-image = { module = "com.soywiz:korlibs-image", version.ref = "korlibs" }
+korlibs-io-vfs = { module = "com.soywiz:korlibs-io-vfs", version.ref = "korlibs" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
