@@ -71,31 +71,23 @@ class ClientPlaylistApiTest : AbstractTest<SpotifyClientApi>() {
         buildApi<SpotifyClientApi>(::testAddAndRemoveChunkedTracks.name)
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
-        init()
-
-        val usTop50Uri = "spotify:playlist:37i9dQZEVXbLRQDuF5jeBp"
-        val globalTop50Uri = "spotify:playlist:37i9dQZEVXbMDoHDwVN2tF"
-        val globalViral50Uri = "spotify:playlist:37i9dQZEVXbLiRSasKsNU9"
-
-        val tracks = listOf(
-            async { assertNotNull(api.playlists.getPlaylist(usTop50Uri)!!.tracks).getAllItemsNotNull() },
-            async { assertNotNull(api.playlists.getPlaylist(globalTop50Uri)!!.tracks).getAllItemsNotNull() },
-            async { assertNotNull(api.playlists.getPlaylist(globalViral50Uri)!!.tracks).getAllItemsNotNull() }
-        ).awaitAll().flatten().mapNotNull { it.track?.uri }
-
+        val playlist = api.playlists.createClientPlaylist("Chunked playlist test")
+        val tracks = List(100) { "3WDIhWoRWVcaHdRwMEHkkS".toTrackUri() } + "7FjZU7XFs7P9jHI9Z0yRhK".toTrackUri()
+        val previousBulkOption = api.spotifyApiOptions.allowBulkRequests
         api.spotifyApiOptions.allowBulkRequests = true
 
-        suspend fun calculatePlaylistSize(): Int? =
-            assertNotNull(api.playlists.getClientPlaylist(createdPlaylist!!.id)!!.tracks).total
-        val sizeBefore = calculatePlaylistSize() ?: 0
-        api.playlists.addPlayablesToClientPlaylist(createdPlaylist!!.id, playables = tracks.toTypedArray())
-        assertEquals(sizeBefore + tracks.size, calculatePlaylistSize())
-        api.playlists.removePlayablesFromClientPlaylist(createdPlaylist!!.id, playables = tracks.toTypedArray())
-        assertEquals(sizeBefore, calculatePlaylistSize())
-
-        api.spotifyApiOptions.allowBulkRequests = false
-
-        tearDown()
+        try {
+            api.playlists.addPlayablesToClientPlaylist(playlist.id, playables = tracks.toTypedArray())
+            assertEquals(
+                tracks,
+                api.playlists.getPlaylistItems(playlist.id).getAllItemsNotNull().map { it.item?.uri }
+            )
+            api.playlists.removePlayablesFromClientPlaylist(playlist.id, playables = tracks.toTypedArray())
+            assertTrue(api.playlists.getPlaylistItems(playlist.id).items.isEmpty())
+        } finally {
+            api.spotifyApiOptions.allowBulkRequests = previousBulkOption
+            api.playlists.deleteClientPlaylist(playlist.id)
+        }
     }
 
     @Test
