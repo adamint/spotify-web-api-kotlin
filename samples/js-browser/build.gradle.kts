@@ -21,8 +21,9 @@ kotlin {
         binaries.executable()
     }
     sourceSets {
+        jsMain { kotlin.srcDir("../catalog") }
         jsMain.dependencies {
-            implementation(project(":"))
+            implementation(providers.gradleProperty("sdkVersion").orNull?.let { "com.adamratzman:spotify-api-kotlin-core:$it" } ?: project(":"))
             implementation(libs.kotlinx.coroutines.core)
         }
         jsTest.dependencies {

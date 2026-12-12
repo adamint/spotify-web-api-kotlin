@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application android:label="Spotify PKCE sample" android:theme="@style/Theme.AppCompat.Light.NoActionBar">
         <activity android:name="com.spotify.sdk.android.auth.browser.RedirectUriReceiverActivity" tools:node="remove"/>
         <activity android:name=".MainActivity" android:exported="true">

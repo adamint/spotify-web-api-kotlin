@@ -2,17 +2,20 @@
 @file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
 
 import com.adamratzman.spotify.getSpotifyPkceCodeChallenge
-import com.adamratzman.spotify.models.Token
-import com.adamratzman.spotify.spotifyClientApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
 @JsFun("() => location.origin")
 private external fun origin(): String
 
-@JsFun("(text) => { document.getElementById('result').textContent = text; }")
-private external fun setResult(text: String)
+@JsFun("(run) => { const button = document.getElementById('run-sample'); button.addEventListener('click', () => run(document.getElementById('artist-query').value)); button.disabled = false; }")
+private external fun onSearch(run: (String) -> Unit)
+
+@JsFun("(text, status, busy) => { const result = document.getElementById('result'); result.textContent = text; result.dataset.status = status; document.getElementById('run-sample').disabled = busy; }")
+private external fun render(text: String, status: String, busy: Boolean)
 
 fun main() {
     check(
@@ -20,18 +23,22 @@ fun main() {
             "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
     ) { "PKCE challenge did not match the RFC 7636 test vector" }
 
-    MainScope().launch {
-        withTimeout(15_000) {
-            val api = spotifyClientApi {
-                authorization { token = Token("offline-sample-token", "Bearer", 3600) }
-                options {
-                    proxyBaseUrl = "${origin()}/v1"
-                    automaticRefresh = false
+    val scope = MainScope()
+    onSearch { value ->
+        render("Loading...", "", true)
+        scope.launch {
+            try {
+                val summary = withTimeout(15_000) {
+                    if (value.isBlank()) null else browseCatalog("${origin()}/v1", value.trim())
                 }
-            }.build()
-            val artist = checkNotNull(api.artists.getArtist("sample-artist"))
-            check(artist.id == "sample-artist" && artist.name == "Offline Sample Artist")
-            setResult("PASS: Wasm SDK HTTP; ${artist.name}")
+                render(summary ?: "No artists found.", if (summary == null) "empty" else "passed", false)
+            } catch (exception: TimeoutCancellationException) {
+                render("Could not load catalog: request timed out", "failed", false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                render("Could not load catalog: ${exception.message}", "failed", false)
+            }
         }
     }
 }

@@ -6,7 +6,12 @@
     <link rel="icon" href="data:,">
 </head>
 <body>
-    <p id="result" role="status">Loading artist</p>
+    <h1>Spotify catalog sample (Wasm)</h1>
+    <p>Uses a local HTTP fixture, not a live Spotify account.</p>
+    <label for="artist-query">Artist name</label>
+    <input id="artist-query" value="sample">
+    <button id="run-sample" type="button" disabled>Search</button>
+    <p id="result" role="status" aria-live="polite">Ready</p>
     <script type="module" src="./spotify-wasm-browser.mjs"></script>
 </body>
 </html>

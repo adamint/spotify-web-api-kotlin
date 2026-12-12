@@ -13,8 +13,11 @@ kotlin {
         binaries.executable()
     }
 
-    sourceSets.wasmJsMain.dependencies {
-        implementation("com.adamratzman:spotify-api-kotlin-core:$sdkVersion")
-        implementation(libs.kotlinx.coroutines.core)
+    sourceSets.wasmJsMain {
+        kotlin.srcDir("../catalog")
+        dependencies {
+            implementation("com.adamratzman:spotify-api-kotlin-core:$sdkVersion")
+            implementation(libs.kotlinx.coroutines.core)
+        }
     }
 }

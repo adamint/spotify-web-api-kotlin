@@ -2,10 +2,10 @@
 
 ## Executed consumers
 
-The `Executed samples` workflow runs Kotlin/JVM, Java, and Kotlin/JS consumers against local HTTP fixtures
-using the SDK as a Gradle project dependency. It also builds a minified Android sample and runs a separate
-Wasm browser app against the SDK staged in a local Maven repository. Multiplatform CI stages the SDK and
-runs a Native playlist consumer on Windows x64 and the Intel iOS simulator.
+The `Executed samples` workflow stages the SDK in a local Maven repository. Kotlin/JVM and Java exercise typed
+HTTP calls, Kotlin/JS and Wasm search a paginated catalog and handle empty results and errors, and Android builds
+both debug and minified apps. Multiplatform CI runs a staged Native playlist consumer on Windows x64 and the
+Intel iOS simulator.
 
 See the [samples README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md) for
 the commands. These checks do not log in to Spotify or verify publication to Maven Central.

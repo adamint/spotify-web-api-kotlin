@@ -18,6 +18,8 @@ jobs:
   execute-samples:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      SPOTIFY_API_PUBLISH_VERSION: 0.0.0-ci
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -29,6 +31,13 @@ jobs:
       - name: Install Android API 36
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - name: Stage the Maven artifacts used by the samples
+        shell: bash
+        run: |
+          ./gradlew --no-daemon "-Dmaven.repo.local=$RUNNER_TEMP/staged-sample-maven" \
+            publishKotlinMultiplatformPublicationToMavenLocal publishJvmPublicationToMavenLocal \
+            publishAndroidPublicationToMavenLocal publishJsPublicationToMavenLocal \
+            publishWasmJsPublicationToMavenLocal
       - name: Execute JVM and browser consumers and build the Android sample
         shell: bash
         run: |
@@ -38,17 +47,13 @@ jobs:
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
             -H "Authorization: Bearer offline-sample-token" \
             http://127.0.0.1:8765/v1/artists/sample-artist > /dev/null
-          ./gradlew --no-daemon -PincludeSamples=true :samples:desktop:run :samples:java:run \
+          ./gradlew --no-daemon -PincludeSamples=true "-PsdkRepository=$RUNNER_TEMP/staged-sample-maven" \
+            "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION" :samples:desktop:run :samples:java:run \
             :samples:js-browser:jsBrowserTest :samples:android-pkce:assembleDebug :samples:android-pkce:assembleRelease
       - name: Run a browser app against the staged Wasm variant
         shell: bash
-        env:
-          SPOTIFY_API_PUBLISH_VERSION: 0.0.0-ci
         run: |
-          stage="$RUNNER_TEMP/staged-wasm-maven"
-          ./gradlew --no-daemon "-Dmaven.repo.local=$stage" \
-            publishKotlinMultiplatformPublicationToMavenLocal publishWasmJsPublicationToMavenLocal
-          ./gradlew --no-daemon -p samples/wasm-browser "-PsdkRepository=$stage" \
+          ./gradlew --no-daemon -p samples/wasm-browser "-PsdkRepository=$RUNNER_TEMP/staged-sample-maven" \
             "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION" wasmJsDevelopmentExecutableCompileSync
           npm exec --yes --package=@playwright/cli@0.1.25 -- bash samples/wasm-browser/run.sh
       - name: Retain sample test evidence

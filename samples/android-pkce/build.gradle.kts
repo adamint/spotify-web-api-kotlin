@@ -49,6 +49,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":"))
+    implementation(providers.gradleProperty("sdkVersion").orNull?.let { "com.adamratzman:spotify-api-kotlin-core:$it" } ?: project(":"))
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.lifecycle.runtime)
 }

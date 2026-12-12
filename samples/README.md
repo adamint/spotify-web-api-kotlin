@@ -1,8 +1,8 @@
 # Run the SDK as a consumer
 
-The JVM, Java, Kotlin/JS, and Android samples use the SDK as a Gradle project dependency. The standalone
-Wasm and Native samples use the SDK staged in a local Maven repository. The network samples make real HTTP
-requests to local fixtures. The Android sample exercises PKCE setup and can receive an offline callback.
+The sample workflow runs against the SDK staged in a local Maven repository. For local iteration, JVM, Java,
+Kotlin/JS, and Android can also use a Gradle project dependency. The offline checks make real HTTP requests
+to local fixtures without a real Spotify token.
 
 Use JDK 17. The full Gradle build, including the Java and browser commands below, also configures the Android target.
 Install Android API 36 and build-tools 36.0.0 and set `ANDROID_HOME` or `sdk.dir` in the ignored `local.properties` file.
@@ -37,10 +37,11 @@ an `Artist` with the expected ID and name. It uses a dummy token, not Spotify cr
 python3 samples/serve.py
 ```
 
-Open <http://127.0.0.1:8765> and click **Load artist**. The result must say `PASS: browser offline sample`.
+Open <http://127.0.0.1:8765> and search for `sample`. The app follows the next-page URL and loads details for
+the first artist. Try `no results` and `unavailable` to see the empty and error states, then search again.
 The server binds only to loopback and accepts only the dummy sample token. Stop it with Ctrl+C.
 
-With the same server running, execute the actual button interaction in headless Chrome:
+With the same server running, verify those interactions in headless Chrome:
 
 ```shell
 ./gradlew -PincludeSamples=true :samples:js-browser:jsBrowserTest
@@ -63,16 +64,22 @@ adb logcat -d -s SpotifyPkceSample:I
 The callback should open `CallbackActivity` and log `Spotify sign-in did not complete`. This checks the merged
 manifest and callback delivery without authenticating. For real login, register `spotify-api-kotlin-sample://callback`
 in your Spotify app settings and rebuild with `-PspotifySampleClientId=<client-id>`, then tap **Sign in with Spotify**.
+After login, the app uses the stored PKCE session to load your Spotify profile. **Sign out** clears the sample's
+local session; it does not revoke access in your Spotify account.
 See the [Android guide](../README_ANDROID.md#pkce-auth) for the manifest setup, including how to remove the unused
 legacy receiver in a PKCE-only app.
+
+To exercise the profile screen without a Spotify account, run `python3 samples/serve.py` on your computer, then
+`adb reverse tcp:8765 tcp:8765`. In the debug app built **without** a client ID, tap **Load offline profile**.
+It should show `Signed in as Offline Spotify Listener`. Remove the bridge with `adb reverse --remove tcp:8765`.
 
 CI also builds the unsigned, minified APK with `./gradlew -PincludeSamples=true :samples:android-pkce:assembleRelease`
 so dependency issues that only show up with R8 fail the sample check.
 
 ## Browser Wasm
 
-This standalone app resolves the SDK only from a local Maven repository. It makes an authenticated artist request
-against the offline fixture and renders the typed response in Chrome. It does not use the Kotlin/JS playback wrapper.
+This standalone app resolves the SDK only from a local Maven repository. It runs the same catalog search, pagination,
+and artist details as the JS app, including empty and error states. It does not use the Kotlin/JS playback wrapper.
 
 With Chrome installed, stage the SDK and run the same check as CI:
 
@@ -107,6 +114,22 @@ python3 samples/native/run_with_fixture.py \
 CI stages and runs the same consumer on Windows x64 and the Intel iOS simulator. A skipped test fails the
 sample check if it never sends the expected requests.
 
+## Use the staged SDK in the other samples
+
+```shell
+export SPOTIFY_API_PUBLISH_VERSION=0.0.0-ci
+sdk_repository="$PWD/build/staged-sample-maven"
+./gradlew "-Dmaven.repo.local=$sdk_repository" \
+  publishKotlinMultiplatformPublicationToMavenLocal publishJvmPublicationToMavenLocal \
+  publishAndroidPublicationToMavenLocal publishJsPublicationToMavenLocal
+./gradlew -PincludeSamples=true "-PsdkRepository=$sdk_repository" \
+  "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION" :samples:desktop:run :samples:java:run \
+  :samples:android-pkce:assembleDebug
+```
+
+With the fixture running, add `:samples:js-browser:jsBrowserTest` to run the JS app against its staged variant.
+Provide both staging properties; a missing SDK artifact fails resolution instead of falling back to the project.
+
 ## Performance check
 
 ```shell
@@ -126,6 +149,6 @@ Samples are configured only with `-PincludeSamples=true`; normal SDK builds do n
 
 ## What this proves
 
-The offline runs cover JVM and browser HTTP, typed responses, the Java continuation callback, JVM response caching,
-Android manifest and PKCE callback delivery, and staged Wasm and Native artifact resolution. They do not prove
+The offline runs cover staged artifacts, JVM and browser HTTP, pagination, typed responses, the Java continuation
+callback, JVM response caching, Android profile and PKCE callback delivery, and Native playlist writes. They do not prove
 live Spotify authentication, scopes, quota/tier access, playback, or release publication.

@@ -12,7 +12,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":"))
+    implementation(providers.gradleProperty("sdkVersion").orNull?.let { "com.adamratzman:spotify-api-kotlin-core:$it" } ?: project(":"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.ktor.client.core)
 }

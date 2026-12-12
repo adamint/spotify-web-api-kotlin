@@ -1,0 +1,9 @@
+{
+  "external_urls": {},
+  "href": "https://api.spotify.com/v1/users/offline-user",
+  "id": "offline-user",
+  "uri": "spotify:user:offline-user",
+  "display_name": "Offline Spotify Listener",
+  "followers": { "total": 0 },
+  "type": "user"
+}

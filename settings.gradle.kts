@@ -29,6 +29,21 @@ if (providers.gradleProperty("fastJvm").orNull == "true") {
 }
 
 if (providers.gradleProperty("includeSamples").orNull == "true") {
+    val sdkRepository = providers.gradleProperty("sdkRepository").orNull
+    val sdkVersion = providers.gradleProperty("sdkVersion").orNull
+    require((sdkRepository == null) == (sdkVersion == null)) {
+        "Set both sdkRepository and sdkVersion to run the samples against staged Maven artifacts."
+    }
+    if (sdkRepository != null) {
+        gradle.beforeProject {
+            if (path.startsWith(":samples:")) {
+                repositories.exclusiveContent {
+                    forRepository { repositories.maven { url = uri(sdkRepository) } }
+                    filter { includeGroup("com.adamratzman") }
+                }
+            }
+        }
+    }
     include(":samples:desktop", ":samples:java", ":samples:js-browser")
     if (providers.gradleProperty("fastJvm").orNull != "true") {
         include(":samples:android-pkce")
