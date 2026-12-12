@@ -30,15 +30,13 @@ class PublicAlbumsApiTest : AbstractTest<GenericSpotifyApi>() {
 
         assertFailsWith<SpotifyException.BadRequestException> { api.albums.getAlbums(market = Market.US) }
         assertFailsWith<SpotifyException.BadRequestException> { api.albums.getAlbums() }
-        assertEquals(
-            listOf(true, false),
-            api.albums.getAlbums("1f1C1CjidKcWQyiIYcMvP2", "abc", market = Market.US)
-                .map { it != null }
-        )
-        assertEquals(
-            listOf(true, false),
-            api.albums.getAlbums("1f1C1CjidKcWQyiIYcMvP2", "abc").map { it != null }
-        )
+        val albumIds = listOf("1f1C1CjidKcWQyiIYcMvP2", "29ct57rVIi3MIFyKJYUWrZ")
+        for (market in listOf(Market.US, null)) {
+            assertEquals(400, assertFailsWith<SpotifyException.BadRequestException> {
+                api.albums.getAlbums(albumIds.first(), "abc", market = market)
+            }.statusCode)
+            assertEquals(albumIds, api.albums.getAlbums(*albumIds.toTypedArray(), market = market).map { it?.id })
+        }
     }
 
     @Test

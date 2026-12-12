@@ -389,7 +389,7 @@ class SpotifyApiContractRegressionTest {
             assertEquals("true", request?.query?.get("best_match"))
             assertEquals("10", request?.query?.get("limit"))
             val album = nonstrictJson.decodeFromString<Album>(albumFixture)
-            assertEquals("", album.label)
+            assertNull(album.label)
             assertEquals(-1.0, album.popularity)
             assertEquals("TEST", album.externalIds.single().id)
         }
