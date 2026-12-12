@@ -41,13 +41,14 @@ Open <http://127.0.0.1:8765> and search for `sample`. The app follows the next-p
 the first artist. Try `no results` and `unavailable` to see the empty and error states, then search again.
 The server binds only to loopback and accepts only the dummy sample token. Stop it with Ctrl+C.
 
-With the same server running, verify those interactions in headless Chrome:
+With the same server running, verify those interactions in headless Chromium:
 
 ```shell
 ./gradlew -PincludeSamples=true :samples:js-browser:jsBrowserTest
 ```
 
-Chrome must be installed. Set `CHROME_BIN` if it is not discoverable.
+Gradle downloads Playwright's Chromium on the first run. On Linux, install the
+[Playwright system dependencies](https://playwright.dev/docs/browsers#install-system-dependencies) if Chromium cannot start.
 
 ## Android PKCE
 

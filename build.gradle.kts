@@ -1,6 +1,7 @@
 @file:Suppress("UnstableApiUsage")
 
 import com.fasterxml.jackson.databind.json.JsonMapper
+import org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -102,11 +103,9 @@ kotlin {
                 output.libraryTarget = Target.UMD
             }
 
-            testTask {
-                useKarma {
-                    useChromeHeadless()
-                    webpackConfig.cssSupport { isEnabled = true }
-                }
+            @OptIn(ExperimentalJsTestDsl::class)
+            test {
+                chromium()
             }
         }
 
@@ -356,7 +355,7 @@ kotlin {
 }
 
 extensions.getByType(YarnRootExtension::class.java).apply {
-    // Patch vulnerable Kotlin/JS tooling dependencies without changing older Karma package ranges.
+    // Keep Kotlin/JS tooling on patched transitive dependencies.
     resolution("**/mocha/diff", "8.0.3")
     resolution("**/mocha/glob", "14.0.6")
     resolution("**/ajv/glob", "14.0.6")
@@ -365,7 +364,6 @@ extensions.getByType(YarnRootExtension::class.java).apply {
     resolution("**/fdir/glob", "14.0.6")
     resolution("**/tinyglobby/glob", "14.0.6")
     resolution("**/mocha/minimatch", "11.0.10")
-    resolution("**/karma-webpack/minimatch", "11.0.10")
     resolution("**/mocha/serialize-javascript", "7.1.3")
     resolution("ws", "8.23.1")
 }

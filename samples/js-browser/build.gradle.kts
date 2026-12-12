@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
 }
@@ -12,10 +14,9 @@ kotlin {
             commonWebpackConfig {
                 outputFileName = "sample.js"
             }
-            testTask {
-                useKarma {
-                    useChromeHeadless()
-                }
+            @OptIn(ExperimentalJsTestDsl::class)
+            test {
+                chromium()
             }
         }
         binaries.executable()
