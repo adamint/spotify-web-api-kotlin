@@ -22,8 +22,8 @@ Spotify App Remote is a separate SDK and is not included.
 
 ## Sample application
 
-The [historical Android sample](https://github.com/adamint/Spotify-Api-Test-App) uses the 3.x library and older Android
-tooling. For a new app, use the PKCE setup below rather than copying the old project's Gradle files.
+Start with the [Android PKCE sample](samples/README.md#android-pkce). The
+[historical Android sample](https://github.com/adamint/Spotify-Api-Test-App) uses the 3.x library and older tooling.
 
 ## Authentication
 
@@ -160,27 +160,34 @@ Replace `your-client-id` with your app's client ID, and register the exact redir
 [Spotify Dashboard](https://developer.spotify.com/dashboard). This example uses `my-app-login://callback`.
 Do not include a Spotify client secret in an Android app.
 
+Add a direct `androidx.appcompat:appcompat` dependency, as in the
+[sample build](samples/android-pkce/build.gradle.kts).
+
 ```xml
-
-<application>
-    ...
-    <activity android:name=".SpotifyPkceLoginActivityImpl"
-              android:exported="true"
-              android:launchMode="singleTop">
-        <intent-filter>
-            <action android:name="android.intent.action.VIEW"/>
-
-            <category android:name="android.intent.category.DEFAULT"/>
-            <category android:name="android.intent.category.BROWSABLE"/>
-
-            <data android:scheme="${spotifyPkceScheme}" android:host="${spotifyPkceHost}"/>
-        </intent-filter>
-    </activity>
-</application>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity android:name="com.spotify.sdk.android.auth.browser.RedirectUriReceiverActivity"
+                  tools:node="remove"/>
+        <activity android:name=".SpotifyPkceLoginActivityImpl"
+                  android:exported="true"
+                  android:launchMode="singleTop"
+                  android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="${spotifyPkceScheme}" android:host="${spotifyPkceHost}"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
 ```
 
-The browser opens this activity from outside your app, so the activity must be exported. If the manifest merger reports
-an unresolved placeholder, check that the keys above are set in the app module for the variant you are building.
+The browser opens this activity from outside your app, so it must be exported and use an AppCompat theme.
+For PKCE-only apps, remove the legacy Spotify Auth receiver as shown above. Its manifest otherwise requires
+`redirectSchemeName` and `redirectHostName` even when you never use legacy login. If your app also uses legacy login,
+keep its receiver and set those two placeholders to its separate redirect scheme and host, not the PKCE values.
 
 #### 3. Begin Spotify authorization flow with Activity.startSpotifyClientPkceLoginActivity
 Now, you just need to begin the authorization flow by calling `Activity.startSpotifyClientPkceLoginActivity` in any 
@@ -231,33 +238,27 @@ class SpotifyImplicitLoginActivityImpl : AbstractSpotifyAppImplicitLoginActivity
 }
 ```
 
-#### 2. Add the following activity to your Android Manifest
-Note: the protocol of your redirect uri corresponds to the Android scheme, and the path corresponds to the
-host. Ex: for the redirect uri `myapp://authcallback`, the scheme is `myapp` and the host is `authcallback`.
+#### 2. Register the legacy redirect and activity
+
+For `myapp-legacy://authcallback`, configure the placeholders in the app module:
+
+```kotlin
+android {
+    defaultConfig {
+        manifestPlaceholders["redirectSchemeName"] = "myapp-legacy"
+        manifestPlaceholders["redirectHostName"] = "authcallback"
+    }
+}
+```
+
+Use the same URI in your legacy login activity and in the Spotify Dashboard. Keep the receiver contributed by
+Spotify Auth, and declare your own activity for the app to launch:
 
 ```xml
-
 <application>
     ...
-    <activity
-            android:name="YOUR_CLASS_IMPLEMENTING_AbstractSpotifyAppImplicitLoginActivity"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-        <intent-filter>
-            <action android:name="android.intent.action.VIEW"/>
-            <category android:name="android.intent.category.DEFAULT"/>
-            <category android:name="android.intent.category.BROWSABLE"/>
-            <data android:scheme="YOUR_REDIRECT_SCHEME" android:host="YOUR_REDIRECT_HOST"/>
-        </intent-filter>
-    </activity>
-
-    <activity
-            android:name="com.spotify.sdk.android.auth.LoginActivity"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-
-        <intent-filter>
-            <data android:scheme="YOUR_REDIRECT_SCHEME" android:host="YOUR_REDIRECT_HOST"/>
-        </intent-filter>
-    </activity>
+    <activity android:name=".SpotifyImplicitLoginActivityImpl"
+              android:exported="false"/>
 </application>
 ```
 

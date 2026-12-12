@@ -29,7 +29,7 @@ jobs:
       - name: Install Android API 36
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-      - name: Execute JVM and headless browser consumers
+      - name: Execute JVM and browser consumers and build the Android sample
         shell: bash
         run: |
           python3 -u samples/serve.py > "$RUNNER_TEMP/sample-server.log" 2>&1 &
@@ -38,7 +38,8 @@ jobs:
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
             -H "Authorization: Bearer offline-sample-token" \
             http://127.0.0.1:8765/v1/artists/sample-artist > /dev/null
-          ./gradlew --no-daemon -PincludeSamples=true :samples:desktop:run :samples:java:run :samples:js-browser:jsBrowserTest
+          ./gradlew --no-daemon -PincludeSamples=true :samples:desktop:run :samples:java:run \
+            :samples:js-browser:jsBrowserTest :samples:android-pkce:assembleDebug
       - name: Retain sample test evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v7

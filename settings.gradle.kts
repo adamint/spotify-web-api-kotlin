@@ -30,4 +30,7 @@ if (providers.gradleProperty("fastJvm").orNull == "true") {
 
 if (providers.gradleProperty("includeSamples").orNull == "true") {
     include(":samples:desktop", ":samples:java", ":samples:js-browser")
+    if (providers.gradleProperty("fastJvm").orNull != "true") {
+        include(":samples:android-pkce")
+    }
 }

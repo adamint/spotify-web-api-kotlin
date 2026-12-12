@@ -1,7 +1,7 @@
 # Run the SDK as a consumer
 
-These samples depend on the SDK project, not copied SDK internals. They make real HTTP requests to local fixtures and
-decode the response through the SDK. No Spotify credentials or live account are used.
+These samples depend on the SDK project, not copied SDK internals. The JVM and browser samples make real HTTP
+requests to local fixtures. The Android sample exercises PKCE setup and can receive an offline callback.
 
 Use JDK 17. The full Gradle build, including the Java and browser commands below, also configures the Android target.
 Install Android API 36 and build-tools 36.0.0 and set `ANDROID_HOME` or `sdk.dir` in the ignored `local.properties` file.
@@ -47,6 +47,24 @@ With the same server running, execute the actual button interaction in headless 
 
 Chrome must be installed. Set `CHROME_BIN` if it is not discoverable.
 
+## Android PKCE
+
+Build and install the app on an Android device or emulator:
+
+```shell
+./gradlew -PincludeSamples=true :samples:android-pkce:installDebug
+adb shell am start -n com.adamratzman.spotify.samples.pkce/.MainActivity
+adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE \
+  -d 'spotify-api-kotlin-sample://callback?error=access_denied'
+adb logcat -d -s SpotifyPkceSample:I
+```
+
+The callback should open `CallbackActivity` and log `Spotify sign-in did not complete`. This checks the merged
+manifest and callback delivery without authenticating. For real login, register `spotify-api-kotlin-sample://callback`
+in your Spotify app settings and rebuild with `-PspotifySampleClientId=<client-id>`, then tap **Sign in with Spotify**.
+See the [Android guide](../README_ANDROID.md#pkce-auth) for the manifest setup, including how to remove the unused
+legacy receiver in a PKCE-only app.
+
 ## Performance check
 
 ```shell
@@ -66,7 +84,6 @@ Samples are configured only with `-PincludeSamples=true`; normal SDK builds do n
 
 ## What this proves
 
-These runs cover consumer compilation, actual JVM/browser HTTP engines, authorization headers, typed deserialization,
-the Java continuation callback, JVM response caching, and the browser button/result interaction. They do not prove
-live Spotify authentication, scopes, quota/tier access, playback, or release publication. Those require separate
-credentialed integration runs.
+The offline runs cover consumer compilation, JVM/browser HTTP, typed responses, the Java continuation callback,
+JVM response caching, and Android manifest and PKCE callback delivery. They do not prove live Spotify authentication,
+scopes, quota/tier access, playback, or release publication.
