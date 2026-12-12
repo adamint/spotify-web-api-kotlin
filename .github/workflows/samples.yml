@@ -39,7 +39,7 @@ jobs:
             -H "Authorization: Bearer offline-sample-token" \
             http://127.0.0.1:8765/v1/artists/sample-artist > /dev/null
           ./gradlew --no-daemon -PincludeSamples=true :samples:desktop:run :samples:java:run \
-            :samples:js-browser:jsBrowserTest :samples:android-pkce:assembleDebug
+            :samples:js-browser:jsBrowserTest :samples:android-pkce:assembleDebug :samples:android-pkce:assembleRelease
       - name: Retain sample test evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v7

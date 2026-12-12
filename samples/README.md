@@ -65,6 +65,9 @@ in your Spotify app settings and rebuild with `-PspotifySampleClientId=<client-i
 See the [Android guide](../README_ANDROID.md#pkce-auth) for the manifest setup, including how to remove the unused
 legacy receiver in a PKCE-only app.
 
+CI also builds the unsigned, minified APK with `./gradlew -PincludeSamples=true :samples:android-pkce:assembleRelease`
+so dependency issues that only show up with R8 fail the sample check.
+
 ## Performance check
 
 ```shell

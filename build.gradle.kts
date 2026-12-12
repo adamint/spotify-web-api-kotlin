@@ -247,6 +247,8 @@ kotlin {
                 implementation(libs.ktor.client.okhttp)
                 implementation(libs.androidx.security.crypto)
                 implementation(libs.androidx.appcompat)
+                // Tink's Android POM omits these annotation classes, which R8 needs when shrinking the app.
+                runtimeOnly(libs.error.prone.annotations)
             }
         }
 
