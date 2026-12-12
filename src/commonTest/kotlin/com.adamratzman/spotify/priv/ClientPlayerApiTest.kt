@@ -160,27 +160,6 @@ class ClientPlayerApiTest : AbstractTest<SpotifyClientApi>() {
         delay(playbackRelatedDelayMs)
     }
 
-    /*
-    // TODO add back once this isn't flaky anymore
-    @Test
-    fun testSetPlaybackOptions() {
-        return runBlockingTest {
-            super.build<SpotifyClientApi>()
-            if (!testPrereq()) return@runBlockingTest else api!!
-            val device = api!!.player.getDevices().first()
-            val volume = 50
-            api!!.player.setRepeatMode(ClientPlayerApi.PlayerRepeatState.OFF, device.id)
-            api!!.player.setVolume(volume, device.id)
-            api!!.player.toggleShuffle(shuffle = true)
-            val context = api!!.player.getCurrentContext()!!
-            assertEquals(ClientPlayerApi.PlayerRepeatState.OFF, context.repeatState)
-            assertEquals(volume, context.device.volumePercent)
-            assertEquals(true, context.shuffleState)
-            api!!.player.toggleShuffle(shuffle = false)
-            assertEquals(false, api!!.player.getCurrentContext()!!.shuffleState)
-        }
-    }*/
-
     @Test
     fun testStartPlayback(): TestResult = runTestOnDefaultDispatcher {
         buildApi<SpotifyClientApi>(::testStartPlayback.name)
