@@ -1,20 +1,32 @@
-name: CI Client Test Workflow
+name: Live Spotify tests
 
 on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 9 * * 1"
   workflow_dispatch:
+
+concurrency:
+  group: live-spotify
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
   live_spotify_android_jvm:
+    # Forks and Dependabot can't read secrets, so only same-repo collaborators run live.
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
-    environment: release
+    environment: live-tests
     env:
       SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
       SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
       SPOTIFY_TOKEN_STRING: ${{ secrets.SPOTIFY_TOKEN_STRING }}
       SPOTIFY_REDIRECT_URI: ${{ secrets.SPOTIFY_REDIRECT_URI }}
+      SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
     steps:
       - name: Check out repo
         uses: actions/checkout@v7
