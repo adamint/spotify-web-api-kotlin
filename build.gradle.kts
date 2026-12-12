@@ -114,7 +114,12 @@ kotlin {
 
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
-        browser()
+        browser {
+            @OptIn(ExperimentalJsTestDsl::class)
+            test {
+                chromium()
+            }
+        }
         mavenPublication { setupPom(artifactId) }
     }
 
@@ -244,6 +249,10 @@ kotlin {
 
         wasmJsMain.dependencies {
             implementation(libs.ktor.client.cio)
+        }
+
+        wasmJsTest {
+            dependsOn(commonNonJvmTargetsTest)
         }
 
         androidMain {
