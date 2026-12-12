@@ -90,6 +90,6 @@ Build the browser consumer, then serve it locally:
 python3 samples/serve.py
 ```
 
-Open <http://127.0.0.1:8765> and click **Load artist**. These are explicitly offline samples using real HTTP against
-local fixtures; they do not establish live Spotify account access. See the
+Open <http://127.0.0.1:8765> and search for `sample`. The page loads the next results page and fetches the first
+artist's details. Both samples make real HTTP requests to local fixtures without a Spotify account. See the
 [samples README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md) for headless execution.
