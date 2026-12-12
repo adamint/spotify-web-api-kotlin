@@ -24,7 +24,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * **Requires** the [SpotifyScope.UserFollowRead] scope
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/check-current-user-follows/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/check-library-contains)**
      *
      * @param user The user id or uri to check.
      *
@@ -42,7 +42,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      * Checking if the user is privately following a playlist is only possible for the current user when
      * that user has granted access to the [SpotifyScope.PlaylistReadPrivate] scope.
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/check-user-following-playlist/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/check-library-contains)**
      *
      * @param playlistId playlist id or uri
      *
@@ -60,7 +60,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * **Requires** the [SpotifyScope.UserFollowRead] scope
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/check-current-user-follows/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/check-library-contains)**
      *
      * @param users List of the user Spotify IDs to check. Max 50
      *
@@ -76,7 +76,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * **Requires** the [SpotifyScope.UserFollowRead] scope
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/check-current-user-follows/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/check-library-contains)**
      *
      * @param artist The artist id to check.
      *
@@ -90,7 +90,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * **Requires** the [SpotifyScope.UserFollowRead] scope
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/check-current-user-follows/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/check-library-contains)**
      *
      * @param artists List of the artist ids or uris to check. Max 50
      *
@@ -132,7 +132,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * **Requires** the [SpotifyScope.UserFollowModify] scope
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/follow-artists-users/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/save-library-items)**
      *
      * @throws BadRequestException if an invalid id is provided
      */
@@ -143,7 +143,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * **Requires** the [SpotifyScope.UserFollowModify] scope
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/follow-artists-users/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/save-library-items)**
      *
      * @param users User ids or uris. Maximum **50**.
      *
@@ -158,7 +158,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * **Requires** the [SpotifyScope.UserFollowModify] scope
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/follow-artists-users/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/save-library-items)**
      *
      * @throws BadRequestException if an invalid id is provided
      */
@@ -169,9 +169,9 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * **Requires** the [SpotifyScope.UserFollowModify] scope
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/follow-artists-users/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/save-library-items)**
      *
-     * @param artists User ids or uris. Maximum **50**.
+     * @param artists Artist IDs or URIs. Maximum **50** unless bulk requests are enabled.
      *
      * @throws BadRequestException if an invalid id is provided
      */
@@ -182,30 +182,19 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
     /**
      * Add the current user as a follower of a playlist.
      *
-     * Following a playlist publicly requires authorization of the [SpotifyScope.PlaylistModifyPublic] scope;
-     * following it privately requires the [SpotifyScope.PlaylistModifyPrivate] scope.
+     * **Requires** the [SpotifyScope.PlaylistModifyPublic] scope.
      *
-     * Note that the scopes you provide determine only whether the current user can themselves follow the playlist
-     * publicly or privately (i.e. show others what they are following), not whether the playlist itself is
-     * public or private.
-     *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/follow-playlist/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/save-library-items)**
      *
      * @param playlist the id or uri of the playlist. Any playlist can be followed, regardless of its
      * public/private status, as long as you know its playlist ID.
-     * @param followPublicly Defaults to true. If true the playlist will be included in user’s public playlists,
-     * if false it will remain private. To be able to follow playlists privately, the user must have granted the playlist-modify-private scope.
+     * @param followPublicly Deprecated and ignored. Spotify's library endpoint does not let you choose
+     * whether the follow is public or private.
      *
      * @throws BadRequestException if the playlist is not found
      */
+    @Suppress("UNUSED_PARAMETER")
     public suspend fun followPlaylist(playlist: String, followPublicly: Boolean = true): String {
-        if (!followPublicly) {
-            requireScopes(SpotifyScope.PlaylistModifyPrivate)
-            return put(
-                endpointBuilder("/playlists/${PlaylistUri(playlist).id}/followers").toString(),
-                "{\"public\": false}"
-            )
-        }
         (api as SpotifyClientApi).library.save(PlaylistUri(playlist).uri)
         return ""
     }
@@ -215,7 +204,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * **Requires** the [SpotifyScope.UserFollowModify] scope
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/unfollow-artists-users/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/remove-library-items)**
      *
      * @param user The user to be unfollowed from
      *
@@ -228,7 +217,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * **Requires** the [SpotifyScope.UserFollowModify] scope
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/unfollow-artists-users/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/remove-library-items)**
      *
      * @param users The users to be unfollowed from. Maximum **50**.
      *
@@ -243,7 +232,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * **Requires** the [SpotifyScope.UserFollowModify] scope
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/unfollow-artists-users/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/remove-library-items)**
      *
      * @param artist The artist to be unfollowed from
      *
@@ -256,7 +245,7 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * **Requires** the [SpotifyScope.UserFollowModify] scope
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/unfollow-artists-users/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/remove-library-items)**
      *
      * @param artists The artists to be unfollowed from. Maximum **50**.
      *
@@ -270,13 +259,9 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
     /**
      * Remove the current user as a follower of a playlist.
      *
-     * Unfollowing a publicly followed playlist for a user requires authorization of the [SpotifyScope.PlaylistModifyPublic] scope;
-     * unfollowing a privately followed playlist requires the [SpotifyScope.PlaylistModifyPrivate] scope.
+     * **Requires** the [SpotifyScope.PlaylistModifyPublic] scope.
      *
-     * Note that the scopes you provide relate only to whether the current user is following the playlist publicly or
-     * privately (i.e. showing others what they are following), not whether the playlist itself is public or private.
-     *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/unfollow-playlist/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/remove-library-items)**
      *
      * @param playlist The id or uri of the playlist that is to be no longer followed.
      *

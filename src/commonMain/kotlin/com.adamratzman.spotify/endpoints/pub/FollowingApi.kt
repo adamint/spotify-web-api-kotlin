@@ -19,6 +19,8 @@ import kotlinx.serialization.builtins.serializer
 public open class FollowingApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
      * Check to see if one or more Spotify users are following a specified playlist.
+     * Spotify removed this endpoint for development-mode apps in February 2026. There is no replacement
+     * for checking other users.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/check-user-following-playlist/)**
      *
@@ -29,6 +31,7 @@ public open class FollowingApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws [BadRequestException] if the playlist is not found OR any user in the list does not exist
      */
+    @Deprecated("Removed by Spotify for development-mode apps in February 2026; no replacement.")
     public suspend fun areFollowingPlaylist(
         playlist: String,
         vararg users: String
@@ -45,6 +48,8 @@ public open class FollowingApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Check to see if a specific Spotify user is following the specified playlist.
+     * Spotify removed this endpoint for development-mode apps in February 2026. There is no replacement
+     * for checking other users.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/check-user-following-playlist/)**
      *
@@ -55,6 +60,8 @@ public open class FollowingApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws [BadRequestException] if the playlist is not found or if the user does not exist
      */
+    @Deprecated("Removed by Spotify for development-mode apps in February 2026; no replacement.")
+    @Suppress("DEPRECATION")
     public suspend fun isFollowingPlaylist(playlist: String, user: String): Boolean = areFollowingPlaylist(
         playlist,
         users = arrayOf(user)
