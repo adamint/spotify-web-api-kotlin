@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  verify_client_android_jvm_linux_js:
+  live_spotify_android_jvm:
     runs-on: ubuntu-latest
     environment: release
     env:
@@ -25,11 +25,9 @@ jobs:
           java-version: "17"
       - name: Set up Gradle and cache
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-      - name: Install curl
-        run: sudo apt-get install -y curl libcurl4-openssl-dev
       - name: Verify Android
         run: ./gradlew --no-daemon testDebugUnitTest
-      - name: Verify JVM/JS
+      - name: Verify JVM
         run: ./gradlew --no-daemon jvmTest
       - name: Archive test results
         if: ${{ always() }}
