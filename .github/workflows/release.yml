@@ -103,8 +103,11 @@ jobs:
           from pathlib import Path
           import xml.etree.ElementTree as ET
 
+          core = "spotify-api-kotlin-core"
+          group_id = "com.adamratzman"
+          release_version = os.environ["RELEASE_VERSION"]
           expected = {
-              "spotify-api-kotlin-core": ".jar",
+              core: ".jar",
               "spotify-api-kotlin-android": ".aar",
               "spotify-api-kotlin-jvm": ".jar",
               "spotify-api-kotlin-js": ".klib",
@@ -124,9 +127,9 @@ jobs:
               artifact = project.findtext("m:artifactId", namespaces=namespace)
               group = project.findtext("m:groupId", namespaces=namespace)
               version = project.findtext("m:version", namespaces=namespace)
-              if group == "com.adamratzman":
-                  if version != os.environ["RELEASE_VERSION"]:
-                      raise SystemExit(f"{pom}: expected version {os.environ['RELEASE_VERSION']}, found {version}")
+              if group == group_id:
+                  if version != release_version:
+                      raise SystemExit(f"{pom}: expected version {release_version}, found {version}")
                   poms[artifact] = pom
 
           missing = set(expected) - set(poms)
@@ -134,8 +137,10 @@ jobs:
           if missing or unexpected:
               raise SystemExit(f"Publication POM mismatch; missing={sorted(missing)}, unexpected={sorted(unexpected)}")
 
+          redirects = {}
+          expected_redirects = {}
           for artifact, extension in expected.items():
-              prefix = f"{artifact}-{os.environ['RELEASE_VERSION']}"
+              prefix = f"{artifact}-{release_version}"
               directory = poms[artifact].parent
               primary_artifact = directory / f"{prefix}{extension}"
               if not primary_artifact.is_file():
@@ -144,16 +149,37 @@ jobs:
               module = directory / f"{prefix}.module"
               if not module.is_file():
                   raise SystemExit(f"{artifact}: missing {module.name}")
-              for variant in json.loads(module.read_text())["variants"]:
+              variants = json.loads(module.read_text())["variants"]
+              if not variants or len({variant["name"] for variant in variants}) != len(variants):
+                  raise SystemExit(f"{module.name}: expected a nonempty set of uniquely named variants")
+              for variant in variants:
+                  name = variant["name"]
                   files = variant.get("files", [])
                   if "available-at" in variant:
                       files = [*files, variant["available-at"]]
+                      if artifact == core:
+                          redirects[name] = variant["available-at"]
+                  if artifact != core:
+                      if name in expected_redirects:
+                          raise SystemExit(f"{module.name}: duplicate platform variant {name}")
+                      expected_redirects[name] = {
+                          "group": group_id,
+                          "module": artifact,
+                          "version": release_version,
+                          "url": Path(os.path.relpath(module, poms[core].parent)).as_posix(),
+                      }
                   for reference in files:
                       target = (directory / reference["url"]).resolve()
                       if not target.is_relative_to(root) or not target.is_file():
-                          raise SystemExit(f"{module.name} ({variant['name']}): invalid file reference {reference['url']}")
+                          raise SystemExit(f"{module.name} ({name}): invalid file reference {reference['url']}")
 
-          print(f"Verified {len(expected)} Maven publications at version {os.environ['RELEASE_VERSION']}.")
+          for name in sorted(redirects.keys() | expected_redirects.keys()):
+              if redirects.get(name) != expected_redirects.get(name):
+                  raise SystemExit(
+                      f"{core} ({name}): expected redirect {expected_redirects.get(name)}, found {redirects.get(name)}"
+                  )
+
+          print(f"Verified {len(expected)} Maven publications at version {release_version}.")
           PY
 
   publish_central_portal:
