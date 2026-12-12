@@ -184,7 +184,6 @@ kotlin {
             dependsOn(commonMain.get())
 
             dependencies {
-                implementation(libs.android.retrofuture)
                 implementation(libs.kotlinx.datetime)
             }
         }
