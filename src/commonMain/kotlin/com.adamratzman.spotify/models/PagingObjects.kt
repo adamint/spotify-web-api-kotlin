@@ -7,6 +7,7 @@ import com.adamratzman.spotify.models.PagingTraversalType.BACKWARDS
 import com.adamratzman.spotify.models.PagingTraversalType.FORWARDS
 import com.adamratzman.spotify.models.serialization.instantiateAllNeedsApiObjects
 import com.adamratzman.spotify.models.serialization.instantiateLateinitsForPagingObject
+import com.adamratzman.spotify.models.serialization.parseJson
 import com.adamratzman.spotify.models.serialization.toCursorBasedPagingObject
 import com.adamratzman.spotify.models.serialization.toNonNullablePagingObject
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlinx.serialization.json.jsonObject
 import kotlin.coroutines.CoroutineContext
 import kotlin.reflect.KClass
 
@@ -130,9 +132,13 @@ public data class PagingObject<T : Any>(
 public abstract class AbstractPagingObject<T : Any, Z : AbstractPagingObject<T, Z>> :
     PagingObjectBase<T, Z>(),
     List<T?> {
+    @Transient
+    internal var pageDecoder: ((String) -> Z)? = null
+
     @Suppress("UNCHECKED_CAST")
     override suspend fun get(type: PagingTraversalType): Z? {
         return (if (type == FORWARDS) next else previous)?.let { api.defaultEndpoint.get(it) }?.let { json ->
+            pageDecoder?.let { return it(json) }
             when (itemClass) {
                 SimpleTrack::class -> json.toNonNullablePagingObject(
                     SimpleTrack.serializer(),
@@ -197,6 +203,17 @@ public abstract class AbstractPagingObject<T : Any, Z : AbstractPagingObject<T, 
                     api.spotifyApiOptions.json,
                     true
                 )
+                SimpleAudiobook::class -> {
+                    val configuration = api.spotifyApiOptions.json
+                    val innerName = json.parseJson {
+                        "audiobooks".takeIf { it in configuration.parseToJsonElement(this).jsonObject }
+                    }
+                    json.toNonNullablePagingObject(SimpleAudiobook.serializer(), innerName, api, configuration)
+                }
+                SimpleChapter::class ->
+                    json.toNonNullablePagingObject(SimpleChapter.serializer(), api = api, json = api.spotifyApiOptions.json)
+                ShowItem::class ->
+                    json.toNonNullablePagingObject(ShowItem.serializer(), api = api, json = api.spotifyApiOptions.json)
                 else -> throw IllegalArgumentException("Unknown type ($itemClass) in $href response")
             } as? Z
         }
@@ -575,6 +592,10 @@ internal fun Any.instantiateLateinitsIfPagingObjects(api: GenericSpotifyApi) = w
         this.episodes.itemClass = SimpleEpisode::class
         listOf(this.episodes)
     }
+    is Audiobook -> {
+        this.chapters.itemClass = SimpleChapter::class
+        listOf(this.chapters)
+    }
     is Album -> {
         this.tracks.itemClass = SimpleTrack::class
         listOf(this.tracks)
@@ -590,7 +611,8 @@ internal fun Any.instantiateLateinitsIfPagingObjects(api: GenericSpotifyApi) = w
         this.playlists?.itemClass = SimplePlaylist::class
         this.shows?.itemClass = SimpleShow::class
         this.tracks?.itemClass = Track::class
-        listOfNotNull(albums, artists, episodes, playlists, shows, tracks)
+        this.audiobooks?.itemClass = SimpleAudiobook::class
+        listOfNotNull(albums, artists, episodes, playlists, shows, tracks, audiobooks)
     }
     else -> null
 }?.let { objs ->

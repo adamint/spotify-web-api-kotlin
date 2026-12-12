@@ -3,9 +3,8 @@
 Please also read the Android section of the spotify-web-api-kotlin readme, as it contains details about how to support
 non-debug/release release types.
 
-spotify-web-api-kotlin contains wrappers around Spotify's `android-auth` and `android-sdk` (Spotify remote) libraries
-that make it easier to implement authentication and playback features, while only needing to learn how to use one
-library.
+spotify-web-api-kotlin provides Android PKCE authentication and a legacy wrapper for Spotify's `android-auth` library.
+Spotify App Remote is a separate SDK and is not included.
 
 ## Table of Contents
 
@@ -16,16 +15,15 @@ library.
     + [PKCE auth (refreshable client authentication)](#pkce-auth)
     + [spotify-auth integration (implicit auth)](#implicit-auth)
     + [Using SpotifyApi in your application](#using-spotifyapi-in-your-application)
-* [spotify-remote integration (WIP)](#spotify-remote-integration)
+* [Spotify App Remote](#spotify-app-remote)
 * [Broadcast Notifications](#broadcast-notifications)
     + [JVM, Android, JS, Native](#jvm-android-js)
     + [Android information](#android)
 
 ## Sample application
 
-There is a sample application demonstrating authentication, remote integration, and broadcast notifications. You may
-find it useful to scaffold parts of your application, or just to learn more about the Android features in this library.
-See https://github.com/Nielssg/Spotify-Api-Test-App
+The [historical Android sample](https://github.com/adamint/Spotify-Api-Test-App) uses the 3.x library and older Android
+tooling. For a new app, use the PKCE setup below rather than copying the old project's Gradle files.
 
 ## Authentication
 
@@ -138,15 +136,36 @@ class SpotifyPkceLoginActivityImpl : AbstractSpotifyPkceLoginActivity() {
 }
 ```
 
-#### 2. Add the following activity to your Android Manifest
-Note: the protocol of your redirect uri corresponds to the Android scheme, and the path corresponds to the 
-host. Ex: for the redirect uri `myapp://authcallback`, the scheme is `myapp` and the host is `authcallback`.
+#### 2. Register the callback in your app manifest
+
+Set the scheme and host in your app module's `build.gradle.kts`. Use a scheme unique to your app.
+
+```kotlin
+android {
+    buildFeatures {
+        buildConfig = true
+    }
+    defaultConfig {
+        val scheme = "my-app-login"
+        val host = "callback"
+        manifestPlaceholders["spotifyPkceScheme"] = scheme
+        manifestPlaceholders["spotifyPkceHost"] = host
+        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"your-client-id\"")
+        buildConfigField("String", "SPOTIFY_REDIRECT_URI_PKCE", "\"$scheme://$host\"")
+    }
+}
+```
+
+Replace `your-client-id` with your app's client ID, and register the exact redirect URI in the
+[Spotify Dashboard](https://developer.spotify.com/dashboard). This example uses `my-app-login://callback`.
+Do not include a Spotify client secret in an Android app.
 
 ```xml
 
 <application>
     ...
-    <activity android:name="YOUR_CLASS_IMPLEMENTING_AbstractSpotifyPkceLoginActivity"
+    <activity android:name=".SpotifyPkceLoginActivityImpl"
+              android:exported="true"
               android:launchMode="singleTop">
         <intent-filter>
             <action android:name="android.intent.action.VIEW"/>
@@ -154,11 +173,14 @@ host. Ex: for the redirect uri `myapp://authcallback`, the scheme is `myapp` and
             <category android:name="android.intent.category.DEFAULT"/>
             <category android:name="android.intent.category.BROWSABLE"/>
 
-            <data android:scheme="YOUR_REDIRECT_SCHEME" android:host="YOUR_REDIRECT_HOST"/>
+            <data android:scheme="${spotifyPkceScheme}" android:host="${spotifyPkceHost}"/>
         </intent-filter>
     </activity>
 </application>
 ```
+
+The browser opens this activity from outside your app, so the activity must be exported. If the manifest merger reports
+an unresolved placeholder, check that the keys above are set in the app module for the variant you are building.
 
 #### 3. Begin Spotify authorization flow with Activity.startSpotifyClientPkceLoginActivity
 Now, you just need to begin the authorization flow by calling `Activity.startSpotifyClientPkceLoginActivity` in any 
@@ -268,8 +290,10 @@ activity after a user authenticates successfully, if the implicit token has expi
 
 A more complex guard can be found in the [sample application](https://github.com/Nielssg/Spotify-Api-Test-App/blob/main/app/src/main/java/com/adamratzman/spotifyandroidexample/auth/VerifyLoggedInUtils.kt).
 
-## Spotify Remote integration
-Spotify remote integration is still a WIP.
+## Spotify App Remote
+
+For controlling playback through the installed Spotify app, use the separate
+[Spotify App Remote SDK](https://developer.spotify.com/documentation/android/tutorials/getting-started).
 
 ## Broadcast Notifications
 You can easily add support for handling Spotify app broadcast notifications by implementing 
