@@ -2,6 +2,7 @@
 android-gradle-plugin = "8.13.2"
 android-retrofuture = "1.7.3"
 androidx-appcompat = "1.7.0-alpha03"
+androidx-lifecycle = "2.6.1"
 androidx-security-crypto = "1.1.0"
 dokka = "2.2.0"
 error-prone-annotations = "2.53.0"
@@ -19,6 +20,8 @@ spotless = "8.10.4"
 [libraries]
 android-retrofuture = { module = "net.sourceforge.streamsupport:android-retrofuture", version.ref = "android-retrofuture" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }
+androidx-lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "androidx-lifecycle" }
+androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "androidx-lifecycle" }
 androidx-security-crypto = { module = "androidx.security:security-crypto", version.ref = "androidx-security-crypto" }
 error-prone-annotations = { module = "com.google.errorprone:error_prone_annotations", version.ref = "error-prone-annotations" }
 korlibs-crypto = { module = "com.soywiz:korlibs-crypto", version.ref = "korlibs" }

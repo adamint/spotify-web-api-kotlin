@@ -37,6 +37,8 @@ public class SpotifyDefaultCredentialStore(
     applicationContext: Context
 ) {
     public companion object {
+        private val pkceVerifierLock = Any()
+
         /**
          * The key used with spotify scope string in [EncryptedSharedPreferences]
          */
@@ -128,8 +130,19 @@ public class SpotifyDefaultCredentialStore(
      */
     public var currentSpotifyPkceCodeVerifier: String?
         get() = encryptedPreferences.getString(SpotifyCurrentPkceCodeVerifierKey, null)
-        set(value) = encryptedPreferences.edit().putString(SpotifyCurrentPkceCodeVerifierKey, value)
-            .apply()
+        set(value) {
+            synchronized(pkceVerifierLock) {
+                encryptedPreferences.edit().putString(SpotifyCurrentPkceCodeVerifierKey, value).apply()
+            }
+        }
+
+    internal fun consumeSpotifyPkceCodeVerifier(): String? = synchronized(pkceVerifierLock) {
+        val verifier = currentSpotifyPkceCodeVerifier ?: return@synchronized null
+        check(encryptedPreferences.edit().remove(SpotifyCurrentPkceCodeVerifierKey).commit()) {
+            "Could not clear the Spotify PKCE verifier. Start Spotify login again."
+        }
+        verifier
+    }
 
     /**
      * Get/set the Spotify [Token] obtained from [spotifyToken].

@@ -104,6 +104,10 @@ PKCE authorization lets you obtain a refreshable Spotify token. This means that 
 users to re-authenticate (or force them to wait a second for automatic login). Please read the "PKCE" section of
 the [README](README.md) if you'd like to learn more.
 
+The code exchange does not block the UI. It continues across rotation and calls `onSuccess` or `onFailure` once,
+when the login activity is resumed. Dismissing login cancels the exchange. If Android kills the app during the
+exchange, start a new login instead of retrying the same callback.
+
 #### 1. Create a class implementing AbstractSpotifyPkceLoginActivity
 
 You first need to create a class that extends AbstractSpotifyPkceLoginActivity that will be used for the actual user
