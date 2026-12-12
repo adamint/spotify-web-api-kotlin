@@ -138,7 +138,8 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
      *
      * @param scopes The scopes that the application should have access to
      * @param redirectUri The redirect uri specified on the Spotify developer dashboard; where to
-     * redirect the browser after authentication
+     * redirect the browser after authentication. Use HTTPS or a custom scheme. For HTTP, use a
+     * loopback IP literal (`http://127.0.0.1:PORT` or `http://[::1]:PORT`), not `localhost`.
      * @param state This provides protection against attacks such as cross-site request forgery.
      *
      * @return Authorization URL that can be used in a browser
@@ -153,6 +154,10 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
         )
     }
 
+    /**
+     * Build a PKCE authorization URL. Use an HTTPS or custom-scheme redirect URI. For HTTP, use
+     * a loopback IP literal (`http://127.0.0.1:PORT` or `http://[::1]:PORT`), not `localhost`.
+     */
     public fun getSpotifyPkceAuthorizationUrl(
         vararg scopes: SpotifyScope,
         redirectUri: String,
@@ -270,7 +275,22 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
          * @param clientId Spotify [client id](https://developer.spotify.com/documentation/general/guides/app-settings/)
          * @param redirectUri Spotify [redirect uri](https://developer.spotify.com/documentation/general/guides/app-settings/)
          * @param state This provides protection against attacks such as cross-site request forgery.
+         *
+         * Use HTTPS or a custom scheme. HTTP is allowed only for loopback IP literals, such as
+         * `http://127.0.0.1:PORT` or `http://[::1]:PORT`; do not use `localhost`.
          */
+        public fun getAuthUrlFull(
+            vararg scopes: SpotifyScope,
+            clientId: String,
+            redirectUri: String,
+            shouldShowDialog: Boolean = false,
+            state: String? = null
+        ): String = buildAuthUrl(scopes, clientId, redirectUri, "code", shouldShowDialog, state)
+
+        @Deprecated(
+            "Spotify removed Implicit Grant. Use getPkceAuthUrlFull for PKCE or the getAuthUrlFull overload without isImplicitGrantFlow for Authorization Code.",
+            level = DeprecationLevel.ERROR
+        )
         public fun getAuthUrlFull(
             vararg scopes: SpotifyScope,
             clientId: String,
@@ -278,9 +298,18 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
             isImplicitGrantFlow: Boolean = false,
             shouldShowDialog: Boolean = false,
             state: String? = null
+        ): String = buildAuthUrl(scopes, clientId, redirectUri, if (isImplicitGrantFlow) "token" else "code", shouldShowDialog, state)
+
+        private fun buildAuthUrl(
+            scopes: Array<out SpotifyScope>,
+            clientId: String,
+            redirectUri: String,
+            responseType: String,
+            shouldShowDialog: Boolean,
+            state: String?
         ): String {
             return "https://accounts.spotify.com/authorize/?client_id=$clientId" +
-                    "&response_type=${if (isImplicitGrantFlow) "token" else "code"}" +
+                    "&response_type=$responseType" +
                     "&redirect_uri=$redirectUri" +
                     (state?.let { "&state=$it" } ?: "") +
                     if (scopes.isEmpty()) {
@@ -298,9 +327,11 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
          * @param scopes Spotify scopes the api instance should be able to access for the user
          * @param clientId Spotify [client id](https://developer.spotify.com/documentation/general/guides/app-settings/)
          * @param redirectUri Spotify [redirect uri](https://developer.spotify.com/documentation/general/guides/app-settings/)
-         * @param codeChallenge The code challenge corresponding to your codeVerifier. **It is highly recommend to use
-         * [getSpotifyPkceCodeChallenge] to get the code challenge from a code verifier (only available for JVM/Android).**
+         * @param codeChallenge The code challenge corresponding to the verifier. Use [getSpotifyPkceCodeChallenge] to generate it.
          * @param state This provides protection against attacks such as cross-site request forgery.
+         *
+         * Use HTTPS or a custom scheme. HTTP is allowed only for loopback IP literals, such as
+         * `http://127.0.0.1:PORT` or `http://[::1]:PORT`; do not use `localhost`.
          */
         public fun getPkceAuthUrlFull(
             vararg scopes: SpotifyScope,
@@ -607,7 +638,8 @@ public open class SpotifyClientApi(
     }
 
     /**
-     * Create a Spotify authorization URL from which client access can be obtained
+     * Create a Spotify Authorization Code URL. Use an HTTPS or custom-scheme redirect URI. For HTTP,
+     * use a loopback IP literal (`http://127.0.0.1:PORT` or `http://[::1]:PORT`), not `localhost`.
      *
      * @param scopes The scopes that the application should have access to
      *
@@ -662,9 +694,12 @@ public open class SpotifyClientApi(
 }
 
 /**
- * An API instance created through implicit grant flow, with access to private information
- * managed through the scopes exposed in [token]. [token] is not refreshable and is only accessible for limited time.
+ * An API instance wrapping an existing access token without setting up token refresh.
  */
+@Deprecated(
+    "For an existing access token, use SpotifyClientApi(clientId, null, token, spotifyApiOptions).",
+    level = DeprecationLevel.WARNING
+)
 public class SpotifyImplicitGrantApi(
     clientId: String?,
     token: Token,

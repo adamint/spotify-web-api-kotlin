@@ -23,6 +23,24 @@ import kotlin.test.assertNull
 
 class FastJvmRegressionTest {
     @Test
+    fun authorizationCodeUrlDoesNotRequireTheLegacyFlowSelector() {
+        val redirectUri = "http://127.0.0.1:8888/callback"
+        val expected = "https://accounts.spotify.com/authorize/?client_id=test-client&response_type=code" +
+            "&redirect_uri=$redirectUri&state=test-state&scope=user-read-private&show_dialog=true"
+
+        assertEquals(
+            expected,
+            getSpotifyAuthorizationUrl(
+                SpotifyScope.UserReadPrivate,
+                clientId = "test-client",
+                redirectUri = redirectUri,
+                shouldShowDialog = true,
+                state = "test-state"
+            )
+        )
+    }
+
+    @Test
     fun pkceBase64UrlEncodingReplacesSymbolsAndStripsPadding() {
         assertEquals("-_8", "+/8=".urlEncodeBase64String())
         assertEquals("_w", "/w==".urlEncodeBase64String())
@@ -106,11 +124,11 @@ class FastJvmRegressionTest {
             requestPath
         )
         try {
-            val api = spotifyImplicitGrantApi("test-client", Token("test-token", "Bearer", 3600)) {
+            val api = spotifyClientApi("test-client", null, null, Token("test-token", "Bearer", 3600)) {
                 proxyBaseUrl = "http://127.0.0.1:${server.address.port}/v1"
                 useCache = false
                 retryOnInternalServerErrorTimes = 0
-            }
+            }.build(enableDefaultTokenRefreshProducerIfNoneExists = false)
 
             val profile = api.users.getProfile("spotify:user:profile-user")
 
@@ -132,11 +150,11 @@ class FastJvmRegressionTest {
             requestPath
         )
         try {
-            val api = spotifyImplicitGrantApi("test-client", Token("test-token", "Bearer", 3600)) {
+            val api = spotifyClientApi("test-client", null, null, Token("test-token", "Bearer", 3600)) {
                 proxyBaseUrl = "http://127.0.0.1:${server.address.port}/v1"
                 useCache = false
                 retryOnInternalServerErrorTimes = 0
-            }
+            }.build(enableDefaultTokenRefreshProducerIfNoneExists = false)
 
             assertNull(api.users.getProfile("profile-user"))
             assertEquals("/v1/users/profile-user", requestPath.get())

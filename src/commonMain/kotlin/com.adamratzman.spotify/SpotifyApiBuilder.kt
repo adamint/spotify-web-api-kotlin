@@ -27,10 +27,25 @@ import korlibs.crypto.SHA256
  * @param scopes Spotify scopes the api instance should be able to access for the user
  * @param clientId Spotify [client id](https://developer.spotify.com/documentation/general/guides/app-settings/)
  * @param redirectUri Spotify [redirect uri](https://developer.spotify.com/documentation/general/guides/app-settings/)
- * @param isImplicitGrantFlow Whether the authorization url should be for the Implicit Grant flow, otherwise for Authorization Code flo
- * @param shouldShowDialog If [isImplicitGrantFlow] is true, whether or not to force the user to approve the app again if they’ve already done so.
+ * @param shouldShowDialog Whether to ask the user to approve the app again.
  * @param state This provides protection against attacks such as cross-site request forgery.
+ *
+ * Use HTTPS or a custom scheme. HTTP is allowed only for loopback IP literals, such as
+ * `http://127.0.0.1:PORT` or `http://[::1]:PORT`; do not use `localhost`.
  */
+public fun getSpotifyAuthorizationUrl(
+    vararg scopes: SpotifyScope,
+    clientId: String,
+    redirectUri: String,
+    shouldShowDialog: Boolean = false,
+    state: String? = null
+): String = SpotifyApi.getAuthUrlFull(*scopes, clientId = clientId, redirectUri = redirectUri, shouldShowDialog = shouldShowDialog, state = state)
+
+@Deprecated(
+    "Spotify removed Implicit Grant. Use getSpotifyPkceAuthorizationUrl for PKCE or the getSpotifyAuthorizationUrl overload without isImplicitGrantFlow for Authorization Code.",
+    level = DeprecationLevel.ERROR
+)
+@Suppress("DEPRECATION_ERROR") // Preserve the legacy overload for already-compiled callers.
 public fun getSpotifyAuthorizationUrl(
     vararg scopes: SpotifyScope,
     clientId: String,
@@ -60,6 +75,8 @@ public fun getSpotifyAuthorizationUrl(
  * @param codeChallenge In order to generate the code challenge, your app should hash the code verifier using the SHA256 algorithm.
  * Then, base64url encode the hash that you generated.
  *
+ * Use HTTPS or a custom scheme. HTTP is allowed only for loopback IP literals, such as
+ * `http://127.0.0.1:PORT` or `http://[::1]:PORT`; do not use `localhost`.
  */
 public fun getSpotifyPkceAuthorizationUrl(
     vararg scopes: SpotifyScope,
@@ -78,7 +95,7 @@ public fun getSpotifyPkceAuthorizationUrl(
 }
 
 /**
- * A utility to get the pkce code challenge for a corresponding code verifier. Only available on JVM/Android
+ * Generate the SHA-256 PKCE challenge for a code verifier.
  */
 public fun getSpotifyPkceCodeChallenge(codeVerifier: String): String {
     if (codeVerifier.length !in 43..128) throw IllegalArgumentException("Code verifier must be between 43 and 128 characters long")
@@ -102,16 +119,22 @@ public fun getSpotifyPkceCodeChallenge(codeVerifier: String): String {
  */
 
 /**
- * Instantiate a new [SpotifyImplicitGrantApi] using a Spotify [clientId], and [token] retrieved from the implicit
- * grant flow.
- *
- * Use case: I have a token obtained after implicit grant authorization.
+ * Wrap an existing Spotify access token without setting up token refresh.
  *
  * @param clientId Spotify [client id](https://developer.spotify.com/documentation/general/guides/app-settings/)
- * @param token Token created from the hash response in the implicit grant callback
+ * @param token An existing access token
  *
  * @return [SpotifyImplicitGrantApi] that can immediately begin making calls
  */
+@Deprecated(
+    "For an existing access token, use spotifyClientApi with a token and build(), or the SpotifyClientApi constructor in non-suspending code.",
+    ReplaceWith(
+        "SpotifyClientApi(clientId, null, token, SpotifyApiOptions())",
+        "com.adamratzman.spotify.SpotifyClientApi",
+        "com.adamratzman.spotify.SpotifyApiOptions"
+    ),
+    level = DeprecationLevel.WARNING
+)
 public fun spotifyImplicitGrantApi(
     clientId: String?,
     token: Token
@@ -122,17 +145,23 @@ public fun spotifyImplicitGrantApi(
 )
 
 /**
- * Instantiate a new [SpotifyImplicitGrantApi] using a Spotify [clientId], and [token] retrieved from the implicit
- * grant flow.
- *
- * Use case: I have a token obtained after implicit grant authorization.
+ * Wrap an existing Spotify access token with custom API options and without setting up token refresh.
  *
  * @param clientId Spotify [client id](https://developer.spotify.com/documentation/general/guides/app-settings/)
- * @param token Token created from the hash response in the implicit grant callback
+ * @param token An existing access token
  * @param block Block to set API options
  *
  * @return [SpotifyImplicitGrantApi] that can immediately begin making calls
  */
+@Deprecated(
+    "For an existing access token, use spotifyClientApi with a token and build(), or the SpotifyClientApi constructor in non-suspending code.",
+    ReplaceWith(
+        "SpotifyClientApi(clientId, null, token, SpotifyApiOptions().apply(block))",
+        "com.adamratzman.spotify.SpotifyClientApi",
+        "com.adamratzman.spotify.SpotifyApiOptions"
+    ),
+    level = DeprecationLevel.WARNING
+)
 public fun spotifyImplicitGrantApi(
     clientId: String?,
     token: Token,
@@ -845,7 +874,8 @@ public interface ISpotifyApiBuilder<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder
  */
 public interface ISpotifyClientApiBuilder : ISpotifyApiBuilder<SpotifyClientApi, SpotifyClientApiBuilder> {
     /**
-     * Create a Spotify authorization URL from which API access can be obtained
+     * Build an Authorization Code URL. Use an HTTPS or custom-scheme redirect URI. For HTTP, use
+     * a loopback IP literal (`http://127.0.0.1:PORT` or `http://[::1]:PORT`), not `localhost`.
      *
      * @param scopes The scopes that the application should have access to
      * @param state This provides protection against attacks such as cross-site request forgery.
@@ -1134,7 +1164,7 @@ public class SpotifyUserAuthorization(
  * @param requestTimeoutMillis The maximum time, in milliseconds, before terminating an http request
  * @param refreshTokenProducer Provide if you want to use your own logic when refreshing a Spotify token
  * @param onTokenRefresh Provide if you want to act on token refresh event
- * @param requiredScopes Scopes that your application requires to function (only applicable to [SpotifyClientApi] and [SpotifyImplicitGrantApi]).
+ * @param requiredScopes Scopes that your application requires to function (only applicable to [SpotifyClientApi]).
  * @param proxyBaseUrl Provide if you have a proxy base URL that you would like to use instead of the Spotify API base
  * (https://api.spotify.com/v1).
  * @param retryOnInternalServerErrorTimes Whether and how often to retry once if an internal server error (500..599) has been received. Set to 0

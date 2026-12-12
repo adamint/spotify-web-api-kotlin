@@ -69,6 +69,10 @@ public class SpotifyDefaultCredentialStore(
         /**
          * The activity to return to if re-authentication is necessary on implicit authentication. Null except during authentication when using [guardValidImplicitSpotifyApi]
          */
+        @Deprecated(
+            "Spotify removed Implicit Grant. Handle navigation in AbstractSpotifyPkceLoginActivity.onSuccess.",
+            level = DeprecationLevel.ERROR
+        )
         public var activityBackOnImplicitAuth: Class<out Activity>? = null
     }
 
@@ -206,6 +210,10 @@ public class SpotifyDefaultCredentialStore(
      *
      * @param block Applied configuration to the [SpotifyImplicitGrantApi]
      */
+    @Deprecated(
+        "For PKCE credentials, use getSpotifyClientPkceApi. To wrap only the stored access token, use spotifyToken with SpotifyClientApi.",
+        level = DeprecationLevel.WARNING
+    )
     public fun getSpotifyImplicitGrantApi(block: ((SpotifyApiOptions).() -> Unit)? = null): SpotifyImplicitGrantApi? {
         val token = spotifyToken ?: return null
         return spotifyImplicitGrantApi(clientId, token, block ?: {})
