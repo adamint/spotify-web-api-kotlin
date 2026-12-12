@@ -108,7 +108,9 @@ public data class Episode(
     @SerialName("resume_point") val resumePoint: ResumePoint? = null,
     val show: SimpleShow,
     override val type: String,
-    override val uri: EpisodeUri
+    override val uri: EpisodeUri,
+    @SerialName("html_description") val htmlDescription: String? = null,
+    val restrictions: Restrictions? = null
 ) : CoreObject(), Playable {
     val releaseDate: ReleaseDate? get() = releaseDateString?.let { getReleaseDate(releaseDateString) }
 
@@ -159,7 +161,9 @@ public data class SimpleEpisode(
     @SerialName("release_date_precision") val releaseDatePrecisionString: String? = null,
     @SerialName("resume_point") val resumePoint: ResumePoint? = null,
     override val type: String,
-    override val uri: SpotifyUri
+    override val uri: SpotifyUri,
+    @SerialName("html_description") val htmlDescription: String? = null,
+    val restrictions: Restrictions? = null
 ) : CoreObject(), ShowItem {
     val releaseDate: ReleaseDate? get() = releaseDateString?.let { getReleaseDate(releaseDateString) }
 
