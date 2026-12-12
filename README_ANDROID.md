@@ -13,7 +13,6 @@ Spotify App Remote is a separate SDK and is not included.
     + [Credential store](#spotify-credential-store)
     + [Authentication prerequisites](#authentication-prerequisites)
     + [PKCE auth (refreshable client authentication)](#pkce-auth)
-    + [spotify-auth integration (implicit auth)](#implicit-auth)
     + [Using SpotifyApi in your application](#using-spotifyapi-in-your-application)
 * [Spotify App Remote](#spotify-app-remote)
 * [Broadcast Notifications](#broadcast-notifications)
@@ -27,14 +26,8 @@ Start with the [Android PKCE sample](samples/README.md#android-pkce). The
 
 ## Authentication
 
-spotify-web-api-kotlin comes with two built-in authorization schemes. The library includes a full implementation of the
-PKCE authorization scheme, which allows you to refresh access tokens while the refresh token is valid*, as well as wrapping around
-the `spotify-auth` to provide a simple way to perform implicit grant authorization (non-refreshable tokens).
-
-\* Spotify refresh tokens can expire. Handle reauthorization when refresh fails.
-
-Use PKCE for new Android applications. Spotify is deprecating the Implicit Grant, so the implicit wrapper below is
-documented only for existing integrations that still need to migrate.
+Use Authorization Code with PKCE on Android. Spotify removed Implicit Grant on November 27, 2025.
+See the [migration guide](docs/guides/migration.md#moving-off-implicit-grant-in-500) if you're upgrading.
 
 ### Spotify Credential Store
 
@@ -76,9 +69,7 @@ credentialStore.setSpotifyApi(spotifyApi)
 
 #### Getting an instance of SpotifyApi from the credential store
 
-Based on the type of authorization you used to authenticate the user, you will either call `getSpotifyImplicitGrantApi`
-or `getSpotifyClientPkceApi`. Both methods allow you to optionally pass parameters to configure the returned
-`SpotifyApi`.
+Call `getSpotifyClientPkceApi` from a coroutine. You can pass an options block to configure the returned client.
 
 #### Saving credentials somewhere other than the credential store (TBD)
 
@@ -95,14 +86,13 @@ authentication features of this library. PRs are welcome to address this limitat
    Android guide listed
    [here](https://developer.spotify.com/documentation/android/quick-start/) to generate a fingerprint for your app.
 
-**Note**: Ensure that you are not using the same redirect uri for both PKCE/implicit authorization. If you need to use
-both, please register two distinct redirect uris.
+Register the same redirect URI in the Spotify dashboard and your app. Use an HTTPS or custom-scheme URI, or a loopback IP literal for HTTP
+(`http://127.0.0.1:PORT` or `http://[::1]:PORT`), not `localhost`.
 
 ### PKCE Auth
 
 PKCE authorization lets you obtain a refreshable Spotify token. This means that you do not need to keep prompting your
-users to re-authenticate (or force them to wait a second for automatic login). Please read the "PKCE" section of
-the [README](README.md) if you'd like to learn more.
+users to re-authenticate on every login. See the [authorization guide](docs/guides/authorization.md) for how PKCE works.
 
 The code exchange does not block the UI. It continues across rotation and calls `onSuccess` or `onFailure` once,
 when the login activity is resumed. Dismissing login cancels the exchange. If Android kills the app during the
@@ -191,8 +181,7 @@ Add a direct `androidx.appcompat:appcompat` dependency, as in the
 
 The browser opens this activity from outside your app, so it must be exported and use an AppCompat theme.
 For PKCE-only apps, remove the legacy Spotify Auth receiver as shown above. Its manifest otherwise requires
-`redirectSchemeName` and `redirectHostName` even when you never use legacy login. If your app also uses legacy login,
-keep its receiver and set those two placeholders to its separate redirect scheme and host, not the PKCE values.
+`redirectSchemeName` and `redirectHostName` even though the PKCE flow doesn't use that receiver.
 
 #### 3. Begin Spotify authorization flow with Activity.startSpotifyClientPkceLoginActivity
 Now, you just need to begin the authorization flow by calling `Activity.startSpotifyClientPkceLoginActivity` in any 
@@ -210,91 +199,10 @@ After Spotify redirects back to this activity, the library exchanges the authori
 `onSuccess(api)` with a `SpotifyClientApi`. If authentication fails, it calls `onFailure(exception)`. Store or use the
 API in `onSuccess`, as shown in the example above.
 
-### Implicit auth
-This legacy wrapper around the `spotify-auth` library returns a temporary, non-refreshable access token. Do not use
-the Implicit Grant for new applications; migrate to PKCE.
-
-#### 1. Create a class implementing AbstractSpotifyAppLoginActivity or AbstractSpotifyAppCompatImplicitLoginActivity.
-You first need to create a class that extends `AbstractSpotifyAppLoginActivity` or `AbstractSpotifyAppCompatImplicitLoginActivity` 
-that will be used for the actual user authorization. The only difference between these two classes is that 
-`AbstractSpotifyAppLoginActivity` extends from `Activity`, while `AbstractSpotifyAppCompatImplicitLoginActivity` extends 
-from `AppCompatActivity`.
-
-Example:
-
-```kotlin
-class SpotifyImplicitLoginActivityImpl : AbstractSpotifyAppImplicitLoginActivity() {
-    override val state: Int = 1337
-    override val clientId: String = BuildConfig.SPOTIFY_CLIENT_ID
-    override val redirectUri: String = BuildConfig.SPOTIFY_REDIRECT_URI_AUTH
-    override val useDefaultRedirectHandler: Boolean = false
-    override fun getRequestingScopes(): List<SpotifyScope> = SpotifyScope.values().toList()
-
-    override fun onSuccess(spotifyApi: SpotifyImplicitGrantApi) {
-        val model = (application as SpotifyPlaygroundApplication).model
-        model.credentialStore.setSpotifyApi(spotifyApi)
-        toast("Authentication via spotify-auth has completed. Launching TrackViewActivity..")
-        startActivity(Intent(this, ActionHomeActivity::class.java))
-    }
-
-    override fun onFailure(errorMessage: String) {
-        toast("Auth failed: $errorMessage")
-    }
-}
-```
-
-#### 2. Register the legacy redirect and activity
-
-For `myapp-legacy://authcallback`, configure the placeholders in the app module:
-
-```kotlin
-android {
-    defaultConfig {
-        manifestPlaceholders["redirectSchemeName"] = "myapp-legacy"
-        manifestPlaceholders["redirectHostName"] = "authcallback"
-    }
-}
-```
-
-Use the same URI in your legacy login activity and in the Spotify Dashboard. Keep the receiver contributed by
-Spotify Auth, and declare your own activity for the app to launch:
-
-```xml
-<application>
-    ...
-    <activity android:name=".SpotifyImplicitLoginActivityImpl"
-              android:exported="false"/>
-</application>
-```
-
-#### 3. Begin Spotify authorization flow with Activity.startSpotifyImplicitLoginActivity
-Now, you just need to begin the authorization flow by calling `Activity.startSpotifyImplicitLoginActivity(spotifyLoginImplementationClass: Class<T>)` in any
-activity in your application.
-
-Example:
-```kotlin
-SpotifyDefaultCredentialStore.activityBackOnImplicitAuth = classBackTo // use if you're using guardValidSpotifyImplicitApi, though this is not recommended
-startSpotifyImplicitLoginActivity(SpotifyImplicitLoginActivityImpl::class.java)
-```
-
-#### 4. Handle the authentication result
-
-After the user completes Spotify authorization, the library calls `onSuccess(spotifyApi)` with a
-`SpotifyImplicitGrantApi`. If authentication fails, it calls `onFailure(errorMessage)`. Store or use the API in
-`onSuccess`, as shown in the example above; implicit-grant tokens are temporary and cannot be refreshed.
-
-
 ### Using SpotifyApi in your application
-Based on the type of authorization you used to authenticate the user, you will either call `SpotifyDefaultCredentialStore.getSpotifyImplicitGrantApi`
-or `SpotifyDefaultCredentialStore.getSpotifyClientPkceApi`. Both methods allow you to optionally pass parameters to configure the returned
-`SpotifyApi`.
 
-You will want to write a guard to handle what happens when `SpotifyException.ReAuthenticationNeededException` is thrown. 
-
-A basic guard is `Activity.guardValidImplicitSpotifyApi`, which will launch the provided 
-activity after a user authenticates successfully, if the implicit token has expired.
-
-A more complex guard can be found in the [sample application](https://github.com/Nielssg/Spotify-Api-Test-App/blob/main/app/src/main/java/com/adamratzman/spotifyandroidexample/auth/VerifyLoggedInUtils.kt).
+Read saved credentials with `getSpotifyClientPkceApi`. Start a new PKCE login if no credentials are available
+or a request throws `SpotifyException.ReAuthenticationNeededException`.
 
 ## Spotify App Remote
 

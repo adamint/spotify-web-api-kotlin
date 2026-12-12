@@ -14,6 +14,7 @@ import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyApi
 import com.adamratzman.spotify.SpotifyApiOptions
 import com.adamratzman.spotify.SpotifyClientApi
+import com.adamratzman.spotify.SpotifyException.ReAuthenticationNeededException
 import com.adamratzman.spotify.SpotifyImplicitGrantApi
 import com.adamratzman.spotify.SpotifyUserAuthorization
 import com.adamratzman.spotify.models.Token
@@ -69,6 +70,10 @@ public class SpotifyDefaultCredentialStore(
         /**
          * The activity to return to if re-authentication is necessary on implicit authentication. Null except during authentication when using [guardValidImplicitSpotifyApi]
          */
+        @Deprecated(
+            "Spotify removed Implicit Grant. Handle navigation in AbstractSpotifyPkceLoginActivity.onSuccess.",
+            level = DeprecationLevel.ERROR
+        )
         public var activityBackOnImplicitAuth: Class<out Activity>? = null
     }
 
@@ -90,7 +95,7 @@ public class SpotifyDefaultCredentialStore(
 
 
     /**
-     * Get/set when the Spotify access token will expire, in milliseconds from UNIX epoch. This will be one hour from authentication.
+     * Get/set the access token expiry in epoch milliseconds, or null if unknown.
      */
     public var spotifyTokenExpiresAt: Long?
         get() {
@@ -169,18 +174,14 @@ public class SpotifyDefaultCredentialStore(
      */
     public var spotifyToken: Token?
         get() {
-            val tokenExpiresAt = spotifyTokenExpiresAt ?: return null
+            val tokenExpiresAt = spotifyTokenExpiresAt
             val accessToken = spotifyAccessToken ?: return null
-            if (tokenExpiresAt < System.currentTimeMillis()) return null
-
-            val refreshToken = spotifyRefreshToken
-            return Token(
+            if (tokenExpiresAt != null && tokenExpiresAt <= System.currentTimeMillis()) return null
+            return Token.restore(
                 accessToken,
-                "Bearer",
-                (tokenExpiresAt - System.currentTimeMillis()).toInt() / 1000,
-                refreshToken,
-                scopeString = spotifyScopeString
-            )
+                expiresAtMillis = tokenExpiresAt,
+                refreshToken = spotifyRefreshToken
+            ).apply { scopeString = spotifyScopeString }
         }
         set(token) {
             if (token == null) {
@@ -192,7 +193,7 @@ public class SpotifyDefaultCredentialStore(
                 spotifyScopeString = null
             } else {
                 spotifyAccessToken = token.accessToken
-                spotifyTokenExpiresAt = token.expiresAt
+                spotifyTokenExpiresAt = token.expiresAtOrNull
                 spotifyRefreshToken = token.refreshToken
                 spotifyScopeString = token.scopeString
 
@@ -206,6 +207,10 @@ public class SpotifyDefaultCredentialStore(
      *
      * @param block Applied configuration to the [SpotifyImplicitGrantApi]
      */
+    @Deprecated(
+        "For PKCE credentials, use getSpotifyClientPkceApi. To wrap only the stored access token, use spotifyToken with SpotifyClientApi.",
+        level = DeprecationLevel.WARNING
+    )
     public fun getSpotifyImplicitGrantApi(block: ((SpotifyApiOptions).() -> Unit)? = null): SpotifyImplicitGrantApi? {
         val token = spotifyToken ?: return null
         return spotifyImplicitGrantApi(clientId, token, block ?: {})
@@ -217,14 +222,17 @@ public class SpotifyDefaultCredentialStore(
      * @param block Applied configuration to the [SpotifyClientApi]
      */
     public suspend fun getSpotifyClientPkceApi(block: ((SpotifyApiOptions).() -> Unit)? = null): SpotifyClientApi? {
-        val token = spotifyToken
-            ?: if (spotifyRefreshToken != null) {
-                val newToken = refreshSpotifyClientToken(clientId, null, spotifyRefreshToken, true)
-                spotifyToken = newToken
-                newToken
-            } else {
-                return null
+        val token = spotifyToken ?: run {
+            val grant = spotifyRefreshToken ?: return null
+            val newToken = try {
+                refreshSpotifyClientToken(clientId, null, grant, true)
+            } catch (e: ReAuthenticationNeededException) {
+                discardRejectedRefreshGrant(grant, e)
+                throw e
             }
+            spotifyToken = newToken
+            newToken
+        }
 
         return spotifyClientPkceApi(
             clientId,
@@ -232,12 +240,31 @@ public class SpotifyDefaultCredentialStore(
             SpotifyUserAuthorization(token = token),
             block ?: {}
         ).build().apply {
+            spotifyApiOptions.refreshTokenProducer?.let { previousProducer ->
+                spotifyApiOptions.refreshTokenProducer = { api ->
+                    val grant = api.token.refreshToken
+                    try {
+                        previousProducer(api)
+                    } catch (e: ReAuthenticationNeededException) {
+                        discardRejectedRefreshGrant(grant, e)
+                        throw e
+                    }
+                }
+            }
             val previousAfterTokenRefresh = spotifyApiOptions.afterTokenRefresh
             spotifyApiOptions.afterTokenRefresh = {
                 spotifyToken = this.token
                 logToConsole("Refreshed Spotify PKCE token in credential store.")
                 previousAfterTokenRefresh?.invoke(this)
             }
+        }
+    }
+
+    private fun discardRejectedRefreshGrant(grant: String?, error: ReAuthenticationNeededException) {
+        if (grant != null && error.statusCode == 400 && error.oauthErrorCode == "invalid_grant" &&
+            spotifyRefreshToken == grant
+        ) {
+            spotifyRefreshToken = null
         }
     }
 
