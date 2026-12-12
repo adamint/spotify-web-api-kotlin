@@ -6,5 +6,9 @@ This modernization updates Spotify playlist, library, and Search contracts. The 
 that `Playlist.items` is nullable because Spotify may omit editorial playlist contents. Older typed library helpers
 remain deprecated compatibility forwarders; generic library requests use Spotify's 40-URI request limit.
 
+URI serializers still encode concrete values as strings such as `"spotify:album:album-id"`. If your app registers URI
+types for polymorphic serialization, migrate any stored type names before upgrading. For example, an album URI
+previously stored as `["SimpleUri","spotify:album:album-id"]` now uses `["AlbumUri","spotify:album:album-id"]`.
+
 Spotify is deprecating Implicit Grant. New browser, Android, desktop, and other public clients should use PKCE.
 See the [authorization guide](authorization.md) and [API compatibility ledger](../api-compatibility.md) for details.
