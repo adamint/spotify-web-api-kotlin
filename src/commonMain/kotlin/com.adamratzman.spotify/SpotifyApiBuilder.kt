@@ -1015,7 +1015,7 @@ public class SpotifyClientApiBuilder(
                     clientId = clientId,
                     clientSecret = clientSecret,
                     redirectUri = redirectUri,
-                    token = Token(authorization.tokenString!!, "client_credentials", 3600, refreshToken = refreshToken),
+                    token = Token.restore(authorization.tokenString!!, expiresAtMillis = null, refreshToken = refreshToken),
                     usesPkceAuth = usesPkce,
                     enableDefaultTokenRefreshProducerIfNoneExists = enableDefaultTokenRefreshProducerIfNoneExists && canRefresh,
                     spotifyApiOptions = options
@@ -1065,13 +1065,7 @@ public class SpotifyAppApiBuilder(
             authorization.tokenString != null -> SpotifyAppApi(
                 clientId = clientId,
                 clientSecret = clientSecret,
-                token = Token(
-                    authorization.tokenString!!,
-                    "client_credentials",
-                    3600,
-                    null,
-                    null
-                ),
+                token = Token.restore(authorization.tokenString!!, expiresAtMillis = null),
                 enableDefaultTokenRefreshProducerIfNoneExists = enableDefaultTokenRefreshProducerIfNoneExists,
                 spotifyApiOptions = options
             )
@@ -1133,11 +1127,8 @@ public class SpotifyCredentials {
  * User-defined authorization parameters
  *
  * @param authorizationCode Only available when building [SpotifyClientApi]. Spotify auth code
- * @param token Build the API using an existing token. If you're building [SpotifyClientApi], this
- * will be your **access** token. If you're building [SpotifyApi], it will be your **refresh** token
- * @param tokenString Build the API using an existing token (string). If you're building [SpotifyClientApi], this
- * will be your **access** token. If you're building [SpotifyApi], it will be your **refresh** token. There is a *very*
- * limited time constraint on these before the API automatically refreshes them
+ * @param token Build the API using an existing access token. Use [Token.restore] when you know the original expiry.
+ * @param tokenString Build the API using a raw access token with unknown expiry.
  * @param refreshTokenString Refresh token, given as a string, to be exchanged to Spotify for a new token.
  * With [SpotifyClientApi], supply it alongside [tokenString] and the credentials for your authorization flow to enable default refresh.
  * @param pkceCodeVerifier The code verifier generated that the client authenticated with (using its code challenge)

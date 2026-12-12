@@ -38,3 +38,9 @@ the library for binary compatibility, but new Kotlin code can't call them.
 Update any `localhost` redirect in both your app and the Spotify dashboard. Use HTTPS, a custom scheme,
 or an HTTP loopback IP literal such as `http://127.0.0.1:8888/callback`. See the
 [authorization guide](authorization.md) for the full PKCE flow.
+
+## Restoring access tokens
+
+Raw `tokenString` values now have unknown expiry, not a fresh hour. If you save access tokens yourself, keep their
+original expiration time and pass `Token.restore(accessToken, expiresAtMillis)` to the builder. When the expiry
+is unknown, `expiresAtOrNull` returns `null`. The Android credential store retains the original expiry.

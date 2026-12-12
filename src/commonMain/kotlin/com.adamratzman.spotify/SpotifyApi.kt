@@ -56,7 +56,9 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
 
             field = value
         }
+    /** Expiry in epoch milliseconds, or [Long.MAX_VALUE] if unknown. */
     public val expireTime: Long get() = token.expiresAt
+    public val expireTimeOrNull: Long? get() = token.expiresAtOrNull
     public var runExecutableFunctions: Boolean = true
     private val refreshMutex = Mutex()
     private var rejectedRefreshGrant: Pair<String?, SpotifyException.ReAuthenticationNeededException>? = null

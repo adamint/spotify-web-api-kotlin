@@ -2,6 +2,7 @@ package com.adamratzman.spotify
 
 import com.adamratzman.spotify.http.HttpRequest
 import com.adamratzman.spotify.models.Token
+import com.adamratzman.spotify.models.serialization.nonstrictJson
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -9,6 +10,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -127,6 +129,50 @@ class AuthApiOfflineTest {
                     assertEquals("invalid_client", error.reason)
                 }
                 assertEquals(2, refreshRequests)
+            }
+        }
+    }
+
+    @Test
+    fun issuedTokenKeepsTheSameExpiryAcrossReadsAndPersistence() = offline {
+        withMockHttp(MockEngine { request ->
+            assertEquals("/api/token", request.url.encodedPath)
+            respond("""{"access_token":"token","token_type":"Bearer","expires_in":3600}""")
+        }) {
+            val token = spotifyAppApi("client", "secret").build().token
+            val issuedExpiry = token.expiresAt
+            val saved = nonstrictJson.encodeToString(Token.serializer(), token)
+            delay(25)
+            assertEquals(issuedExpiry, token.expiresAt)
+            assertEquals(issuedExpiry, token.copy().expiresAt)
+            assertEquals(issuedExpiry, nonstrictJson.decodeFromString(Token.serializer(), saved).expiresAt)
+        }
+    }
+
+    @Test
+    fun restoringTokenKeepsItsOriginalDeadline() {
+        val restored = nonstrictJson.decodeFromString(
+            Token.serializer(),
+            """{"access_token":"token","token_type":"Bearer","expires_in":3600,"received_at_ms":1000}"""
+        )
+        assertEquals(3_601_000L, restored.expiresAt)
+        assertTrue(restored.shouldRefresh())
+        assertEquals(3_601_000L, Token.restore("token", 3_601_000L).expiresAtOrNull)
+    }
+
+    @Test
+    fun rawAccessTokensHaveUnknownExpiryAndCanBeProbed() = offline {
+        withMockHttp(MockEngine { respond("{}", HttpStatusCode.OK) }) {
+            val app = spotifyAppApi { authorization { tokenString = "test-token" } }.build()
+            val user = spotifyClientApi { authorization { tokenString = "test-token" } }.build()
+            for (api in listOf(app, user)) {
+                assertEquals(Long.MAX_VALUE, api.expireTime)
+                assertEquals(null, api.expireTimeOrNull)
+                val saved = nonstrictJson.encodeToString(Token.serializer(), api.token)
+                val restored = nonstrictJson.decodeFromString(Token.serializer(), saved)
+                assertEquals(Long.MAX_VALUE, restored.expiresAt)
+                assertFalse(restored.shouldRefresh())
+                assertTrue(api.isTokenValid().isValid)
             }
         }
     }

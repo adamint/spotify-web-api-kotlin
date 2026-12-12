@@ -95,7 +95,7 @@ public class SpotifyDefaultCredentialStore(
 
 
     /**
-     * Get/set when the Spotify access token will expire, in milliseconds from UNIX epoch. This will be one hour from authentication.
+     * Get/set the access token expiry in epoch milliseconds, or null if unknown.
      */
     public var spotifyTokenExpiresAt: Long?
         get() {
@@ -174,18 +174,14 @@ public class SpotifyDefaultCredentialStore(
      */
     public var spotifyToken: Token?
         get() {
-            val tokenExpiresAt = spotifyTokenExpiresAt ?: return null
+            val tokenExpiresAt = spotifyTokenExpiresAt
             val accessToken = spotifyAccessToken ?: return null
-            if (tokenExpiresAt < System.currentTimeMillis()) return null
-
-            val refreshToken = spotifyRefreshToken
-            return Token(
+            if (tokenExpiresAt != null && tokenExpiresAt <= System.currentTimeMillis()) return null
+            return Token.restore(
                 accessToken,
-                "Bearer",
-                (tokenExpiresAt - System.currentTimeMillis()).toInt() / 1000,
-                refreshToken,
-                scopeString = spotifyScopeString
-            )
+                expiresAtMillis = tokenExpiresAt,
+                refreshToken = spotifyRefreshToken
+            ).apply { scopeString = spotifyScopeString }
         }
         set(token) {
             if (token == null) {
@@ -197,7 +193,7 @@ public class SpotifyDefaultCredentialStore(
                 spotifyScopeString = null
             } else {
                 spotifyAccessToken = token.accessToken
-                spotifyTokenExpiresAt = token.expiresAt
+                spotifyTokenExpiresAt = token.expiresAtOrNull
                 spotifyRefreshToken = token.refreshToken
                 spotifyScopeString = token.scopeString
 
