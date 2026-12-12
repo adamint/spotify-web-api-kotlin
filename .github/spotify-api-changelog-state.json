@@ -1,6 +1,12 @@
 {
+  "https://developer.spotify.com/business/documentation/web-api/references/changes/december-2026": "9e35a143088283eabbba2f111820bf3cf1c507f141b9edf76847fa20bbb9fffc",
+  "https://developer.spotify.com/business/documentation/web-api/references/changes/february-2026": "549ae459444469a50a51a18f9e6556be3244eda30a28e3cead76d806cd0c1558",
+  "https://developer.spotify.com/business/documentation/web-api/references/changes/july-2026": "2dd286c56fec0c729d581a7c873d01db4fa009450459fd36d1518069648e2bdd",
+  "https://developer.spotify.com/business/documentation/web-api/references/changes/march-2026": "ac21955ab39603533cfb4885719fd5b59ed4849004fd4ed376d4d279e0d32716",
+  "https://developer.spotify.com/business/documentation/web-api/references/changes/may-2026": "ca8911c2987e823b9e226a3d427420332158b1b0e700349b5726b1e9126ef266",
+  "https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026": "0656858b688c5047b796e4f76f17e712a49b886fead5ffe0bb783d9d9f8cfdf0",
   "https://developer.spotify.com/personal/documentation/web-api/references/changes/february-2026": "6408e3cac6e7769386dc7b29214f640e5a2ef66920de620fc57c0a0a0284866e",
-  "https://developer.spotify.com/personal/documentation/web-api/references/changes/march-2026": "4c45ae208277255a19bd76cdbeb2f6b86b0ae123898c9c80ba1b3f13c5a4ef03",
   "https://developer.spotify.com/personal/documentation/web-api/references/changes/july-2026": "07cb76a3662bff920f988efdd3cb0f1e5bbc2b08131e459d9e3e50a91372799d",
-  "https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026": "0656858b688c5047b796e4f76f17e712a49b886fead5ffe0bb783d9d9f8cfdf0"
+  "https://developer.spotify.com/personal/documentation/web-api/references/changes/march-2026": "4c45ae208277255a19bd76cdbeb2f6b86b0ae123898c9c80ba1b3f13c5a4ef03",
+  "https://developer.spotify.com/personal/documentation/web-api/references/changes/may-2026": "5c6cf0e5e2afea71a44fbfe20067a8346d1ae9066fce9e82581f626d82527dc3"
 }
