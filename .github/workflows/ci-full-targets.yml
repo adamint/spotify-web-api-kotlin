@@ -67,6 +67,25 @@ jobs:
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Run ${{ matrix.target }}
         run: ./gradlew --no-daemon ${{ matrix.target }} ${{ matrix.test_filter }}
+      - name: Set up Python for the staged Native consumer
+        if: ${{ matrix.target == 'mingwX64Test' || matrix.target == 'iosX64Test' }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Run an independent consumer against the staged Native library
+        if: ${{ matrix.target == 'mingwX64Test' || matrix.target == 'iosX64Test' }}
+        shell: bash
+        env:
+          SPOTIFY_API_PUBLISH_VERSION: 0.0.0-ci
+          SDK_REPOSITORY: ${{ github.workspace }}/build/staged-native-maven
+          NATIVE_PUBLICATION: ${{ matrix.target == 'mingwX64Test' && 'MingwX64' || 'IosX64' }}
+          NATIVE_TEST: ${{ matrix.target }}
+        run: |
+          ./gradlew --no-daemon "-Dmaven.repo.local=$SDK_REPOSITORY" \
+            publishKotlinMultiplatformPublicationToMavenLocal "publish${NATIVE_PUBLICATION}PublicationToMavenLocal"
+          python samples/native/run_with_fixture.py \
+            bash ./gradlew --no-daemon --rerun-tasks --no-build-cache -p samples/native "$NATIVE_TEST" \
+            "-PsdkRepository=$SDK_REPOSITORY" "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION"
 
   # Keep the protected legacy check as a gate for the entire credential-free matrix.
   test_android_jvm_linux_trusted:

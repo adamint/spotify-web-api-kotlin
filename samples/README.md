@@ -68,6 +68,27 @@ legacy receiver in a PKCE-only app.
 CI also builds the unsigned, minified APK with `./gradlew -PincludeSamples=true :samples:android-pkce:assembleRelease`
 so dependency issues that only show up with R8 fail the sample check.
 
+## Native
+
+The standalone Native sample resolves the SDK only from a local Maven repository. It sends a playlist edit and
+removal over real loopback HTTP. The fixture checks authorization and both JSON bodies, and the sample checks the
+returned snapshot. No Spotify credentials are needed.
+
+On Linux x64, stage the SDK and run the sample:
+
+```shell
+export SPOTIFY_API_PUBLISH_VERSION=0.0.0-ci
+sdk_repository="$PWD/build/staged-native-maven"
+./gradlew "-Dmaven.repo.local=$sdk_repository" \
+  publishKotlinMultiplatformPublicationToMavenLocal publishLinuxX64PublicationToMavenLocal
+python3 samples/native/run_with_fixture.py \
+  ./gradlew --rerun-tasks -p samples/native linuxX64Test \
+  "-PsdkRepository=$sdk_repository" "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION"
+```
+
+CI stages and runs the same consumer on Windows x64 and the Intel iOS simulator. A skipped test fails the
+sample check if it never sends the expected requests.
+
 ## Performance check
 
 ```shell
