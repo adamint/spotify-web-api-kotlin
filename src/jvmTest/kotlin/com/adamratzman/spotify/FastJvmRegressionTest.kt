@@ -5,6 +5,7 @@ import com.adamratzman.spotify.http.HttpRequest
 import com.adamratzman.spotify.http.HttpRequestMethod
 import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.models.serialization.nonstrictJson
+import com.adamratzman.spotify.utils.urlEncodeBase64String
 import com.sun.net.httpserver.HttpServer
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -21,6 +22,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class FastJvmRegressionTest {
+    @Test
+    fun pkceBase64UrlEncodingReplacesSymbolsAndStripsPadding() {
+        assertEquals("-_8", "+/8=".urlEncodeBase64String())
+        assertEquals("_w", "/w==".urlEncodeBase64String())
+        assertEquals("2a_Z-0", "2a_Z-0".urlEncodeBase64String())
+    }
+
     @Test
     fun additionalHeadersOverrideOriginalsRegardlessOfCase() {
         val request = HttpRequest(
