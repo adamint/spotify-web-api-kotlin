@@ -6,7 +6,6 @@ import com.adamratzman.spotify.SpotifyException
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyException.TimeoutException
 import com.adamratzman.spotify.SpotifyScope
-import com.adamratzman.spotify.models.ErrorObject
 import com.adamratzman.spotify.models.ErrorResponse
 import com.adamratzman.spotify.models.serialization.toObject
 import com.adamratzman.spotify.utils.ConcurrentHashMap
@@ -207,8 +206,8 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
         if (document.responseCode !in 200..399 /* Check if status is not 2xx or 3xx */) {
             val response = try {
                 document.body.toObject(ErrorResponse.serializer(), api, api.spotifyApiOptions.json)
-            } catch (e: Exception) {
-                ErrorResponse(ErrorObject(400, "malformed request sent"), e)
+            } catch (exception: SpotifyException.ParseException) {
+                throw BadRequestException("Invalid Spotify error response", statusCode = statusCode, cause = exception)
             }
             throw BadRequestException(response.error)
         } else if (document.responseCode == 202 && retry202) return null

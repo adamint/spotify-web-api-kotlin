@@ -27,7 +27,7 @@ public open class ChapterApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /** Get up to 50 chapters by ID or URI per request, in input order with `null` slots preserved. */
     public suspend fun getChapters(vararg ids: String, market: Market): List<Chapter?> = getChaptersForMarket(ids, market)
 
-    internal suspend fun getChapterForMarket(id: String, market: Market?): Chapter? = catch {
+    internal suspend fun getChapterForMarket(id: String, market: Market?): Chapter? = catch(catchBadRequest = false) {
         get(
             endpointBuilder("/chapters/${ChapterUri(id).id.encodeUrl()}")
                 .with("market", market?.getSpotifyId()).toString()

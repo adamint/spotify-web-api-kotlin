@@ -3,6 +3,7 @@
 
 package com.adamratzman.spotify.pub
 
+import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyScope
 import com.adamratzman.spotify.http.HttpRequest
 import com.adamratzman.spotify.models.Token
@@ -14,15 +15,45 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class AudiobookApiOfflineTest {
+    @Test
+    fun catalogLookupsPreserveNonJsonHttpErrors(): TestResult = runTestOnDefaultDispatcher {
+        withMockCatalogApi(MockEngine { request ->
+            when (request.url.encodedPath.substringAfterLast('/')) {
+                "restricted" -> respond("Forbidden", HttpStatusCode.Forbidden)
+                "bad-request" -> respond("Bad request", HttpStatusCode.BadRequest)
+                "missing" -> respond("Not found", HttpStatusCode.NotFound)
+                else -> error("Unexpected URL: ${request.url}")
+            }
+        }) {
+            val api = catalogClient()
+            val audiobookError = assertFailsWith<BadRequestException> {
+                api.audiobooks.getAudiobook("restricted")
+            }
+            val chapterError = assertFailsWith<BadRequestException> {
+                api.chapters.getChapter("restricted")
+            }
+            val badRequest = assertFailsWith<BadRequestException> {
+                api.audiobooks.getAudiobook("bad-request")
+            }
+            assertEquals(403, audiobookError.statusCode)
+            assertEquals(403, chapterError.statusCode)
+            assertEquals(400, badRequest.statusCode)
+            assertNull(api.audiobooks.getAudiobook("missing"))
+            assertNull(api.chapters.getChapter("missing"))
+        }
+    }
+
     @Test
     fun getAudiobookParsesCatalogFieldsAndFollowsEmbeddedChapters(): TestResult = runTestOnDefaultDispatcher {
         val requests = mutableListOf<Url>()

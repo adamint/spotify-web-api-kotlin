@@ -37,7 +37,7 @@ public open class AudiobookApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         market: Market
     ): PagingObject<SimpleChapter> = getAudiobookChaptersForMarket(id, limit, offset, market)
 
-    internal suspend fun getAudiobookForMarket(id: String, market: Market?): Audiobook? = catch {
+    internal suspend fun getAudiobookForMarket(id: String, market: Market?): Audiobook? = catch(catchBadRequest = false) {
         get(
             endpointBuilder("/audiobooks/${AudiobookUri(id).id.encodeUrl()}")
                 .with("market", market?.getSpotifyId()).toString()
