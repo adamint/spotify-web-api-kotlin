@@ -346,8 +346,8 @@ extensions.getByType(YarnRootExtension::class.java).apply {
     resolution("**/qs/glob", "14.0.6")
     resolution("**/fdir/glob", "14.0.6")
     resolution("**/tinyglobby/glob", "14.0.6")
-    resolution("**/mocha/minimatch", "11.0.8")
-    resolution("**/karma-webpack/minimatch", "11.0.8")
+    resolution("**/mocha/minimatch", "11.0.10")
+    resolution("**/karma-webpack/minimatch", "11.0.10")
     resolution("**/mocha/serialize-javascript", "7.1.3")
     resolution("ws", "8.23.1")
 }

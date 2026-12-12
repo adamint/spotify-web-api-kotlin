@@ -977,21 +977,20 @@ public class SpotifyClientApiBuilder(
                 enableDefaultTokenRefreshProducerIfNoneExists = enableDefaultTokenRefreshProducerIfNoneExists,
                 spotifyApiOptions = options
             )
-            authorization.tokenString != null -> SpotifyClientApi(
-                clientId = clientId,
-                clientSecret = clientSecret,
-                redirectUri = redirectUri,
-                token = Token(
-                    authorization.tokenString!!,
-                    "client_credentials",
-                    3600,
-                    null,
-                    null
-                ),
-                usesPkceAuth = false,
-                enableDefaultTokenRefreshProducerIfNoneExists = false,
-                spotifyApiOptions = options
-            )
+            authorization.tokenString != null -> {
+                val refreshToken = authorization.refreshTokenString
+                val usesPkce = authorization.pkceCodeVerifier != null || usesPkceAuth == true
+                val canRefresh = !refreshToken.isNullOrBlank() && clientId != null && (usesPkce || clientSecret != null)
+                SpotifyClientApi(
+                    clientId = clientId,
+                    clientSecret = clientSecret,
+                    redirectUri = redirectUri,
+                    token = Token(authorization.tokenString!!, "client_credentials", 3600, refreshToken = refreshToken),
+                    usesPkceAuth = usesPkce,
+                    enableDefaultTokenRefreshProducerIfNoneExists = enableDefaultTokenRefreshProducerIfNoneExists && canRefresh,
+                    spotifyApiOptions = options
+                )
+            }
             else -> throw IllegalArgumentException(
                 "At least one of: authorizationCode, tokenString, or token must be provided " +
                     "to build a SpotifyClientApi object"
@@ -1109,7 +1108,8 @@ public class SpotifyCredentials {
  * @param tokenString Build the API using an existing token (string). If you're building [SpotifyClientApi], this
  * will be your **access** token. If you're building [SpotifyApi], it will be your **refresh** token. There is a *very*
  * limited time constraint on these before the API automatically refreshes them
- * @param refreshTokenString Refresh token, given as a string, to be exchanged to Spotify for a new token
+ * @param refreshTokenString Refresh token, given as a string, to be exchanged to Spotify for a new token.
+ * With [SpotifyClientApi], supply it alongside [tokenString] and the credentials for your authorization flow to enable default refresh.
  * @param pkceCodeVerifier The code verifier generated that the client authenticated with (using its code challenge)
  */
 public class SpotifyUserAuthorization(

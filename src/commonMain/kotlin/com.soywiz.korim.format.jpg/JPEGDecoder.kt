@@ -87,6 +87,7 @@ public class JPEGDecoder {
     private var height: Int = 0
     private var jfif: Jfif? = null
     private var adobe: Adobe? = null
+    private var exifOrientation: Int = 1
     private var components = arrayListOf<Component>()
     private var colorTransform: Boolean? = null
 
@@ -649,6 +650,46 @@ public class JPEGDecoder {
         public var mcusPerColumn: Int = 0
     }
 
+    private fun readExifOrientation(data: UByteArrayInt, start: Int, end: Int): Int? {
+        if (end - start < 14) return null // Exif signature and 8-byte TIFF header
+        if (data[start] != 0x45 || data[start + 1] != 0x78 || data[start + 2] != 0x69 ||
+            data[start + 3] != 0x66 || data[start + 4] != 0 || data[start + 5] != 0
+        ) return null
+
+        val tiff = start + 6
+        val littleEndian = when {
+            data[tiff] == 0x49 && data[tiff + 1] == 0x49 -> true
+            data[tiff] == 0x4D && data[tiff + 1] == 0x4D -> false
+            else -> return null
+        }
+
+        fun readUInt16(index: Int): Int =
+            if (littleEndian) data[index] or (data[index + 1] shl 8)
+            else (data[index] shl 8) or data[index + 1]
+
+        fun readUInt32(index: Int): Long {
+            val first = readUInt16(index).toLong()
+            val second = readUInt16(index + 2).toLong()
+            return if (littleEndian) first or (second shl 16) else (first shl 16) or second
+        }
+
+        if (readUInt16(tiff + 2) != 42) return null
+        val ifdOffset = readUInt32(tiff + 4)
+        // Check the TIFF-relative offset before adding it. Leave room for the count and next-IFD pointer.
+        if (ifdOffset < 8 || ifdOffset > end - tiff - 6 || ifdOffset % 2 != 0L) return null
+        val ifd = tiff + ifdOffset.toInt()
+        val entryCount = readUInt16(ifd)
+        val firstEntry = ifd + 2
+        if (entryCount > (end - firstEntry - 4) / 12) return null
+
+        for (entry in firstEntry until firstEntry + entryCount * 12 step 12) {
+            if (readUInt16(entry) != 0x0112) continue
+            if (readUInt16(entry + 2) != 3 || readUInt32(entry + 4) != 1L) return null
+            return readUInt16(entry + 8).takeIf { it in 1..8 }
+        }
+        return null
+    }
+
     public fun parse(data: UByteArrayInt) {
         var offset = 0
 
@@ -701,6 +742,7 @@ public class JPEGDecoder {
 
         var jfif: Jfif? = null
         var adobe: Adobe? = null
+        var exifOrientation: Int? = null
         // var pixels = null
         lateinit var frame: Frame
         var resetInterval = 0
@@ -717,8 +759,18 @@ public class JPEGDecoder {
         while (fileMarker != 0xFFD9) { // EOI (End of image)
             when (fileMarker) {
                 0xFF00 -> Unit
-                // APP0-15 (Application Specific), COM (Comment)
-                0xFFE0, 0xFFE1, 0xFFE2, 0xFFE3, 0xFFE4, 0xFFE5, 0xFFE6, 0xFFE7, 0xFFE8,
+                0xFFE1 -> { // APP1 (Exif or other metadata)
+                    if (data.size - offset < 2) invalidOp("Truncated JPEG APP1 length")
+                    val payloadLength = readUint16() - 2
+                    if (payloadLength !in 0..data.size - offset) invalidOp("Invalid JPEG APP1 length")
+                    val end = offset + payloadLength
+                    if (exifOrientation == null) {
+                        exifOrientation = readExifOrientation(data, offset, end)
+                    }
+                    offset = end
+                }
+                // Other APP markers and COM (Comment)
+                0xFFE0, 0xFFE2, 0xFFE3, 0xFFE4, 0xFFE5, 0xFFE6, 0xFFE7, 0xFFE8,
                 0xFFE9, 0xFFEA, 0xFFEB, 0xFFEC, 0xFFED, 0xFFEE, 0xFFEF, 0xFFFE -> {
                     val appData = readDataBlock()
 
@@ -738,7 +790,6 @@ public class JPEGDecoder {
                             )
                         }
                     }
-                    // TODO APP1 - Exif
                     if (fileMarker == 0xFFEE) {
                         if (appData[0] == 0x41 && appData[1] == 0x64 && appData[2] == 0x6F &&
                             appData[3] == 0x62 && appData[4] == 0x65 && appData[5] == 0
@@ -879,6 +930,7 @@ public class JPEGDecoder {
         this.height = frame.scanLines
         this.jfif = jfif
         this.adobe = adobe
+        this.exifOrientation = exifOrientation ?: 1
         this.components = arrayListOf()
         for (i in 0 until frame.componentsOrder.size) {
             val component = frame.components[frame.componentsOrder[i]]
@@ -1055,20 +1107,41 @@ public class JPEGDecoder {
     public data class ImageInfo(val width: Int, val height: Int)
     public class ImageData(public val width: Int, public val height: Int, public val data: UByteArrayInt)
 
+    private val swapsAxes: Boolean get() = exifOrientation in 5..8
+
+    private fun orientedInfo(): ImageInfo = if (swapsAxes) ImageInfo(height, width) else ImageInfo(width, height)
+
+    private fun applyExifOrientation(bitmap: Bitmap32): Bitmap32 {
+        if (exifOrientation == 1) return bitmap
+
+        // Transpose first, then mirror along the output axes.
+        val transpose = swapsAxes
+        val mirrorX = exifOrientation == 2 || exifOrientation == 3 || exifOrientation == 6 || exifOrientation == 7
+        val mirrorY = exifOrientation == 3 || exifOrientation == 4 || exifOrientation == 7 || exifOrientation == 8
+        val (outputWidth, outputHeight) = orientedInfo()
+        val result = Bitmap32(outputWidth, outputHeight, premultiplied = bitmap.premultiplied)
+        for (y in 0 until bitmap.height) {
+            for (x in 0 until bitmap.width) {
+                val outputX = if (transpose) y else x
+                val outputY = if (transpose) x else y
+                val targetX = if (mirrorX) outputWidth - 1 - outputX else outputX
+                val targetY = if (mirrorY) outputHeight - 1 - outputY else outputY
+                result.setRgbaRaw(targetX, targetY, bitmap.getRgbaRaw(x, y))
+            }
+        }
+        return result
+    }
+
     public companion object {
+        /** Returns the dimensions of the decoded bitmap after EXIF orientation is applied. */
         public fun decodeInfo(jpegData: ByteArray): ImageInfo {
             val arr = UByteArrayInt(jpegData)
             val decoder = JPEGDecoder()
             decoder.parse(arr)
-            return ImageInfo(decoder.width, decoder.height)
+            return decoder.orientedInfo()
         }
 
         public fun decode(jpegData: ByteArray): Bitmap32 {
-            val data = decodeToData(jpegData)
-            return RGBA.decodeToBitmap32(data.width, data.height, data.data.asByteArray())
-        }
-
-        private fun decodeToData(jpegData: ByteArray): ImageData {
             val arr = UByteArrayInt(jpegData)
             val decoder = JPEGDecoder()
             decoder.parse(arr)
@@ -1081,7 +1154,8 @@ public class JPEGDecoder {
 
             decoder.copyToImageData(image)
 
-            return image
+            val bitmap = RGBA.decodeToBitmap32(image.width, image.height, image.data.asByteArray())
+            return decoder.applyExifOrientation(bitmap)
         }
     }
 }

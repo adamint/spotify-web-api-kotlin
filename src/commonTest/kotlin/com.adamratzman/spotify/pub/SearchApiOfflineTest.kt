@@ -1,0 +1,115 @@
+/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman */
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
+package com.adamratzman.spotify.pub
+
+import com.adamratzman.spotify.SpotifyClientApi
+import com.adamratzman.spotify.assertFailsWithSuspend
+import com.adamratzman.spotify.endpoints.pub.SearchApi
+import com.adamratzman.spotify.http.HttpRequest
+import com.adamratzman.spotify.models.Token
+import com.adamratzman.spotify.runTestOnDefaultDispatcher
+import com.adamratzman.spotify.spotifyClientApi
+import com.adamratzman.spotify.utils.Market
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+
+class SearchApiOfflineTest {
+    @Test
+    fun searchReturnsTypedAudiobooksFromGenericAndTypedHelpers(): TestResult = runTestOnDefaultDispatcher {
+        val offsets = mutableListOf<String?>()
+        val next = "https://api.spotify.com/v1/search?q=Test+book&type=audiobook&market=US&limit=1&offset=2"
+        withClient(handler = { request ->
+            assertEquals("/v1/search", request.url.encodedPath)
+            assertEquals("Test book", request.url.parameters["q"])
+            assertEquals("audiobook", request.url.parameters["type"])
+            assertEquals("US", request.url.parameters["market"])
+            assertEquals("1", request.url.parameters["limit"])
+            val offset = request.url.parameters["offset"].also { offsets += it }
+            val page = if (offset == "1") {
+                catalogPage(listOf(audiobookResponse("first")), offset = 1, next = next)
+            } else {
+                catalogPage(listOf(audiobookResponse("second")), offset = 2)
+            }
+            respond("""{"best_match":{"items":[]},"audiobooks":$page}""", HttpStatusCode.OK)
+        }) { api ->
+            val result = api.search.search(
+                "Test book", SearchApi.SearchType.Audiobook, limit = 1, offset = 1, market = Market.US
+            )
+            val books = assertNotNull(result.audiobooks).getAllItemsNotNull()
+            assertEquals(listOf("first", "second"), books.map { it.id })
+            assertEquals("Test publisher", books.first().publisher)
+            assertEquals(emptyList(), books.first().availableMarkets)
+            val typedPage = api.search.searchAudiobook("Test book", limit = 1, offset = 1, market = Market.US)
+            assertEquals(listOf("spotify:audiobook:first"), typedPage.items.map { it.uri.uri })
+        }
+        assertEquals(listOf<String?>("1", "2", "1"), offsets)
+    }
+
+    @Test
+    fun searchRejectsEmptySearchTypesBeforeAnyRequest(): TestResult = runTestOnDefaultDispatcher {
+        var requests = 0
+        withClient(handler = {
+            requests++
+            respond("{}", HttpStatusCode.OK)
+        }) { api ->
+            assertFailsWithSuspend<IllegalArgumentException> {
+                api.search.search("Miles")
+            }
+        }
+
+        assertEquals(0, requests)
+    }
+
+    @Test
+    fun searchRejectsEpisodeWithoutMarketBeforeAnyRequest(): TestResult = runTestOnDefaultDispatcher {
+        var requests = 0
+        withClient(handler = {
+            requests++
+            respond("{}", HttpStatusCode.OK)
+        }) { api ->
+            assertFailsWithSuspend<IllegalArgumentException> {
+                api.search.search("Miles", SearchApi.SearchType.Episode)
+            }
+        }
+
+        assertEquals(0, requests)
+    }
+
+    private suspend fun withClient(
+        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+        block: suspend (SpotifyClientApi) -> Unit
+    ) {
+        val previousHttpClient = HttpRequest.httpClient
+        val mockHttpClient = HttpClient(MockEngine(handler)) {
+            expectSuccess = false
+        }
+        HttpRequest.httpClient = mockHttpClient
+        try {
+            val api = spotifyClientApi {
+                authorization {
+                    token = Token("test-token", "Bearer", 3600)
+                }
+                options {
+                    proxyBaseUrl = "https://api.spotify.com/v1"
+                    useCache = false
+                    automaticRefresh = false
+                }
+            }.build()
+            block(api)
+        } finally {
+            HttpRequest.httpClient = previousHttpClient
+            mockHttpClient.close()
+        }
+    }
+}

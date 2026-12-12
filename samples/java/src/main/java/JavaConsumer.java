@@ -2,6 +2,8 @@ import com.adamratzman.spotify.SpotifyApiOptions;
 import com.adamratzman.spotify.SpotifyClientApi;
 import com.adamratzman.spotify.javainterop.SpotifyContinuation;
 import com.adamratzman.spotify.models.Artist;
+import com.adamratzman.spotify.models.SpotifySearchBestMatch;
+import com.adamratzman.spotify.models.SpotifySearchResult;
 import com.adamratzman.spotify.models.Token;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
@@ -16,6 +18,12 @@ public final class JavaConsumer {
     private JavaConsumer() {}
 
     public static void main(String[] args) throws Exception {
+        SpotifySearchResult search = new SpotifySearchResult(null, null, null, null, null, null, null);
+        SpotifySearchBestMatch bestMatch = new SpotifySearchBestMatch();
+        if (search.copy(null, null, null, null, null, null, bestMatch).getBestMatch() != bestMatch) {
+            throw new IllegalStateException("The legacy Java search-result copy did not preserve the new best match.");
+        }
+
         byte[] fixture;
         try (var stream = JavaConsumer.class.getResourceAsStream("/artist.json")) {
             fixture = Objects.requireNonNull(stream, "Missing artist.json fixture").readAllBytes();
