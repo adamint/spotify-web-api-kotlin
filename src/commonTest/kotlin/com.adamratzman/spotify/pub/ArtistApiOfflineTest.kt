@@ -14,8 +14,9 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.TestResult
-import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -134,13 +135,16 @@ class ArtistApiOfflineTest {
 
     @Test
     fun getArtistsWithFiftyOneIdsUsesOrderedChunkedRequests(): TestResult = runTestOnDefaultDispatcher {
-        val requests = Collections.synchronizedList(mutableListOf<RequestedBulkArtistsEndpoint>())
+        val requests = mutableListOf<RequestedBulkArtistsEndpoint>()
+        val requestsMutex = Mutex()
         val previousHttpClient = HttpRequest.httpClient
         val mockHttpClient = HttpClient(MockEngine { request ->
-            requests += RequestedBulkArtistsEndpoint(
-                path = request.url.encodedPath,
-                ids = request.url.parameters["ids"]
-            )
+            requestsMutex.withLock {
+                requests += RequestedBulkArtistsEndpoint(
+                    path = request.url.encodedPath,
+                    ids = request.url.parameters["ids"]
+                )
+            }
             respond(artistsResponse(requireNotNull(request.url.parameters["ids"]).split(",")), HttpStatusCode.OK)
         }) {
             expectSuccess = false
@@ -161,7 +165,7 @@ class ArtistApiOfflineTest {
 
             val artistIds = (1..51).map { "artist-$it" }
             val artists = api.artists.getArtists(*artistIds.toTypedArray())
-            val requestSnapshot = requests.toList()
+            val requestSnapshot = requestsMutex.withLock { requests.toList() }
 
             assertContentEquals(artistIds, artists.map { it?.id })
             assertEquals(2, requestSnapshot.size)
