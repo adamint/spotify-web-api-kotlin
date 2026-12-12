@@ -134,7 +134,7 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
 
                     val response = handleResponse(document, cacheState, spotifyRequest, retry202) ?: run {
                         if (retryOnNull) {
-                            execute<ReturnType>(url, body, method, false, contentType, retryOnNull)
+                            execute<ReturnType>(url, body, method, false, contentType, attemptedRefresh, retryOnNull)
                         } else {
                             null
                         }
@@ -148,7 +148,7 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
 
                     response
                 } catch (e: BadRequestException) {
-                    if (e.statusCode == 401 && !attemptedRefresh) {
+                    if (e.statusCode == 401 && !attemptedRefresh && api.spotifyApiOptions.automaticRefresh) {
                         api.refreshToken()
 
                         execute<ReturnType>(
@@ -189,29 +189,26 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
             return null
         }
 
-        val responseBody = document.body
-
-        document.headers.find { it.key.equals("Cache-Control", true) }?.also { cacheControlHeader ->
-            if (api.useCache) {
-                cache[spotifyRequest] = (
-                    cacheState ?: CacheState(
-                        responseBody,
-                        document.headers
-                            .find { it.key.equals("ETag", true) }?.value
-                    )
-                    ).update(cacheControlHeader.value)
-            }
-        }
-
-        if (document.responseCode !in 200..399 /* Check if status is not 2xx or 3xx */) {
+        if (statusCode !in 200..399) {
             val response = try {
                 document.body.toObject(ErrorResponse.serializer(), api, api.spotifyApiOptions.json)
             } catch (exception: SpotifyException.ParseException) {
                 throw BadRequestException("Invalid Spotify error response", statusCode = statusCode, cause = exception)
             }
             throw BadRequestException(response.error)
-        } else if (document.responseCode == 202 && retry202) return null
-        return responseBody
+        } else if (statusCode == 202 && retry202) return null
+
+        if (api.useCache) {
+            val cacheControl = document.headers.find { it.key.equals("Cache-Control", true) }?.value
+            val eTag = document.headers.find { it.key.equals("ETag", true) }?.value
+            val state = cacheControl?.let { CacheState(document.body, eTag).update(it) }
+            if (state == null) {
+                cache -= spotifyRequest
+            } else {
+                cache[spotifyRequest] = state
+            }
+        }
+        return document.body
     }
 
     private fun createConnection(
@@ -302,16 +299,17 @@ public data class SpotifyRequest(
 @Serializable
 public data class CacheState(val data: String, val eTag: String?, val expireBy: Long = 0) {
     @Transient
-    private val cacheRegex = "max-age=(\\d+)".toRegex()
+    private val cacheRegex = "max-age=(\\d+)".toRegex(RegexOption.IGNORE_CASE)
     internal fun isStillValid(): Boolean = getCurrentTimeMs() <= this.expireBy
 
-    internal fun update(expireBy: String): CacheState {
-        val group = cacheRegex.find(expireBy)?.groupValues
-        val time =
-            group?.getOrNull(1)?.toLongOrNull() ?: throw BadRequestException("Unable to match regex")
-
-        return this.copy(
-            expireBy = getCurrentTimeMs() + 1000 * time
-        )
+    internal fun update(cacheControl: String): CacheState? {
+        val directives = cacheControl.split(',').map { it.trim() }
+        if (directives.any { it.equals("no-cache", true) || it.equals("no-store", true) }) return null
+        val maxAge = directives.firstNotNullOfOrNull {
+            cacheRegex.matchEntire(it)?.groupValues?.get(1)?.toLongOrNull()
+        } ?: return null
+        val now = getCurrentTimeMs()
+        if (maxAge !in 1..(Long.MAX_VALUE - now) / 1000) return null
+        return copy(expireBy = now + 1000 * maxAge)
     }
 }
