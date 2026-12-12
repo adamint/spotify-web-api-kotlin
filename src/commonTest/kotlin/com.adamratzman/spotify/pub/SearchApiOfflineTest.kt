@@ -4,7 +4,6 @@
 package com.adamratzman.spotify.pub
 
 import com.adamratzman.spotify.SpotifyClientApi
-import com.adamratzman.spotify.assertFailsWithSuspend
 import com.adamratzman.spotify.endpoints.pub.SearchApi
 import com.adamratzman.spotify.http.HttpRequest
 import com.adamratzman.spotify.models.Token
@@ -22,6 +21,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 
 class SearchApiOfflineTest {
@@ -63,7 +63,7 @@ class SearchApiOfflineTest {
             requests++
             respond("{}", HttpStatusCode.OK)
         }) { api ->
-            assertFailsWithSuspend<IllegalArgumentException> {
+            assertFailsWith<IllegalArgumentException> {
                 api.search.search("Miles")
             }
         }
@@ -78,7 +78,7 @@ class SearchApiOfflineTest {
             requests++
             respond("{}", HttpStatusCode.OK)
         }) { api ->
-            assertFailsWithSuspend<IllegalArgumentException> {
+            assertFailsWith<IllegalArgumentException> {
                 api.search.search("Miles", SearchApi.SearchType.Episode)
             }
         }

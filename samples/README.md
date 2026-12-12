@@ -76,9 +76,9 @@ This warms the request builder, then reports the median of five 10,000-operation
 no machine-dependent timing assertion.
 
 On one local macOS/JDK 17 run, the header-merge change reduced the median from 21,096 to 13,393 ns/op with this workload.
-The fast build's test-compilation task dropped from 1.513s to 0.522s after excluding suites it never executes; all
-19 selected tests still run. Both compilation profiles used `--rerun-tasks --no-build-cache --profile`. These are local
-measurements, not guarantees for other machines or cold builds.
+The fast build's test-compilation task dropped from 1.513s to 0.522s with the 19 tests selected at the time.
+Both compilation profiles used `--rerun-tasks --no-build-cache --profile`. Fast CI now runs all offline API suites,
+so those timings are not a baseline for the current suite.
 
 Samples are configured only with `-PincludeSamples=true`; normal SDK builds do not configure them.
 
