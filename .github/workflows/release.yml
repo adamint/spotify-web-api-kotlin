@@ -43,7 +43,7 @@ jobs:
           echo "release_version=$RELEASE_VERSION_INPUT" >> "$GITHUB_OUTPUT"
           echo "source_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - name: Check out validated source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.release.outputs.source_sha }}
       - name: Set up Java 17
@@ -77,7 +77,7 @@ jobs:
       SPOTIFY_API_PUBLISH_VERSION: ${{ needs.verify_release.outputs.release_version }}
     steps:
       - name: Check out validated source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.verify_release.outputs.source_sha }}
       - name: Set up Java 17
@@ -155,7 +155,7 @@ jobs:
       SPOTIFY_API_PUBLISH_VERSION: ${{ needs.verify_release.outputs.release_version }}
     steps:
       - name: Check out validated source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.verify_release.outputs.source_sha }}
       - name: Set up Java 17
