@@ -27,7 +27,12 @@ public open class AudiobookApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /** Get an audiobook by ID or URI, or `null` if it is not found. */
     public suspend fun getAudiobook(id: String, market: Market): Audiobook? = getAudiobookForMarket(id, market)
 
-    /** Get up to 50 audiobooks by ID or URI per request, in input order with `null` slots preserved. */
+    /**
+     * Get up to 50 audiobooks by ID or URI per request, in input order with `null` slots preserved.
+     *
+     * Batch lookup is available again on the Personal tier since December 2026. On a batch 403 or 404,
+     * the SDK fetches audiobooks individually.
+     */
     public suspend fun getAudiobooks(vararg ids: String, market: Market): List<Audiobook?> =
         getAudiobooksForMarket(ids, market)
 
@@ -73,6 +78,7 @@ public open class AudiobookApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 public class ClientAudiobookApi(api: SpotifyClientApi) : AudiobookApi(api) {
     public suspend fun getAudiobook(id: String): Audiobook? = getAudiobookForMarket(id, null)
 
+    /** Like [AudiobookApi.getAudiobooks], using the account's market. */
     public suspend fun getAudiobooks(vararg ids: String): List<Audiobook?> = getAudiobooksForMarket(ids, null)
 
     public suspend fun getAudiobookChapters(

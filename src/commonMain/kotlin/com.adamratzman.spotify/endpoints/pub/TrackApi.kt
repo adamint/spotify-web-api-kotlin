@@ -47,6 +47,9 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
      * Get Spotify catalog information for multiple tracks based on their Spotify IDs.
      *
+     * Batch lookup is available again on the Personal tier since December 2026. On a batch 403 or 404,
+     * the SDK fetches tracks individually.
+     *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/tracks/get-several-tracks/)**
      *
      * @param tracks The id or uri for the tracks. Maximum **50**.
@@ -68,7 +71,7 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Get a detailed audio analysis for a single track identified by its unique Spotify ID.
-     * Spotify removed this endpoint for development-mode apps in November 2024. There is no replacement.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      *
      * The Audio Analysis endpoint provides low-level audio analysis for all of the tracks in the Spotify catalog.
      * The Audio Analysis describes the track’s structure and musical content, including rhythm, pitch, and timbre.
@@ -85,14 +88,14 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if [track] cannot be found
      */
-    @Deprecated("Removed by Spotify for development-mode apps in November 2024; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
     public suspend fun getAudioAnalysis(track: String): AudioAnalysis =
         get(endpointBuilder("/audio-analysis/${PlayableUri(track).id.encodeUrl()}").toString())
             .toObject(AudioAnalysis.serializer(), api, json)
 
     /**
      * Get audio feature information for a single track identified by its unique Spotify ID.
-     * Spotify removed this endpoint for development-mode apps in November 2024. There is no replacement.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/tracks/get-audio-features/)**
      *
@@ -100,14 +103,14 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if [track] cannot be found
      */
-    @Deprecated("Removed by Spotify for development-mode apps in November 2024; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
     public suspend fun getAudioFeatures(track: String): AudioFeatures =
         get(endpointBuilder("/audio-features/${PlayableUri(track).id.encodeUrl()}").toString())
             .toObject(AudioFeatures.serializer(), api, json)
 
     /**
      * Get audio features for multiple tracks based on their Spotify IDs.
-     * Spotify removed this endpoint for development-mode apps in November 2024. There is no replacement.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/tracks/get-several-audio-features/)**
      *
@@ -115,7 +118,7 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return Ordered list of possibly-null [AudioFeatures] objects.
      */
-    @Deprecated("Removed by Spotify for development-mode apps in November 2024; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
     public suspend fun getAudioFeatures(vararg tracks: String): List<AudioFeatures?> {
         checkBulkRequesting(100, tracks.size)
         return bulkStatelessRequest(100, tracks.toList()) { chunk ->

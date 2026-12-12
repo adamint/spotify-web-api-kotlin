@@ -11,13 +11,13 @@ import kotlinx.serialization.builtins.serializer
 public class MarketsApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
      * Get the list of markets where Spotify is available.
-     * Spotify removed this endpoint for development-mode apps in February 2026. There is no replacement.
+     * Unavailable on the Personal tier since February 2026. There is no replacement on that tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/#category-markets)**
      *
      * @return List of [Market]
      */
-    @Deprecated("Removed by Spotify for development-mode apps in February 2026; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since February 2026; no replacement.")
     public suspend fun getAvailableMarkets(): List<Market> {
         return get(endpointBuilder("/markets").toString()).toInnerArray(
             ListSerializer(String.serializer()),

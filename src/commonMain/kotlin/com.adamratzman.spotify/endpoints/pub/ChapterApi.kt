@@ -26,7 +26,12 @@ public open class ChapterApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /** Get a chapter by ID or URI, or `null` if it is not found. */
     public suspend fun getChapter(id: String, market: Market): Chapter? = getChapterForMarket(id, market)
 
-    /** Get up to 50 chapters by ID or URI per request, in input order with `null` slots preserved. */
+    /**
+     * Get up to 50 chapters by ID or URI per request, in input order with `null` slots preserved.
+     *
+     * Batch lookup is available again on the Personal tier since December 2026. On a batch 403 or 404,
+     * the SDK fetches chapters individually.
+     */
     public suspend fun getChapters(vararg ids: String, market: Market): List<Chapter?> = getChaptersForMarket(ids, market)
 
     internal suspend fun getChapterForMarket(id: String, market: Market?): Chapter? = catch(catchBadRequest = false) {
@@ -53,5 +58,6 @@ public open class ChapterApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 public class ClientChapterApi(api: SpotifyClientApi) : ChapterApi(api) {
     public suspend fun getChapter(id: String): Chapter? = getChapterForMarket(id, null)
 
+    /** Like [ChapterApi.getChapters], using the account's market. */
     public suspend fun getChapters(vararg ids: String): List<Chapter?> = getChaptersForMarket(ids, null)
 }

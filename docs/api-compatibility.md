@@ -6,7 +6,7 @@ See [Spotify API availability](api-availability.md) for migrated routes, batch f
 
 ## Access tiers
 
-Spotify renamed Development Mode to **Personal** and Extended Quota Access to **Business** in December 2026. The token does not identify its tier, so the library does not guess or add a global tier/quota annotation.
+Spotify introduced the **Personal tier** and **Business tier** names in December 2026. The token does not identify its tier, so the library does not guess or add a global tier/quota annotation.
 
 | SDK API | Method and path | Personal | Business | Scope | Compatibility | Offline fixture |
 |---|---|---|---|---|---|---|

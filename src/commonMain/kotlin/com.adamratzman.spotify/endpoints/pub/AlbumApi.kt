@@ -48,6 +48,9 @@ public class AlbumApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * Get Spotify catalog information for multiple albums identified by their Spotify IDs.
      * **Albums not found are returned as null inside the ordered list**
      *
+     * Batch lookup is available again on the Personal tier since December 2026. On a batch 403 or 404,
+     * the SDK fetches albums individually.
+     *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/albums/get-several-albums/)**
      *
      * @param albums The ids or uris for the albums. Maximum **20**.

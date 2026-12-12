@@ -39,6 +39,9 @@ public class ClientEpisodeApi(api: GenericSpotifyApi) : EpisodeApi(api) {
      * Get Spotify catalog information for multiple episodes based on their Spotify IDs. The [Market] associated with
      * the user account will be used.
      *
+     * Batch lookup is available again on the Personal tier since December 2026. On a batch 403 or 404,
+     * the SDK fetches episodes individually.
+     *
      * **Invalid episode ids will result in a [BadRequestException]
      *
      * **Reading the user’s resume points on episode objects requires the [SpotifyScope.UserReadPlaybackPosition] scope**

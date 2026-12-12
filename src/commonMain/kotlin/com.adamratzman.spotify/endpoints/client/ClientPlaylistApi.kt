@@ -47,7 +47,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/create-playlist)**
      *
      * @param user Spotify user ID or URI. Supply it only if your app has access to the legacy
-     * user-specific route (Business or Extended Quota). Development-mode (Personal) apps should omit it.
+     * user-specific route on the Business tier. Apps on the Personal tier should omit it.
      * @param name The name for the new playlist, for example "Your Coolest Playlist" . This name does not need to be
      * unique; a user may have several playlists with the same name.
      * @param description

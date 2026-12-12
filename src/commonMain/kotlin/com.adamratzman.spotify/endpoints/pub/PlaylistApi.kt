@@ -32,7 +32,7 @@ public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * Get a list of the playlists owned or followed by a Spotify user. Lookups for non-existant users return an empty
      * [PagingObject] (blame Spotify)
      *
-     * Spotify removed this endpoint for development-mode apps in February 2026. Use
+     * Unavailable on the Personal tier since February 2026. Use
      * [ClientPlaylistApi.getClientPlaylists][com.adamratzman.spotify.endpoints.client.ClientPlaylistApi.getClientPlaylists]
      * for the current user. There is no replacement for looking up another user's playlists.
      *
@@ -54,7 +54,7 @@ public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @throws BadRequestException if the user is not found (404)
      *
      */
-    @Deprecated("Removed by Spotify for development-mode apps in February 2026; use getClientPlaylists for the current user.")
+    @Deprecated("Not available on Spotify's Personal tier since February 2026; use getClientPlaylists for the current user.")
     public suspend fun getUserPlaylists(
         user: String,
         limit: Int? = api.spotifyApiOptions.defaultLimit,

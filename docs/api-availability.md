@@ -1,10 +1,12 @@
 # Spotify API availability
 
-Spotify doesn't serve every endpoint to every app. Development Mode is now called **Personal**, and Extended Quota is now called **Business**. A deprecated SDK method still makes its original request, so it can work if Spotify grants your app access.
+Spotify doesn't serve every endpoint to every app. Check **Web API tier** in your [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) to see whether your app is on the Personal or Business tier.
 
-This page covers the [February 2026 changes](https://developer.spotify.com/documentation/web-api/references/changes/february-2026) and the [November 2024 restrictions](https://developer.spotify.com/blog/2024-11-27-changes-to-the-web-api). See the [compatibility ledger](api-compatibility.md) for current access and response details, including changes Spotify made after February.
+This page covers the [November 2024 restrictions](https://developer.spotify.com/blog/2024-11-27-changes-to-the-web-api), the [February 2026 changes](https://developer.spotify.com/documentation/web-api/references/changes/february-2026), and the [December 2026 corrections](https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026). See the [compatibility ledger](api-compatibility.md) for scopes and response fields.
 
-## Routes the SDK moved
+## Personal tier
+
+### Routes to use
 
 | Old route | Replacement | What the SDK does |
 |---|---|---|
@@ -16,9 +18,9 @@ This page covers the [February 2026 changes](https://developer.spotify.com/docum
 
 `GET /me/following` still works for listing the current user's followed artists. The library routes for following and unfollowing playlists require `playlist-modify-public`. Private follows require `playlist-modify-private` and access to the legacy route, which Personal apps don't have.
 
-## Batch lookups fall back to single items
+### Batch lookups fall back to single items
 
-Spotify removed these batch routes in February and restored them to Personal in December. The SDK still tries the batch route first. If a batch request returns `403` or `404`, the SDK fetches its IDs individually. Results stay in input order, including a `null` slot for each single-item `404`. Other errors aren't treated as missing items.
+These batch routes are available again on the Personal tier as of December 2026. They're also available on the Business tier. The SDK tries the batch route first on both tiers. If a batch request returns `403` or `404`, the SDK fetches its IDs individually. Results stay in input order, including a `null` slot for each single-item `404`. Other errors aren't treated as missing items.
 
 | Batch route | Fallback route | SDK method |
 |---|---|---|
@@ -30,11 +32,11 @@ Spotify removed these batch routes in February and restored them to Personal in 
 | `GET /audiobooks` | `GET /audiobooks/{id}` | `getAudiobooks` |
 | `GET /chapters` | `GET /chapters/{id}` | `getChapters` |
 
-## Deprecated methods
+### Endpoints still unavailable
 
-These SDK methods warn at compile time. None has a drop-in replacement.
+These endpoints are absent from the [Personal OpenAPI schema](https://developer.spotify.com/reference/web-api/open-api-schema-personal.yaml). The SDK methods warn at compile time but still send the original requests. None has a drop-in replacement on the Personal tier.
 
-| Removed for Development Mode | Route | SDK method |
+| Unavailable on Personal since | Route | SDK method |
 |---|---|---|
 | February 2026 | `GET /artists/{id}/top-tracks` | `getArtistTopTracks` |
 | February 2026 | `GET /markets` | `getAvailableMarkets` |
@@ -49,6 +51,14 @@ These SDK methods warn at compile time. None has a drop-in replacement.
 | November 2024 | `GET /artists/{id}/related-artists` | `getRelatedArtists` |
 | November 2024 | `GET /browse/featured-playlists`, `GET /browse/categories/{id}/playlists` | `getFeaturedPlaylists`, `getPlaylistsForCategory` |
 
-## Search limits
+## Business tier
 
-Personal apps default to 5 results per type and accept at most 10. Business apps default to 20 and accept up to 50. Leave `limit` unset to use Spotify's default. The SDK doesn't clamp an explicit limit to 10; Spotify applies the limit for your app.
+The [Business OpenAPI schema](https://developer.spotify.com/reference/web-api/open-api-schema-business.yaml) still lists the February and November endpoints in the table above. Where Spotify grants your app access, the deprecated methods still call those routes. For playlist creation and following, the SDK defaults to the shared routes; pass `user` to `createClientPlaylist` or `followPublicly = false` to `followPlaylist` only when you need the corresponding legacy route.
+
+## Both tiers: playlist items and search
+
+`GET /playlists/{id}/items` is not restricted to playlists the current user owns or collaborates on. You can read accessible user-owned playlists, subject to playlist visibility and authorization.
+
+Search defaults to 5 results per type on the Personal tier (max 10) and 20 on the Business tier (max 50). Leave `limit` unset to use Spotify's default. The SDK doesn't clamp an explicit limit to 10; Spotify applies the limit for your app.
+
+Pass `bestMatch = true` to `search` or `searchAllTypes` to request at most one best match across all requested types. Read it from `result.bestMatch?.items`; the item's `type` identifies the content type. The normal per-type pages are still returned.

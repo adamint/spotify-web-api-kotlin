@@ -43,6 +43,9 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
      * Get Spotify catalog information for several artists based on their Spotify IDs. **Artists not found are returned as null inside the ordered list**
      *
+     * Batch lookup is available again on the Personal tier since December 2026. On a batch 403 or 404,
+     * the SDK fetches artists individually.
+     *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/artists/get-several-artists/)**
      *
      * @param artists The ids or uris representing the artists. Maximum **50**.
@@ -109,7 +112,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Get Spotify catalog information about an artist’s top tracks **by country**.
-     * Spotify removed this endpoint for development-mode apps in February 2026. There is no replacement.
+     * Unavailable on the Personal tier since February 2026. There is no replacement on that tier.
      *
      * Contains only up to **10** tracks with *no* [CursorBasedPagingObject] to go between top track pages. Thus, only the top
      * 10 are exposed
@@ -122,7 +125,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @throws BadRequestException if tracks are not available in the specified [Market] or the [artist] is not found
      * @return List of the top [Track]s of an artist in the given market
      */
-    @Deprecated("Removed by Spotify for development-mode apps in February 2026; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since February 2026; no replacement.")
     public suspend fun getArtistTopTracks(artist: String, market: Market = Market.US): List<Track> = get(
         endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/top-tracks").with(
             "market",
@@ -132,7 +135,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Get Spotify catalog information about artists similar to a given artist.
-     * Spotify removed this endpoint for development-mode apps in November 2024. There is no replacement.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      * Similarity is based on analysis of the Spotify community’s listening history.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/artists/get-related-artists/)**
@@ -142,7 +145,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @throws BadRequestException if the [artist] is not found
      * @return List of *never-null*, but possibly empty [Artist]s representing similar artists
      */
-    @Deprecated("Removed by Spotify for development-mode apps in November 2024; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
     public suspend fun getRelatedArtists(artist: String): List<Artist> =
         get(endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/related-artists").toString())
             .toObject(ArtistList.serializer(), api, json).artists.filterNotNull()

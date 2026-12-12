@@ -184,14 +184,14 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * Public follows use the library API and require [SpotifyScope.PlaylistModifyPublic].
      * Private follows use the legacy playlist followers endpoint and require [SpotifyScope.PlaylistModifyPrivate].
-     * Development-mode (Personal) apps can't follow playlists privately.
+     * Apps on the Personal tier can't follow playlists privately.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/save-library-items)**
      *
      * @param playlist the id or uri of the playlist. Any playlist can be followed, regardless of its
      * public/private status, as long as you know its playlist ID.
      * @param followPublicly Defaults to true. Pass false only if your app still has access to the legacy
-     * endpoint (Business or Extended Quota). This controls whether the follow is public, not the playlist's visibility.
+     * endpoint on the Business tier. This controls whether the follow is public, not the playlist's visibility.
      *
      * @throws BadRequestException if the playlist is not found
      */

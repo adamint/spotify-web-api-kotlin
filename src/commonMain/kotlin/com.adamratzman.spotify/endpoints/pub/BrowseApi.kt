@@ -34,13 +34,13 @@ import kotlin.reflect.KClass
 public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
      * Retrieve a list of available genres seed parameter values for recommendations.
-     * Spotify removed this endpoint for development-mode apps in November 2024. There is no replacement.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/browse/get-recommendations/)**
      *
      * @return List of genre ids
      */
-    @Deprecated("Removed by Spotify for development-mode apps in November 2024; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
     public suspend fun getAvailableGenreSeeds(): List<String> =
         get(endpointBuilder("/recommendations/available-genre-seeds").toString()).toInnerArray(
             ListSerializer(String.serializer()),
@@ -50,7 +50,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Get a list of new album releases featured in Spotify (shown, for example, on a Spotify player’s “Browse” tab).
-     * Spotify removed this endpoint for development-mode apps in February 2026. There is no replacement.
+     * Unavailable on the Personal tier since February 2026. There is no replacement on that tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/browse/get-list-new-releases/)**
      *
@@ -62,7 +62,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @throws BadRequestException if filter parameters are illegal
      * @return [PagingObject] of new album released, ordered by release date (descending)
      */
-    @Deprecated("Removed by Spotify for development-mode apps in February 2026; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since February 2026; no replacement.")
     public suspend fun getNewReleases(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
@@ -74,7 +74,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Get a list of Spotify featured playlists (shown, for example, on a Spotify player’s ‘Browse’ tab).
-     * Spotify removed this endpoint for development-mode apps in November 2024. There is no replacement.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/browse/get-list-featured-playlists/)**
      *
@@ -93,7 +93,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @throws BadRequestException if filter parameters are illegal or [locale] does not exist
      * @return [FeaturedPlaylists] object with the current featured message and featured playlists
      */
-    @Deprecated("Removed by Spotify for development-mode apps in November 2024; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
     public suspend fun getFeaturedPlaylists(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
@@ -109,7 +109,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Get a list of categories used to tag items in Spotify (on, for example, the Spotify player’s “Browse” tab).
-     * Spotify removed this endpoint for development-mode apps in February 2026. There is no replacement.
+     * Unavailable on the Personal tier since February 2026. There is no replacement on that tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/browse/get-list-categories/)**
      *
@@ -125,7 +125,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return Default category list if [locale] is invalid, otherwise the localized PagingObject
      */
-    @Deprecated("Removed by Spotify for development-mode apps in February 2026; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since February 2026; no replacement.")
     public suspend fun getCategoryList(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
@@ -140,7 +140,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Get a single category used to tag items in Spotify (on, for example, the Spotify player’s “Browse” tab).
-     * Spotify removed this endpoint for development-mode apps in February 2026. There is no replacement.
+     * Unavailable on the Personal tier since February 2026. There is no replacement on that tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/browse/get-category/)**
      *
@@ -154,7 +154,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if [categoryId] is not found or [locale] does not exist on Spotify
      */
-    @Deprecated("Removed by Spotify for development-mode apps in February 2026; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since February 2026; no replacement.")
     public suspend fun getCategory(
         categoryId: String,
         market: Market? = null,
@@ -166,7 +166,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Get a list of Spotify playlists tagged with a particular category.
-     * Spotify removed this endpoint for development-mode apps in November 2024. There is no replacement.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/browse/get-categorys-playlists/)**
      *
@@ -178,7 +178,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @throws BadRequestException if [categoryId] is not found or filters are illegal
      * @return [PagingObject] of top playlists tagged with [categoryId]
      */
-    @Deprecated("Removed by Spotify for development-mode apps in November 2024; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
     public suspend fun getPlaylistsForCategory(
         categoryId: String,
         limit: Int? = api.spotifyApiOptions.defaultLimit,
@@ -193,7 +193,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Create a playlist-style listening experience based on seed artists, tracks and genres.
-     * Spotify removed this endpoint for development-mode apps in November 2024. There is no replacement.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      * Recommendations are generated based on the available information for a given seed entity and matched against similar
      * artists and tracks. If there is sufficient information about the provided seeds, a list of tracks will be returned
      * together with pool size details. For artists and tracks that are very new or obscure there might not be enough data
@@ -224,7 +224,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if any filter is applied illegally
      */
-    @Deprecated("Removed by Spotify for development-mode apps in November 2024; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
     @Suppress("DEPRECATION")
     public suspend fun getTrackRecommendations(
         seedArtists: List<String>? = null,
@@ -249,7 +249,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Create a playlist-style listening experience based on seed artists, tracks and genres.
-     * Spotify removed this endpoint for development-mode apps in November 2024. There is no replacement.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      * Recommendations are generated based on the available information for a given seed entity and matched against similar
      * artists and tracks. If there is sufficient information about the provided seeds, a list of tracks will be returned
      * together with pool size details. For artists and tracks that are very new or obscure there might not be enough data
@@ -281,7 +281,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @throws BadRequestException if any filter is applied illegally
      *
      */
-    @Deprecated("Removed by Spotify for development-mode apps in November 2024; no replacement.")
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
     public suspend fun getRecommendations(
         seedArtists: List<String>? = null,
         seedGenres: List<String>? = null,
