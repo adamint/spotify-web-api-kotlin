@@ -2,6 +2,8 @@
 
 This ledger records the wire contracts used by the library as of December 11, 2026. Spotify's December corrections supersede the February 2026 announcements where they conflict.
 
+See [Spotify API availability](api-availability.md) for migrated routes, batch fallbacks, and deprecations.
+
 ## Access tiers
 
 Spotify renamed Development Mode to **Personal** and Extended Quota Access to **Business** in December 2026. The token does not identify its tier, so the library does not guess or add a global tier/quota annotation.
@@ -11,11 +13,11 @@ Spotify renamed Development Mode to **Personal** and Extended Quota Access to **
 | `getPlaylistItems` | `GET /playlists/{id}/items` | Yes. Accessible user-owned playlists; Spotify editorial playlists can return 404. | Yes. | Public playlists need no scope; private access depends on playlist authorization. | Current name and route. `getPlaylistTracks` forwards to it and is deprecated. | `playlistRequestsUseCurrentRoutesAndPayloadNames`, `playlistItemPagingFollowsCurrentItemsLinks` |
 | Playlist add/reorder/replace/remove methods | `POST`, `PUT`, `DELETE /playlists/{id}/items` | Yes | Yes | `playlist-modify-public` or `playlist-modify-private` as applicable | The Business `/tracks` routes remain documented as deprecated. Requests use `/items`; remove bodies use `items`. | `playlistRequestsUseCurrentRoutesAndPayloadNames` |
 | `getClientPlaylists` | `GET /me/playlists` | Yes | Yes | `playlist-read-private` for private playlists; `playlist-read-collaborative` for collaborative playlists | Current-user replacement for Personal's removed `GET /users/{id}/playlists`. | `playlistRequestsUseCurrentRoutesAndPayloadNames` |
-| `createClientPlaylist` | `POST /me/playlists`; `POST /users/{id}/playlists` when `user` is supplied | Current-user route only | Both routes | `playlist-modify-public` or `playlist-modify-private` | The optional `user` argument preserves the Business user-specific route. Personal callers should omit it. | `playlistRequestsUseCurrentRoutesAndPayloadNames`, `businessCompatibilityRoutesRemainAvailable` |
+| `createClientPlaylist` | `POST /me/playlists` | Yes | Yes | `playlist-modify-public` or `playlist-modify-private` | Always creates a playlist for the authenticated user. The `user` argument is ignored. | `playlistCreationAlwaysTargetsCurrentUser` |
 | `library.save` | `PUT /me/library?uris=...` | Yes | Yes | Media: `user-library-modify`; artist/user: `user-follow-modify`; playlist: `playlist-modify-public`. Mixed requests require every applicable scope. | Current URI-based operation, maximum 40 URIs per request. Typed `add` overloads forward here and are deprecated. | `genericLibraryOperationsUseUrisQueryAndFortyItemChunks`, `libraryOperationsRequireScopesBeforeSendingRequests` |
 | `library.remove` | `DELETE /me/library?uris=...` | Yes | Yes | Same modify scopes as save | Current URI-based operation, maximum 40 URIs per request. Typed remove overloads forward here and are deprecated. | `genericLibraryOperationsUseUrisQueryAndFortyItemChunks` |
 | `library.contains` | `GET /me/library/contains?uris=...` | Yes | Yes | Media: `user-library-read`; artist/user: `user-follow-read`; playlist: `playlist-read-private`. | Current URI-based operation, maximum 40 URIs per request. Typed contains overloads forward here and are deprecated. | `genericLibraryOperationsUseUrisQueryAndFortyItemChunks` |
-| Follow/unfollow/check artist, user, or playlist | `/me/library` and `/me/library/contains`; private playlist follow uses `PUT /playlists/{id}/followers` | Generic routes | Generic and legacy routes | Follow or playlist scopes for the URI type | Personal replacement for the February-removed following routes. The legacy Business route remains available when `followPublicly=false`, because generic library saves cannot express private following. | `followingOperationsForwardToGenericLibraryRoutes`, `businessCompatibilityRoutesRemainAvailable` |
+| Follow/unfollow/check artist, user, or playlist | `/me/library` and `/me/library/contains` | Yes | Yes | Follow or playlist scopes for the URI type | Playlist saves require `playlist-modify-public`. The library route has no privacy flag, so `followPublicly` is ignored. | `followOperationsUseLibraryUris` |
 | `search` and typed search helpers | `GET /search` | Default 5, maximum 10 per type | Default 20, maximum 50 per type | None | The SDK omits `limit` by default so Spotify applies the correct tier default. Explicit values are validated against the shared 1–50 range; Personal rejects values above 10. | `searchSupportsBestMatchAndPersonalFieldOmissions` |
 | Search `bestMatch` | `GET /search?best_match=true` | Yes | Yes | None | Returns `best_match.items` alongside normal per-type paging objects. The array contains at most one raw, typed item. | `searchSupportsBestMatchAndPersonalFieldOmissions` |
 | `searchAudiobook`, `search` with `SearchType.Audiobook` | `GET /search?type=audiobook` | Yes; audiobook availability is limited to the US, UK, Canada, Ireland, New Zealand, and Australia | Yes; same market restriction | None | Returns pages of `SimpleAudiobook`. `SpotifySearchResult.audiobooks` is populated when the response includes that type. See [Personal Search](https://developer.spotify.com/personal/documentation/web-api/reference/search) and [Business Search](https://developer.spotify.com/business/documentation/web-api/reference/search). | `searchReturnsTypedAudiobooksFromGenericAndTypedHelpers` |
@@ -24,6 +26,7 @@ Spotify renamed Development Mode to **Personal** and Extended Quota Access to **
 ## December-restored Personal multi-get endpoints
 
 Spotify's December corrections restored these Personal endpoints after the February changelog marked them as removed. They remain available in Business.
+The SDK uses the batch routes when available and [tries single-item requests on 403 or 404](api-availability.md#batch-lookups-fall-back-to-single-items).
 
 | SDK API | Method and path | Personal | Business | Scope | Compatibility | Offline fixture | Sources |
 |---|---|---|---|---|---|---|---|
