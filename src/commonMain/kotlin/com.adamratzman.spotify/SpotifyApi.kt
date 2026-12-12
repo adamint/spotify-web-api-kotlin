@@ -17,6 +17,8 @@ import com.adamratzman.spotify.utils.asList
 import com.adamratzman.spotify.utils.base64ByteEncode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlin.jvm.JvmOverloads
@@ -56,6 +58,8 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
         }
     public val expireTime: Long get() = token.expiresAt
     public var runExecutableFunctions: Boolean = true
+    private val refreshMutex = Mutex()
+    private var rejectedRefreshGrant: Pair<String?, SpotifyException.ReAuthenticationNeededException>? = null
 
     public abstract val search: SearchApi
     public abstract val albums: AlbumApi
@@ -249,17 +253,27 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
      *
      * @return The old access token if refresh was successful
      * @throws BadRequestException if refresh fails
-     * @throws IllegalStateException if [SpotifyApiOptions.refreshTokenProducer] is null
+     * @throws SpotifyException.ReAuthenticationNeededException if no refresh is available or Spotify rejects the grant
      */
     public suspend fun refreshToken(): Token {
-        val oldToken = token
-        val refreshedToken = spotifyApiOptions.refreshTokenProducer?.invoke(this)
-            ?: throw SpotifyException.ReAuthenticationNeededException(IllegalStateException("The refreshTokenProducer is null."))
+        val oldToken = refreshMutex.withLock {
+            val previousToken = token
+            val grant = previousToken.refreshToken
+            rejectedRefreshGrant?.let { (rejectedGrant, error) ->
+                if (grant == rejectedGrant) throw error
+            }
+            try {
+                token = spotifyApiOptions.refreshTokenProducer?.invoke(this)
+                    ?: throw SpotifyException.ReAuthenticationNeededException(IllegalStateException("The refreshTokenProducer is null."))
+            } catch (e: SpotifyException.ReAuthenticationNeededException) {
+                if (e.statusCode == 400 && e.oauthErrorCode == "invalid_grant") rejectedRefreshGrant = grant to e
+                throw e
+            }
+            // Spotify may not provide a new refresh token.
+            if (token.refreshToken == null) token.refreshToken = grant
+            previousToken
+        }
 
-        token = refreshedToken
-        // Spotify may not provide a new refresh token
-        if (token.refreshToken == null) token.refreshToken = oldToken.refreshToken
-        
         spotifyApiOptions.onTokenRefresh?.invoke(this@SpotifyApi)
         spotifyApiOptions.afterTokenRefresh?.invoke(this@SpotifyApi)
         
@@ -272,7 +286,7 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
      *
      * @return The old access token if refresh was successful
      * @throws BadRequestException if refresh fails
-     * @throws IllegalStateException if [SpotifyApiOptions.refreshTokenProducer] is null
+     * @throws SpotifyException.ReAuthenticationNeededException if no refresh is available or Spotify rejects the grant
      */
     public fun refreshTokenRestAction(): SpotifyRestAction<Token> = SpotifyRestAction { refreshToken() }
 
@@ -412,7 +426,7 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
 
             if (response.responseCode / 200 == 1) return response.body.toObject(Token.serializer(), null, json)
 
-            throw BadRequestException(response.body.toObject(AuthenticationError.serializer(), null, json))
+            throw BadRequestException(response.body.toObject(AuthenticationError.serializer(), null, json), response.responseCode)
         }
 
         /**
@@ -795,56 +809,37 @@ public suspend fun refreshSpotifyClientToken(
     refreshToken: String?,
     usesPkceAuth: Boolean
 ): Token {
-    fun getDefaultClientApiTokenBody(): Map<String, String?> {
-        val map = mutableMapOf(
-            "grant_type" to "refresh_token",
-            "refresh_token" to refreshToken
-        )
-
-        if (usesPkceAuth) map += "client_id" to clientId
-
-        return map
+    if (refreshToken.isNullOrBlank()) {
+        throw SpotifyException.ReAuthenticationNeededException(message = "No Spotify refresh token is available.")
     }
-
-    val response = if (!usesPkceAuth) {
-        require(clientSecret != null) { "The client secret is not set" }
-        executeTokenRequest(
-            HttpRequest(
-                "https://accounts.spotify.com/api/token",
-                HttpRequestMethod.POST,
-                getDefaultClientApiTokenBody(),
-                null,
-                "application/x-www-form-urlencoded",
-                listOf(),
-                null
-            ),
-            clientId,
-            clientSecret
-        )
-    } else {
-        HttpRequest(
-            "https://accounts.spotify.com/api/token",
-            HttpRequestMethod.POST,
-            getDefaultClientApiTokenBody(),
-            null,
-            "application/x-www-form-urlencoded",
-            listOf(),
-            null
-        ).execute()
-    }
-
-    return if (response.responseCode in 200..399) {
+    val body = mutableMapOf("grant_type" to "refresh_token", "refresh_token" to refreshToken)
+    if (usesPkceAuth) body["client_id"] = clientId
+    val request = HttpRequest(
+        "https://accounts.spotify.com/api/token",
+        HttpRequestMethod.POST,
+        body,
+        null,
+        "application/x-www-form-urlencoded"
+    )
+    return try {
+        val response = if (usesPkceAuth) request.execute() else {
+            require(clientSecret != null) { "The client secret is not set" }
+            executeTokenRequest(request, clientId, clientSecret)
+        }
+        if (response.responseCode !in 200..299) {
+            throw BadRequestException(
+                response.body.toObject(AuthenticationError.serializer(), null, nonstrictJson),
+                response.responseCode
+            )
+        }
         response.body.toObject(Token.serializer(), null, nonstrictJson).apply {
             if (this.refreshToken == null) this.refreshToken = refreshToken
         }
-    } else {
-        throw BadRequestException(
-            response.body.toObject(
-                AuthenticationError.serializer(),
-                null,
-                nonstrictJson
-            )
-        )
+    } catch (e: BadRequestException) {
+        if (e.statusCode == 400 && e.reason == "invalid_grant") {
+            throw SpotifyException.ReAuthenticationNeededException(e, "Spotify rejected the refresh grant. Authorize again.")
+        }
+        throw e
     }
 }
 

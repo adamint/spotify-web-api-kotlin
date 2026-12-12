@@ -10,7 +10,8 @@ Choose the flow based on whether the app needs a Spotify user's data and whether
 
 Client Credentials does not provide user-specific data or use user scopes. Never put a client secret in browser,
 mobile, desktop, or other distributed application code. Request only the scopes the application needs.
-Spotify refresh tokens can expire; handle reauthorization when a refresh fails.
+Spotify refresh tokens expire six months after authorization. If Spotify rejects the grant with `invalid_grant`,
+the SDK throws `ReAuthenticationNeededException`. Start a new authorization flow instead of retrying that grant.
 
 Spotify [removed Implicit Grant on November 27, 2025](https://developer.spotify.com/blog/2025-10-14-reminder-oauth-migration-27-nov-2025).
 If your app still requests `response_type=token` or reads `access_token` from the callback fragment, switch to PKCE.

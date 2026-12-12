@@ -3,7 +3,6 @@ package com.adamratzman.spotify.http
 
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyApiOptions
-import com.adamratzman.spotify.SpotifyException.AuthenticationException
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyException.ParseException
 import com.adamratzman.spotify.models.AuthenticationError
@@ -248,7 +247,7 @@ public class HttpRequest constructor(
                         api,
                         api?.spotifyApiOptions?.json ?: nonstrictJson
                     )
-                    throw AuthenticationException(error)
+                    throw BadRequestException(error, e.response.status.value, e)
                 } catch (ignored: ParseException) {
                     throw BadRequestException(e)
                 }
