@@ -93,11 +93,12 @@ jobs:
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Assemble every publication in a local repository
         run: ./gradlew --no-daemon nmcpPublishAggregationToValidationRepository
-      - name: Verify publication artifacts and POMs
+      - name: Verify publication artifacts and Maven metadata
         env:
           RELEASE_VERSION: ${{ needs.verify_release.outputs.release_version }}
         run: |
           python3 - <<'PY'
+          import json
           import os
           from pathlib import Path
           import xml.etree.ElementTree as ET
@@ -115,7 +116,7 @@ jobs:
               "spotify-api-kotlin-iossimulatorarm64": ".klib",
           }
           namespace = {"m": "http://maven.apache.org/POM/4.0.0"}
-          root = Path("build/nmcp-validation")
+          root = Path("build/nmcp-validation").resolve()
           poms = {}
           for pom in root.rglob("*.pom"):
               project = ET.parse(pom).getroot()
@@ -134,9 +135,22 @@ jobs:
 
           for artifact, extension in expected.items():
               prefix = f"{artifact}-{os.environ['RELEASE_VERSION']}"
-              files = list(poms[artifact].parent.iterdir())
-              if not any(path.name.startswith(prefix) and path.name.endswith(extension) for path in files):
-                  raise SystemExit(f"{artifact}: no {extension} artifact found")
+              directory = poms[artifact].parent
+              primary_artifact = directory / f"{prefix}{extension}"
+              if not primary_artifact.is_file():
+                  raise SystemExit(f"{artifact}: missing {primary_artifact.name}")
+
+              module = directory / f"{prefix}.module"
+              if not module.is_file():
+                  raise SystemExit(f"{artifact}: missing {module.name}")
+              for variant in json.loads(module.read_text())["variants"]:
+                  files = variant.get("files", [])
+                  if "available-at" in variant:
+                      files = [*files, variant["available-at"]]
+                  for reference in files:
+                      target = (directory / reference["url"]).resolve()
+                      if not target.is_relative_to(root) or not target.is_file():
+                          raise SystemExit(f"{module.name} ({variant['name']}): invalid file reference {reference['url']}")
 
           print(f"Verified {len(expected)} Maven publications at version {os.environ['RELEASE_VERSION']}.")
           PY
