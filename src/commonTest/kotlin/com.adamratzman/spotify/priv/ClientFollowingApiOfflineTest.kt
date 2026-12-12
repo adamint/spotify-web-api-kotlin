@@ -35,7 +35,7 @@ class ClientFollowingApiOfflineTest {
             ).following
             following.followUsers("alice", "spotify:user:bob")
             following.followArtists("first", "spotify:artist:second")
-            assertEquals("", following.followPlaylist("mix", followPublicly = false))
+            assertEquals("", following.followPlaylist("mix"))
             following.unfollowUsers("alice", "spotify:user:bob")
             following.unfollowArtists("first", "spotify:artist:second")
             assertEquals("", following.unfollowPlaylist("mix"))

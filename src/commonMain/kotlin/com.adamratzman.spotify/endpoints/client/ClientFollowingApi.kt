@@ -182,19 +182,27 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
     /**
      * Add the current user as a follower of a playlist.
      *
-     * **Requires** the [SpotifyScope.PlaylistModifyPublic] scope.
+     * Public follows use the library API and require [SpotifyScope.PlaylistModifyPublic].
+     * Private follows use the legacy playlist followers endpoint and require [SpotifyScope.PlaylistModifyPrivate].
+     * Development-mode (Personal) apps can't follow playlists privately.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/save-library-items)**
      *
      * @param playlist the id or uri of the playlist. Any playlist can be followed, regardless of its
      * public/private status, as long as you know its playlist ID.
-     * @param followPublicly Deprecated and ignored. Spotify's library endpoint does not let you choose
-     * whether the follow is public or private.
+     * @param followPublicly Defaults to true. Pass false only if your app still has access to the legacy
+     * endpoint (Business or Extended Quota). This controls whether the follow is public, not the playlist's visibility.
      *
      * @throws BadRequestException if the playlist is not found
      */
-    @Suppress("UNUSED_PARAMETER")
     public suspend fun followPlaylist(playlist: String, followPublicly: Boolean = true): String {
+        if (!followPublicly) {
+            requireScopes(SpotifyScope.PlaylistModifyPrivate)
+            return put(
+                endpointBuilder("/playlists/${PlaylistUri(playlist).id}/followers").toString(),
+                "{\"public\": false}"
+            )
+        }
         (api as SpotifyClientApi).library.save(PlaylistUri(playlist).uri)
         return ""
     }

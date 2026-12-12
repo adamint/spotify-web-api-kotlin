@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
 
 class ClientPlaylistApiOfflineTest {
     @Test
-    fun playlistCreationAlwaysTargetsCurrentUser(): TestResult = runTestOnDefaultDispatcher {
+    fun playlistCreationDefaultsToCurrentUser(): TestResult = runTestOnDefaultDispatcher {
         withMockCatalogApi(MockEngine { request ->
             assertEquals(HttpMethod.Post, request.method)
             assertEquals("/v1/me/playlists", request.url.encodedPath)
@@ -37,7 +37,6 @@ class ClientPlaylistApiOfflineTest {
         }) {
             val playlists = catalogClient(SpotifyScope.PlaylistModifyPrivate).playlists
             assertEquals("mix", playlists.createClientPlaylist("Mix", "Notes", public = false).id)
-            assertEquals("mix", playlists.createClientPlaylist("Mix", "Notes", public = false, user = "alice").id)
         }
     }
 }

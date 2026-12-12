@@ -12,6 +12,7 @@ import com.adamratzman.spotify.models.PlayableUri
 import com.adamratzman.spotify.models.Playlist
 import com.adamratzman.spotify.models.PlaylistUri
 import com.adamratzman.spotify.models.SimplePlaylist
+import com.adamratzman.spotify.models.UserUri
 import com.adamratzman.spotify.models.serialization.mapToJsonString
 import com.adamratzman.spotify.models.serialization.toNonNullablePagingObject
 import com.adamratzman.spotify.models.serialization.toObject
@@ -38,14 +39,15 @@ import korlibs.io.file.VfsFile
  */
 public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
     /**
-     * Create a playlist for the current Spotify user. (The playlist will be empty until you add playables.)
+     * Create a playlist for the current Spotify user by default. (The playlist will be empty until you add playables.)
      *
      * Creating a public playlist for a user requires authorization of the [SpotifyScope.PlaylistModifyPublic] scope;
      * creating a private playlist requires the [SpotifyScope.PlaylistModifyPrivate] scope.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/create-playlist)**
      *
-     * @param user Deprecated and ignored. Spotify creates the playlist for the authenticated user.
+     * @param user Spotify user ID or URI. Supply it only if your app has access to the legacy
+     * user-specific route (Business or Extended Quota). Development-mode (Personal) apps should omit it.
      * @param name The name for the new playlist, for example "Your Coolest Playlist" . This name does not need to be
      * unique; a user may have several playlists with the same name.
      * @param description
@@ -57,7 +59,6 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
      *
      * @return The created [Playlist] object with no playables
      */
-    @Suppress("UNUSED_PARAMETER")
     public suspend fun createClientPlaylist(
         name: String,
         description: String? = null,
@@ -78,8 +79,13 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         if (public != null) body += buildJsonObject { put("public", public) }
         if (collaborative != null) body += buildJsonObject { put("collaborative", collaborative) }
 
-        return post(endpointBuilder("/me/playlists").toString(), body.mapToJsonString())
-            .toObject(Playlist.serializer(), api, json)
+        val endpoint = if (user == null) {
+            endpointBuilder("/me/playlists")
+        } else {
+            endpointBuilder("/users/${UserUri(user).id.encodeUrl()}/playlists")
+        }
+
+        return post(endpoint.toString(), body.mapToJsonString()).toObject(Playlist.serializer(), api, json)
     }
 
     /**

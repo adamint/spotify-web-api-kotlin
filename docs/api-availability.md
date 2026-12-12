@@ -8,13 +8,13 @@ This page covers the [February 2026 changes](https://developer.spotify.com/docum
 
 | Old route | Replacement | What the SDK does |
 |---|---|---|
-| `PUT /me/following`, `PUT /playlists/{id}/followers` | `PUT /me/library` | `followUsers`, `followArtists`, and `followPlaylist` send Spotify URIs in the `uris` query parameter. Spotify doesn't offer a privacy switch here, so `followPublicly` is ignored. |
+| `PUT /me/following`, `PUT /playlists/{id}/followers` | `PUT /me/library` | `followUsers`, `followArtists`, and default `followPlaylist` send Spotify URIs in the `uris` query parameter. `followPublicly = false` still uses the legacy route for Business apps with access. |
 | `DELETE /me/following`, `DELETE /playlists/{id}/followers` | `DELETE /me/library` | `unfollowUsers`, `unfollowArtists`, and `unfollowPlaylist` send the same URI types. |
 | `GET /me/following/contains`, `GET /playlists/{id}/followers/contains` (current user) | `GET /me/library/contains` | Current-user `isFollowingUsers`, `isFollowingArtists`, and `isFollowingPlaylist` send URIs and return Spotify's booleans. |
 | `PUT` or `DELETE /me/{tracks,albums,episodes,shows,audiobooks}` and `GET /me/{tracks,albums,episodes,shows,audiobooks}/contains` | `PUT` or `DELETE /me/library` and `GET /me/library/contains` | Library save, remove, and contains calls send Spotify URIs instead of IDs. |
-| `POST /users/{user_id}/playlists` | `POST /me/playlists` | `createClientPlaylist` always creates the playlist for the authenticated user. The `user` argument is ignored. |
+| `POST /users/{user_id}/playlists` | `POST /me/playlists` | `createClientPlaylist` targets the authenticated user by default. Supplying `user` opts into the legacy route for Business apps with access. Personal apps should omit it. |
 
-`GET /me/following` still works for listing the current user's followed artists. Playlist follow and unfollow now require `playlist-modify-public`, even if you used `followPublicly = false` before.
+`GET /me/following` still works for listing the current user's followed artists. The library routes for following and unfollowing playlists require `playlist-modify-public`. Private follows require `playlist-modify-private` and access to the legacy route, which Personal apps don't have.
 
 ## Batch lookups fall back to single items
 
