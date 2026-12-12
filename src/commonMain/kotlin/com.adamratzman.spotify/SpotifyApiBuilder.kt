@@ -32,6 +32,7 @@ import korlibs.crypto.SHA256
  *
  * Use HTTPS or a custom scheme. HTTP is allowed only for loopback IP literals, such as
  * `http://127.0.0.1:PORT` or `http://[::1]:PORT`; do not use `localhost`.
+ * Pass the URI and state as-is; don't encode them as query values yourself.
  */
 public fun getSpotifyAuthorizationUrl(
     vararg scopes: SpotifyScope,
@@ -77,6 +78,7 @@ public fun getSpotifyAuthorizationUrl(
  *
  * Use HTTPS or a custom scheme. HTTP is allowed only for loopback IP literals, such as
  * `http://127.0.0.1:PORT` or `http://[::1]:PORT`; do not use `localhost`.
+ * Pass the URI, state, and code challenge as-is; don't encode them as query values yourself.
  */
 public fun getSpotifyPkceAuthorizationUrl(
     vararg scopes: SpotifyScope,

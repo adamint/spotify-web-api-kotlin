@@ -39,6 +39,9 @@ Update any `localhost` redirect in both your app and the Spotify dashboard. Use 
 or an HTTP loopback IP literal such as `http://127.0.0.1:8888/callback`. See the
 [authorization guide](authorization.md) for the full PKCE flow.
 
+Authorization URL builders now encode query values. Pass `redirectUri`, `state`, and `codeChallenge` as-is;
+don't percent-encode them before calling the builder.
+
 ## Restoring access tokens
 
 Raw `tokenString` values now have unknown expiry, not a fresh hour. If you save access tokens yourself, keep their

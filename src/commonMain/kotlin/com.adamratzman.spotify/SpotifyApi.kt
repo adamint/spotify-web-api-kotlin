@@ -15,6 +15,7 @@ import com.adamratzman.spotify.models.serialization.nonstrictJson
 import com.adamratzman.spotify.models.serialization.toObject
 import com.adamratzman.spotify.utils.asList
 import com.adamratzman.spotify.utils.base64ByteEncode
+import io.ktor.http.URLBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -354,19 +355,20 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
             redirectUri: String,
             responseType: String,
             shouldShowDialog: Boolean,
-            state: String?
-        ): String {
-            return "https://accounts.spotify.com/authorize/?client_id=$clientId" +
-                    "&response_type=$responseType" +
-                    "&redirect_uri=$redirectUri" +
-                    (state?.let { "&state=$it" } ?: "") +
-                    if (scopes.isEmpty()) {
-                        ""
-                    } else {
-                        "&scope=${scopes.joinToString("%20") { it.uri }}" +
-                                if (shouldShowDialog) "&show_dialog=$shouldShowDialog" else ""
-                    }
-        }
+            state: String?,
+            codeChallenge: String? = null
+        ): String = URLBuilder("https://accounts.spotify.com/authorize/").apply {
+            parameters.append("client_id", clientId)
+            parameters.append("response_type", responseType)
+            parameters.append("redirect_uri", redirectUri)
+            if (codeChallenge != null) {
+                parameters.append("code_challenge_method", "S256")
+                parameters.append("code_challenge", codeChallenge)
+            }
+            if (state != null) parameters.append("state", state)
+            if (scopes.isNotEmpty()) parameters.append("scope", scopes.joinToString(" ") { it.uri })
+            if (shouldShowDialog) parameters.append("show_dialog", "true")
+        }.buildString()
 
         /**
          * Get the PKCE authorization url for the provided [clientId] and [redirectUri] application settings, when attempting to authorize with
@@ -387,15 +389,7 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
             redirectUri: String,
             codeChallenge: String,
             state: String? = null
-        ): String {
-            return "https://accounts.spotify.com/authorize/?client_id=$clientId" +
-                    "&response_type=code" +
-                    "&redirect_uri=$redirectUri" +
-                    "&code_challenge_method=S256" +
-                    "&code_challenge=$codeChallenge" +
-                    (state?.let { "&state=$it" } ?: "") +
-                    if (scopes.isEmpty()) "" else "&scope=${scopes.joinToString("%20") { it.uri }}"
-        }
+        ): String = buildAuthUrl(scopes, clientId, redirectUri, "code", false, state, codeChallenge)
 
         /**
          *

@@ -13,6 +13,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.request
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.decodeFromString
 import java.net.InetSocketAddress
@@ -25,19 +26,19 @@ class FastJvmRegressionTest {
     @Test
     fun authorizationCodeUrlDoesNotRequireTheLegacyFlowSelector() {
         val redirectUri = "http://127.0.0.1:8888/callback"
-        val expected = "https://accounts.spotify.com/authorize/?client_id=test-client&response_type=code" +
-            "&redirect_uri=$redirectUri&state=test-state&scope=user-read-private&show_dialog=true"
-
-        assertEquals(
-            expected,
-            getSpotifyAuthorizationUrl(
-                SpotifyScope.UserReadPrivate,
-                clientId = "test-client",
-                redirectUri = redirectUri,
-                shouldShowDialog = true,
-                state = "test-state"
-            )
+        val url = getSpotifyAuthorizationUrl(
+            SpotifyScope.UserReadPrivate,
+            clientId = "test-client",
+            redirectUri = redirectUri,
+            shouldShowDialog = true,
+            state = "test-state"
         )
+        val params = Url(url).parameters
+        assertEquals("code", params["response_type"])
+        assertEquals(redirectUri, params["redirect_uri"])
+        assertEquals("test-state", params["state"])
+        assertEquals("user-read-private", params["scope"])
+        assertEquals("true", params["show_dialog"])
     }
 
     @Test

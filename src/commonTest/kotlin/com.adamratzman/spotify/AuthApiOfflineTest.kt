@@ -1,6 +1,7 @@
 package com.adamratzman.spotify
 
 import com.adamratzman.spotify.http.HttpRequest
+import com.adamratzman.spotify.http.HttpRequestMethod
 import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.models.serialization.nonstrictJson
 import io.ktor.client.HttpClient
@@ -174,6 +175,51 @@ class AuthApiOfflineTest {
                 assertFalse(restored.shouldRefresh())
                 assertTrue(api.isTokenValid().isValid)
             }
+        }
+    }
+
+    @Test
+    fun authorizationUrlValuesSurviveOneQueryDecode() = offline {
+        val redirectUri = "https://example.test/callback?next=%2F&mode=one+two#anchor"
+        val state = "a&b+%?# ü"
+        val challenge = "challenge+%= &ñ"
+        val scopes = arrayOf(SpotifyScope.UserReadPrivate, SpotifyScope.UserReadEmail)
+        val expectedScope = "user-read-private user-read-email"
+        var requests = 0
+        withMockHttp(MockEngine { request ->
+            requests++
+            val params = request.url.parameters
+            assertEquals("code", params["response_type"])
+            assertEquals(redirectUri, params["redirect_uri"])
+            assertEquals(state, params["state"])
+            assertEquals(expectedScope, params["scope"])
+            assertEquals(null, params["mode"])
+            if (requests == 2) {
+                assertEquals("S256", params["code_challenge_method"])
+                assertEquals(challenge, params["code_challenge"])
+            }
+            respond("")
+        }) {
+            val code = getSpotifyAuthorizationUrl(*scopes, clientId = "client", redirectUri = redirectUri, state = state)
+            val pkce = getSpotifyPkceAuthorizationUrl(
+                *scopes, clientId = "client", redirectUri = redirectUri, codeChallenge = challenge, state = state
+            )
+            for (url in listOf(code, pkce)) HttpRequest(url, HttpRequestMethod.GET, null, null, null).execute()
+            assertEquals(2, requests)
+        }
+    }
+
+    @Test
+    fun authorizationUrlShowsDialogWithoutScopes() = offline {
+        withMockHttp(MockEngine { request ->
+            assertEquals("true", request.url.parameters["show_dialog"])
+            assertEquals(null, request.url.parameters["scope"])
+            respond("")
+        }) {
+            val url = getSpotifyAuthorizationUrl(
+                clientId = "client", redirectUri = "example://callback", shouldShowDialog = true
+            )
+            HttpRequest(url, HttpRequestMethod.GET, null, null, null).execute()
         }
     }
 
