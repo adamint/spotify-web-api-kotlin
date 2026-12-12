@@ -5,6 +5,7 @@ import com.adamratzman.spotify.http.HttpRequest
 import com.adamratzman.spotify.http.HttpResponse
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import org.junit.Assume
 import java.io.File
 
 val cacheLocation: String? = System.getenv("RESPONSE_CACHE_DIR")
@@ -17,6 +18,10 @@ actual fun getTestTokenString(): String? = System.getenv("SPOTIFY_TOKEN_STRING")
 actual fun isHttpLoggingEnabled(): Boolean = System.getenv("SPOTIFY_LOG_HTTP") == "true"
 actual fun arePlayerTestsEnabled(): Boolean = System.getenv("SPOTIFY_ENABLE_PLAYER_TESTS")?.toBoolean() == true
 actual fun areLivePkceTestsEnabled(): Boolean = System.getenv("VERBOSE_TEST_ENABLED")?.toBoolean() ?: false
+actual fun assumeLiveTest(condition: Boolean, message: String): Boolean {
+    Assume.assumeTrue(message, condition)
+    return condition
+}
 
 var hasInstantiatedApi: Boolean = false
 var backingApi: GenericSpotifyApi? = null
@@ -27,13 +32,14 @@ actual suspend fun buildSpotifyApi(testClassQualifiedName: String, testName: Str
         hasInstantiatedApi = true
     }
 
-    return backingApi;
+    return backingApi
 }
 
 private suspend fun buildSpotifyApiInternal(): GenericSpotifyApi? {
     val clientId = getTestClientId()
     val clientSecret = getTestClientSecret()
-    val tokenString = getTestTokenString()
+    val tokenString = getTestTokenString()?.takeIf { it.isNotBlank() }
+    val refreshToken = System.getenv("SPOTIFY_REFRESH_TOKEN")?.takeIf { it.isNotBlank() }
     val logHttp = isHttpLoggingEnabled()
 
     val optionsCreator: (SpotifyApiOptions.() -> Unit) = {
@@ -42,7 +48,16 @@ private suspend fun buildSpotifyApiInternal(): GenericSpotifyApi? {
     }
 
     return when {
-        tokenString?.isNotBlank() == true -> {
+        tokenString != null || refreshToken != null -> {
+            // The client builder can retain a refresh token but doesn't exchange it on its own.
+            val refreshedToken = if (tokenString == null) {
+                refreshSpotifyClientToken(
+                    requireNotNull(clientId) { "SPOTIFY_CLIENT_ID is required with SPOTIFY_REFRESH_TOKEN" },
+                    requireNotNull(clientSecret) { "SPOTIFY_CLIENT_SECRET is required with SPOTIFY_REFRESH_TOKEN" },
+                    refreshToken,
+                    usesPkceAuth = false
+                )
+            } else null
             spotifyClientApi {
                 credentials {
                     this.clientId = clientId
@@ -51,6 +66,8 @@ private suspend fun buildSpotifyApiInternal(): GenericSpotifyApi? {
                 }
                 authorization {
                     this.tokenString = tokenString
+                    this.refreshTokenString = refreshToken
+                    this.token = refreshedToken
                 }
                 options(optionsCreator)
             }.build()

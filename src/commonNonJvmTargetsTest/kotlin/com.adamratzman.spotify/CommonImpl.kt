@@ -10,4 +10,9 @@ actual fun getTestClientId(): String? = null
 actual fun getTestClientSecret(): String? = null
 actual fun getResponseCacher(): ResponseCacher? = null
 
+actual fun assumeLiveTest(condition: Boolean, message: String): Boolean {
+    if (!condition) println("Skipping live test: $message")
+    return condition
+}
+
 actual suspend fun buildSpotifyApi(testClassQualifiedName: String, testName: String): GenericSpotifyApi? = null

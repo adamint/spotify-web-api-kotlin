@@ -175,6 +175,8 @@ public abstract class AbstractPagingObject<T : Any, Z : AbstractPagingObject<T, 
                     api.spotifyApiOptions.json,
                     true
                 )
+                SavedEpisode::class ->
+                    json.toNonNullablePagingObject(SavedEpisode.serializer(), api = api, json = api.spotifyApiOptions.json)
                 SavedAlbum::class -> json.toNonNullablePagingObject(
                     SavedAlbum.serializer(),
                     null,
