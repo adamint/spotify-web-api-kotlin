@@ -390,18 +390,19 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
     }
 
     /**
-     * Remove a playable in the specified positions (zero-based) from the specified playlist.
+     * Remove all occurrences of a playable. Spotify ignores [positions] on the playlist items endpoint.
      *
      * Removing playables from a user’s public playlist requires authorization of the [SpotifyScope.PlaylistModifyPublic] scope;
      * removing playables from a private playlist requires the [SpotifyScope.PlaylistModifyPrivate] scope.
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/playlists/remove-tracks-playlist/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/remove-items-playlist)**
      *
      * @param playlist The playlist id
      * @param playable The playable uri
-     * @param positions The positions at which the playable is located in the playlist
+     * @param positions Ignored by Spotify.
      * @param snapshotId The playlist snapshot against which to apply this action. **recommended to have**
      */
+    @Deprecated("Spotify ignores positions and removes all occurrences. Use the overload without positions.", level = DeprecationLevel.WARNING)
     public suspend fun removePlayableFromClientPlaylist(
         playlist: String,
         playable: PlayableUri,
@@ -446,17 +447,19 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
     ): PlaylistSnapshot = removePlaylistPlayablesImpl(playlist, playables.map { it to null }.toTypedArray(), snapshotId)
 
     /**
-     * Remove playables (each with their own positions) from the given playlist. **Bulk requesting is only available when [snapshotId] is null.**
+     * Remove all occurrences of the specified playables. Spotify ignores the positions in [playables].
+     * **Bulk requesting is only available when [snapshotId] is null.**
      *
      * Removing playables from a user’s public playlist requires authorization of the [SpotifyScope.PlaylistModifyPublic] scope;
      * removing playables from a private playlist requires the [SpotifyScope.PlaylistModifyPrivate] scope.
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/playlists/remove-tracks-playlist/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/remove-items-playlist)**
      *
      * @param playlist The playlist id
-     * @param playables An array of [Pair]s of playable uris *and* playable positions (zero-based). Maximum **100**.
+     * @param playables An array of [Pair]s of playable URIs and ignored positions. Maximum **100**.
      * @param snapshotId The playlist snapshot against which to apply this action. **recommended to have**
      */
+    @Deprecated("Spotify ignores positions and removes all occurrences. Use the overload that takes playable URIs.", level = DeprecationLevel.WARNING)
     public suspend fun removePlayablesFromClientPlaylist(
         playlist: String,
         vararg playables: Pair<PlayableUri, SpotifyPlayablePositions>,

@@ -5,7 +5,6 @@ package com.adamratzman.spotify.priv
 
 import com.adamratzman.spotify.AbstractTest
 import com.adamratzman.spotify.SpotifyClientApi
-import com.adamratzman.spotify.SpotifyException
 import com.adamratzman.spotify.endpoints.client.SpotifyPlayablePositions
 import com.adamratzman.spotify.models.Playlist
 import com.adamratzman.spotify.models.SimplePlaylist
@@ -141,6 +140,7 @@ class ClientPlaylistApiTest : AbstractTest<SpotifyClientApi>() {
         tearDown()
     }
 
+    @Suppress("DEPRECATION")
     @Test
     fun testRemovePlaylistPlayables(): TestResult = runTestOnDefaultDispatcher {
         buildApi<SpotifyClientApi>(::testRemovePlaylistPlayables.name)
@@ -158,13 +158,13 @@ class ClientPlaylistApiTest : AbstractTest<SpotifyClientApi>() {
             playableUriTwo
         )
 
-        assertTrue(api.playlists.getPlaylistTracks(createdPlaylist!!.id).items.size == 4)
+        assertEquals(4, api.playlists.getPlaylistItems(createdPlaylist!!.id).items.size)
 
         api.playlists.removePlayableFromClientPlaylist(createdPlaylist!!.id, playableUriOne)
 
         assertEquals(
             listOf(playableUriTwo, playableUriTwo),
-            api.playlists.getPlaylistTracks(createdPlaylist!!.id).items.map { it.track?.uri }
+            api.playlists.getPlaylistItems(createdPlaylist!!.id).items.map { it.item?.uri }
         )
 
         api.playlists.addPlayableToClientPlaylist(createdPlaylist!!.id, playableUriOne)
@@ -176,8 +176,8 @@ class ClientPlaylistApiTest : AbstractTest<SpotifyClientApi>() {
         )
 
         assertEquals(
-            listOf(playableUriTwo, playableUriOne),
-            api.playlists.getPlaylistTracks(createdPlaylist!!.id).items.map { it.track?.uri }
+            listOf(playableUriOne),
+            api.playlists.getPlaylistItems(createdPlaylist!!.id).items.map { it.item?.uri }
         )
 
         api.playlists.setClientPlaylistPlayables(
@@ -190,7 +190,7 @@ class ClientPlaylistApiTest : AbstractTest<SpotifyClientApi>() {
 
         api.playlists.removePlayablesFromClientPlaylist(createdPlaylist!!.id, playableUriOne, playableUriTwo)
 
-        assertTrue(api.playlists.getPlaylistTracks(createdPlaylist!!.id).items.isEmpty())
+        assertTrue(api.playlists.getPlaylistItems(createdPlaylist!!.id).items.isEmpty())
 
         api.playlists.setClientPlaylistPlayables(
             createdPlaylist!!.id,
@@ -207,17 +207,7 @@ class ClientPlaylistApiTest : AbstractTest<SpotifyClientApi>() {
             Pair(playableUriTwo, SpotifyPlayablePositions(0))
         )
 
-        assertEquals(
-            listOf(playableUriOne, playableUriTwo, playableUriTwo),
-            api.playlists.getPlaylistTracks(createdPlaylist!!.id).items.map { it.track?.uri }
-        )
-
-        assertFailsWith<SpotifyException.BadRequestException> {
-            api.playlists.removePlayablesFromClientPlaylist(
-                createdPlaylist!!.id,
-                Pair(playableUriOne, SpotifyPlayablePositions(3))
-            )
-        }
+        assertTrue(api.playlists.getPlaylistItems(createdPlaylist!!.id).items.isEmpty())
 
         tearDown()
     }
