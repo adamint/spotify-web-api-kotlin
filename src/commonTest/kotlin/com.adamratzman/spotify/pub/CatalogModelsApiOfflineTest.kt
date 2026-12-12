@@ -115,6 +115,18 @@ class CatalogModelsApiOfflineTest {
         }
     }
 
+    @Test
+    fun playlistPreservesThePositionOfAnUnavailablePlayable() {
+        val page = nonstrictJson.decodeFromString<PagingObject<PlaylistTrack>>(
+            """{"href":"test","limit":2,"offset":0,"items":[
+                {"item":{"id":null,"uri":null,"duration_ms":null}},{"item":$track}
+            ]}"""
+        )
+        assertEquals(2, page.items.size)
+        assertNull(page.items[0].item)
+        assertEquals("id", page.items[1].item?.id)
+    }
+
     private fun core(type: String, scheme: String = type): String =
         """"external_urls":{},"href":"test","id":"id","name":"Test","type":"$type","uri":"spotify:$scheme:id""""
 
