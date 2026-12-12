@@ -40,6 +40,17 @@ jobs:
             http://127.0.0.1:8765/v1/artists/sample-artist > /dev/null
           ./gradlew --no-daemon -PincludeSamples=true :samples:desktop:run :samples:java:run \
             :samples:js-browser:jsBrowserTest :samples:android-pkce:assembleDebug :samples:android-pkce:assembleRelease
+      - name: Run a browser app against the staged Wasm variant
+        shell: bash
+        env:
+          SPOTIFY_API_PUBLISH_VERSION: 0.0.0-ci
+        run: |
+          stage="$RUNNER_TEMP/staged-wasm-maven"
+          ./gradlew --no-daemon "-Dmaven.repo.local=$stage" \
+            publishKotlinMultiplatformPublicationToMavenLocal publishWasmJsPublicationToMavenLocal
+          ./gradlew --no-daemon -p samples/wasm-browser "-PsdkRepository=$stage" \
+            "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION" wasmJsDevelopmentExecutableCompileSync
+          npm exec --yes --package=@playwright/cli@0.1.25 -- bash samples/wasm-browser/run.sh
       - name: Retain sample test evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v7

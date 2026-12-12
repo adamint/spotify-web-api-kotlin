@@ -68,6 +68,23 @@ legacy receiver in a PKCE-only app.
 CI also builds the unsigned, minified APK with `./gradlew -PincludeSamples=true :samples:android-pkce:assembleRelease`
 so dependency issues that only show up with R8 fail the sample check.
 
+## Browser Wasm
+
+This standalone app resolves the SDK only from a local Maven repository. It makes an authenticated artist request
+against the offline fixture and renders the typed response in Chrome. It does not use the Kotlin/JS playback wrapper.
+
+With Chrome installed, stage the SDK and run the same check as CI:
+
+```shell
+export SPOTIFY_API_PUBLISH_VERSION=0.0.0-ci
+sdk_repository="$PWD/build/staged-wasm-maven"
+./gradlew "-Dmaven.repo.local=$sdk_repository" \
+  publishKotlinMultiplatformPublicationToMavenLocal publishWasmJsPublicationToMavenLocal
+./gradlew -p samples/wasm-browser "-PsdkRepository=$sdk_repository" \
+  "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION" wasmJsDevelopmentExecutableCompileSync
+npm exec --yes --package=@playwright/cli@0.1.25 -- bash samples/wasm-browser/run.sh
+```
+
 ## Native
 
 The standalone Native sample resolves the SDK only from a local Maven repository. It sends a playlist edit and

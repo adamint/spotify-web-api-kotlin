@@ -40,8 +40,8 @@ class SampleHandler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--directory", type=Path, default=SAMPLES / "js-browser/build/dist/js/developmentExecutable")
     args = parser.parse_args()
-    directory = SAMPLES / "js-browser/build/dist/js/developmentExecutable"
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), partial(SampleHandler, directory=str(directory)))
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), partial(SampleHandler, directory=str(args.directory)))
     print(f"Offline sample server: http://127.0.0.1:{server.server_port}", flush=True)
     server.serve_forever()
