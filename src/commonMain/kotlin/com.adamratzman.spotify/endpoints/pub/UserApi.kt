@@ -17,6 +17,7 @@ import com.adamratzman.spotify.utils.encodeUrl
 public open class UserApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
      * Get public profile information about a Spotify user.
+     * Unavailable on the Personal tier since February 2026. There is no replacement on that tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/users-profile/get-users-profile/)**
      *
@@ -24,6 +25,7 @@ public open class UserApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return All publicly-available information about the user
      */
+    @Deprecated("Not available on Spotify's Personal tier since February 2026; no replacement.")
     public suspend fun getProfile(user: String): SpotifyPublicUser? = catch(/* some incorrect user ids will return 500 */ catchInternalServerError = true) {
         get(endpointBuilder("/users/${UserUri(user).id.encodeUrl()}").toString())
             .toObject(SpotifyPublicUser.serializer(), api, json)
