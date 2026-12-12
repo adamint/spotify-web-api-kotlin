@@ -2,6 +2,7 @@
 
 import com.fasterxml.jackson.databind.json.JsonMapper
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
@@ -112,6 +113,12 @@ kotlin {
         binaries.executable()
     }
 
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        browser()
+        mavenPublication { setupPom(artifactId) }
+    }
+
     macosX64 {
         mavenPublication { setupPom(artifactId) }
     }
@@ -161,7 +168,6 @@ kotlin {
                 api(libs.korlibs.image)
                 api(libs.korlibs.io.vfs)
                 implementation(libs.korlibs.crypto)
-                implementation(libs.kotlinx.datetime)
                 implementation(libs.kotlinx.coroutines.core)
             }
         }
@@ -180,6 +186,7 @@ kotlin {
 
             dependencies {
                 implementation(libs.android.retrofuture)
+                implementation(libs.kotlinx.datetime)
             }
         }
 
@@ -236,6 +243,10 @@ kotlin {
             }
         }
 
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.client.cio)
+        }
+
         androidMain {
             dependsOn(commonJvmLikeMain)
 
@@ -268,6 +279,7 @@ kotlin {
             dependsOn(commonMain.get())
 
             dependencies {
+                implementation(libs.kotlinx.datetime)
                 implementation(libs.ktor.client.curl)
             }
         }
@@ -311,6 +323,7 @@ kotlin {
             dependsOn(commonMain.get())
 
             dependencies {
+                implementation(libs.kotlinx.datetime)
                 implementation(libs.ktor.client.ios)
             }
         }

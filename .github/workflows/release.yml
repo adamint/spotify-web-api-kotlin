@@ -108,6 +108,7 @@ jobs:
               "spotify-api-kotlin-android": ".aar",
               "spotify-api-kotlin-jvm": ".jar",
               "spotify-api-kotlin-js": ".klib",
+              "spotify-api-kotlin-wasm-js": ".klib",
               "spotify-api-kotlin-macosx64": ".klib",
               "spotify-api-kotlin-linuxx64": ".klib",
               "spotify-api-kotlin-mingwx64": ".klib",
