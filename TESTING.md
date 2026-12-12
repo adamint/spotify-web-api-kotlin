@@ -50,19 +50,22 @@ Use the wrapper for focused targets, for example `./gradlew jvmTest` or `./gradl
 
 To output all http requests to the console, set the `SPOTIFY_LOG_HTTP`=true environment variable.
 
-To build the maven artifact locally, you will need to follow these steps:
-- Create `gradle.properties` if it doesn't exist already.
-- Follow [this guide](https://gist.github.com/phit/bd3c6d156a2fa5f3b1bc15fa94b3256c). Instead of `.gpg` extension, use `.kbx` for your secring.
-- Run `./gradlew publishToMavenLocal`
+On macOS with Xcode and the Android SDK installed, stage every Maven publication locally. Signing is not required:
 
-You can use this artifact to test locally by adding the `mavenLocal()` repository in any local gradle project.
+```shell
+SPOTIFY_API_PUBLISH_VERSION=0.0.0-local ./gradlew --no-daemon nmcpPublishAggregationToValidationRepository
+```
+
+In a separate Gradle app, point a Maven repository at this checkout's `build/nmcp-validation` and depend on
+version `0.0.0-local`.
 
 To build the API reference and authored docs site, run:
 
 ```shell
 ./gradlew --no-daemon dokkaGeneratePublicationHtml
 python -m pip install -r requirements-docs.txt
-python -m mkdocs build --strict
+python -m zensical build --strict
 ```
 
-Dokka output is written to `build/dokka`; the authored site is written to `build/docs-site`.
+Dokka writes to `build/dokka` and Zensical writes to `build/docs-site`. Docs CI builds both on pull requests
+and deploys to GitHub Pages after a successful build on `main`.
