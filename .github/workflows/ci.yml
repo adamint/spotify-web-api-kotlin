@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Java 21
         uses: actions/setup-java@v6
         with:
@@ -31,7 +31,7 @@ jobs:
       - name: Run offline JVM regressions
         run: ./gradlew --no-daemon -PfastJvm=true fastTest
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Test changelog triage offline
