@@ -17,11 +17,15 @@ internal expect fun formatDate(date: Long): String
 
 internal fun jsonMap(vararg pairs: Pair<String, JsonElement>) = pairs.toMap().toMutableMap()
 
-internal suspend inline fun <T> catch(catchInternalServerError: Boolean = false, crossinline function: suspend () -> T): T? {
+internal suspend inline fun <T> catch(
+    catchInternalServerError: Boolean = false,
+    catchBadRequest: Boolean = true,
+    crossinline function: suspend () -> T
+): T? {
     return try {
         function()
     } catch (e: SpotifyException.BadRequestException) {
-        val shouldCatch = e.statusCode in listOf(400, 404) ||
+        val shouldCatch = e.statusCode == 404 || (catchBadRequest && e.statusCode == 400) ||
             (catchInternalServerError && e.statusCode in 500..599)
         if (!shouldCatch) throw e
         null

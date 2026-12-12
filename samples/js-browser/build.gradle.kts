@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
 }
@@ -12,17 +14,17 @@ kotlin {
             commonWebpackConfig {
                 outputFileName = "sample.js"
             }
-            testTask {
-                useKarma {
-                    useChromeHeadless()
-                }
+            @OptIn(ExperimentalJsTestDsl::class)
+            test {
+                chromium()
             }
         }
         binaries.executable()
     }
     sourceSets {
+        jsMain { kotlin.srcDir("../catalog") }
         jsMain.dependencies {
-            implementation(project(":"))
+            implementation(providers.gradleProperty("sdkVersion").orNull?.let { "com.adamratzman:spotify-api-kotlin-core:$it" } ?: project(":"))
             implementation(libs.kotlinx.coroutines.core)
         }
         jsTest.dependencies {

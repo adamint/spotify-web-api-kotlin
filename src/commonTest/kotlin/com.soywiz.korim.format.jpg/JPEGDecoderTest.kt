@@ -1,8 +1,8 @@
 /* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
 package com.soywiz.korim.format.jpg
 
-import com.soywiz.korim.bitmap.Bitmap32
-import com.soywiz.korim.color.RGBA
+import korlibs.image.bitmap.Bitmap32
+import korlibs.image.color.RGBA
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -10,6 +10,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class JPEGDecoderTest {
+    @Test
+    fun imageFormatRoundTripsAnExifOrientedImage() {
+        val oriented = JPEG.decode(withApp1(exif(6))).toBMP32()
+        assertDimensions(oriented, HEIGHT, WIDTH, "EXIF decode")
+        val roundTrip = JPEG.decode(JPEG.encode(oriented)).toBMP32()
+        assertDimensions(roundTrip, HEIGHT, WIDTH, "JPEG round trip")
+    }
+
     @Test
     fun decodesWithoutApp1() {
         assertDimensions(original, WIDTH, HEIGHT, "No APP1")

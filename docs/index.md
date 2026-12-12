@@ -12,6 +12,5 @@ The generated Kotlin API reference is published alongside these guides at
 - [Migrate from an earlier release](guides/migration.md)
 - [Run tests and build documentation](guides/testing.md)
 
-The repository's [README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/README.md),
-[migration notes](https://github.com/adamint/spotify-web-api-kotlin/blob/main/MIGRATION.md), and
+The repository's [README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/README.md) and
 [testing guide](https://github.com/adamint/spotify-web-api-kotlin/blob/main/TESTING.md) have the full setup details.

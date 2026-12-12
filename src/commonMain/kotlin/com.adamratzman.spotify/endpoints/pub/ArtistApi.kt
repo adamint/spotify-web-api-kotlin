@@ -108,7 +108,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * Contains only up to **10** tracks with *no* [CursorBasedPagingObject] to go between top track pages. Thus, only the top
      * 10 are exposed
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/artists/get-artists-top-tracks/)**
+     * **[API reference](https://developer.spotify.com/business/documentation/web-api/reference/get-an-artists-top-tracks)**
      *
      * @param artist The id or uri for the artist.
      * @param market The country ([Market]) to search. Unlike endpoints with optional Track Relinking, the Market is **not** optional.
@@ -118,7 +118,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      */
     public suspend fun getArtistTopTracks(artist: String, market: Market = Market.US): List<Track> = get(
         endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/top-tracks").with(
-            "country",
+            "market",
             market.getSpotifyId()
         ).toString()
     ).toInnerArray(ListSerializer(Track.serializer()), "tracks", json)

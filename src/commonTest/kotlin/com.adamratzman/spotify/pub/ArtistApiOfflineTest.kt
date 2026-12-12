@@ -190,7 +190,7 @@ class ArtistApiOfflineTest {
         val mockHttpClient = HttpClient(MockEngine { request ->
             requests += RequestedTopTracksEndpoint(
                 path = request.url.encodedPath,
-                country = request.url.parameters["country"]
+                market = request.url.parameters["market"]
             )
             respond(artistTopTracksResponse, HttpStatusCode.OK)
         }) {
@@ -240,7 +240,7 @@ class ArtistApiOfflineTest {
 
     private data class RequestedTopTracksEndpoint(
         val path: String,
-        val country: String?
+        val market: String?
     )
 
     private fun artistsResponse(ids: List<String>): String =

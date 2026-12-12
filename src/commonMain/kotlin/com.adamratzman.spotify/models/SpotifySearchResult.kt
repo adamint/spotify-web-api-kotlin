@@ -13,6 +13,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.jvm.JvmName
+import kotlin.jvm.JvmOverloads
 
 /**
  * Available filters that Spotify allows in search, in addition to filtering by object type.
@@ -38,7 +40,7 @@ public enum class SearchFilterType(public val id: String) {
 public data class SearchFilter(val filterType: SearchFilterType, val filterValue: String)
 
 @Serializable
-public data class SpotifySearchResult(
+public data class SpotifySearchResult @JvmOverloads constructor(
     val albums: PagingObject<SimpleAlbum>? = null,
     val artists: PagingObject<Artist>? = null,
     val playlists: PagingObject<SimplePlaylist>? = null,
@@ -48,24 +50,17 @@ public data class SpotifySearchResult(
     @SerialName("best_match") val bestMatch: SpotifySearchBestMatch? = null,
     val audiobooks: PagingObject<SimpleAudiobook>? = null
 ) {
-    public constructor(
+    // Keep the Java overloads out of Kotlin's generated copy overload set.
+    @JvmName("copy")
+    @JvmOverloads
+    internal fun copyForJava(
         albums: PagingObject<SimpleAlbum>?,
         artists: PagingObject<Artist>?,
         playlists: PagingObject<SimplePlaylist>?,
         tracks: PagingObject<Track>?,
         episodes: NullablePagingObject<SimpleEpisode>?,
         shows: NullablePagingObject<SimpleShow>?,
-        bestMatch: SpotifySearchBestMatch?
-    ) : this(albums, artists, playlists, tracks, episodes, shows, bestMatch, null)
-
-    public fun copy(
-        albums: PagingObject<SimpleAlbum>?,
-        artists: PagingObject<Artist>?,
-        playlists: PagingObject<SimplePlaylist>?,
-        tracks: PagingObject<Track>?,
-        episodes: NullablePagingObject<SimpleEpisode>?,
-        shows: NullablePagingObject<SimpleShow>?,
-        bestMatch: SpotifySearchBestMatch?
+        bestMatch: SpotifySearchBestMatch? = this.bestMatch
     ): SpotifySearchResult = copy(albums, artists, playlists, tracks, episodes, shows, bestMatch, audiobooks)
 }
 

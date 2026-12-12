@@ -1,7 +1,8 @@
 # Run the SDK as a consumer
 
-These samples depend on the SDK project, not copied SDK internals. They make real HTTP requests to local fixtures and
-decode the response through the SDK. No Spotify credentials or live account are used.
+The sample workflow runs against the SDK staged in a local Maven repository. For local iteration, JVM, Java,
+Kotlin/JS, and Android can also use a Gradle project dependency. The offline checks make real HTTP requests
+to local fixtures without a real Spotify token.
 
 Use JDK 17. The full Gradle build, including the Java and browser commands below, also configures the Android target.
 Install Android API 36 and build-tools 36.0.0 and set `ANDROID_HOME` or `sdk.dir` in the ignored `local.properties` file.
@@ -36,16 +37,99 @@ an `Artist` with the expected ID and name. It uses a dummy token, not Spotify cr
 python3 samples/serve.py
 ```
 
-Open <http://127.0.0.1:8765> and click **Load artist**. The result must say `PASS: browser offline sample`.
+Open <http://127.0.0.1:8765> and search for `sample`. The app follows the next-page URL and loads details for
+the first artist. Try `no results` and `unavailable` to see the empty and error states, then search again.
 The server binds only to loopback and accepts only the dummy sample token. Stop it with Ctrl+C.
 
-With the same server running, execute the actual button interaction in headless Chrome:
+With the same server running, verify those interactions in headless Chromium:
 
 ```shell
 ./gradlew -PincludeSamples=true :samples:js-browser:jsBrowserTest
 ```
 
-Chrome must be installed. Set `CHROME_BIN` if it is not discoverable.
+Gradle downloads Playwright's Chromium on the first run. On Linux, install the
+[Playwright system dependencies](https://playwright.dev/docs/browsers#install-system-dependencies) if Chromium cannot start.
+
+## Android PKCE
+
+Build and install the app on an Android device or emulator:
+
+```shell
+./gradlew -PincludeSamples=true :samples:android-pkce:installDebug
+adb shell am start -n com.adamratzman.spotify.samples.pkce/.MainActivity
+adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE \
+  -d 'spotify-api-kotlin-sample://callback?error=access_denied'
+adb logcat -d -s SpotifyPkceSample:I
+```
+
+The callback should open `CallbackActivity` and log `Spotify sign-in did not complete`. This checks the merged
+manifest and callback delivery without authenticating. For real login, register `spotify-api-kotlin-sample://callback`
+in your Spotify app settings and rebuild with `-PspotifySampleClientId=<client-id>`, then tap **Sign in with Spotify**.
+After login, the app uses the stored PKCE session to load your Spotify profile. **Sign out** clears the sample's
+local session; it does not revoke access in your Spotify account.
+See the [Android guide](../README_ANDROID.md#pkce-auth) for the manifest setup, including how to remove the unused
+legacy receiver in a PKCE-only app.
+
+To exercise the profile screen without a Spotify account, run `python3 samples/serve.py` on your computer, then
+`adb reverse tcp:8765 tcp:8765`. In the debug app built **without** a client ID, tap **Load offline profile**.
+It should show `Signed in as Offline Spotify Listener`. Remove the bridge with `adb reverse --remove tcp:8765`.
+
+CI also builds the unsigned, minified APK with `./gradlew -PincludeSamples=true :samples:android-pkce:assembleRelease`
+so dependency issues that only show up with R8 fail the sample check.
+
+## Browser Wasm
+
+This standalone app resolves the SDK only from a local Maven repository. It runs the same catalog search, pagination,
+and artist details as the JS app, including empty and error states. It does not use the Kotlin/JS playback wrapper.
+
+With Chrome installed, stage the SDK and run the same check as CI:
+
+```shell
+export SPOTIFY_API_PUBLISH_VERSION=0.0.0-ci
+sdk_repository="$PWD/build/staged-wasm-maven"
+./gradlew "-Dmaven.repo.local=$sdk_repository" \
+  publishKotlinMultiplatformPublicationToMavenLocal publishWasmJsPublicationToMavenLocal
+./gradlew -p samples/wasm-browser "-PsdkRepository=$sdk_repository" \
+  "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION" wasmJsDevelopmentExecutableCompileSync
+npm exec --yes --package=@playwright/cli@0.1.25 -- bash samples/wasm-browser/run.sh
+```
+
+## Native
+
+The standalone Native sample resolves the SDK only from a local Maven repository. It sends a playlist edit and
+removal over real loopback HTTP. The fixture checks authorization and both JSON bodies, and the sample checks the
+returned snapshot. No Spotify credentials are needed.
+
+On Linux x64, stage the SDK and run the sample:
+
+```shell
+export SPOTIFY_API_PUBLISH_VERSION=0.0.0-ci
+sdk_repository="$PWD/build/staged-native-maven"
+./gradlew "-Dmaven.repo.local=$sdk_repository" \
+  publishKotlinMultiplatformPublicationToMavenLocal publishLinuxX64PublicationToMavenLocal
+python3 samples/native/run_with_fixture.py \
+  ./gradlew --rerun-tasks -p samples/native linuxX64Test \
+  "-PsdkRepository=$sdk_repository" "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION"
+```
+
+CI stages and runs the same consumer on Windows x64 and the Intel iOS simulator. A skipped test fails the
+sample check if it never sends the expected requests.
+
+## Use the staged SDK in the other samples
+
+```shell
+export SPOTIFY_API_PUBLISH_VERSION=0.0.0-ci
+sdk_repository="$PWD/build/staged-sample-maven"
+./gradlew "-Dmaven.repo.local=$sdk_repository" \
+  publishKotlinMultiplatformPublicationToMavenLocal publishJvmPublicationToMavenLocal \
+  publishAndroidPublicationToMavenLocal publishJsPublicationToMavenLocal
+./gradlew -PincludeSamples=true "-PsdkRepository=$sdk_repository" \
+  "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION" :samples:desktop:run :samples:java:run \
+  :samples:android-pkce:assembleDebug
+```
+
+With the fixture running, add `:samples:js-browser:jsBrowserTest` to run the JS app against its staged variant.
+Provide both staging properties; a missing SDK artifact fails resolution instead of falling back to the project.
 
 ## Performance check
 
@@ -58,15 +142,14 @@ This warms the request builder, then reports the median of five 10,000-operation
 no machine-dependent timing assertion.
 
 On one local macOS/JDK 17 run, the header-merge change reduced the median from 21,096 to 13,393 ns/op with this workload.
-The fast build's test-compilation task dropped from 1.513s to 0.522s after excluding suites it never executes; all
-19 selected tests still run. Both compilation profiles used `--rerun-tasks --no-build-cache --profile`. These are local
-measurements, not guarantees for other machines or cold builds.
+The fast build's test-compilation task dropped from 1.513s to 0.522s with the 19 tests selected at the time.
+Both compilation profiles used `--rerun-tasks --no-build-cache --profile`. Fast CI now runs all offline API suites,
+so those timings are not a baseline for the current suite.
 
 Samples are configured only with `-PincludeSamples=true`; normal SDK builds do not configure them.
 
 ## What this proves
 
-These runs cover consumer compilation, actual JVM/browser HTTP engines, authorization headers, typed deserialization,
-the Java continuation callback, JVM response caching, and the browser button/result interaction. They do not prove
-live Spotify authentication, scopes, quota/tier access, playback, or release publication. Those require separate
-credentialed integration runs.
+The offline runs cover staged artifacts, JVM and browser HTTP, pagination, typed responses, the Java continuation
+callback, JVM response caching, Android profile and PKCE callback delivery, and Native playlist writes. They do not prove
+live Spotify authentication, scopes, quota/tier access, playback, or release publication.

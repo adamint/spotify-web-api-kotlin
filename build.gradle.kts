@@ -1,7 +1,9 @@
 @file:Suppress("UnstableApiUsage")
 
 import com.fasterxml.jackson.databind.json.JsonMapper
+import org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
@@ -101,15 +103,19 @@ kotlin {
                 output.libraryTarget = Target.UMD
             }
 
-            testTask {
-                useKarma {
-                    useChromeHeadless()
-                    webpackConfig.cssSupport { isEnabled = true }
-                }
+            @OptIn(ExperimentalJsTestDsl::class)
+            test {
+                chromium()
             }
         }
 
         binaries.executable()
+    }
+
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        browser()
+        mavenPublication { setupPom(artifactId) }
     }
 
     macosX64 {
@@ -158,9 +164,9 @@ kotlin {
             dependencies {
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.ktor.client.core)
-                implementation(libs.korlibs.krypto)
-                implementation(libs.korlibs.korim)
-                implementation(libs.kotlinx.datetime)
+                api(libs.korlibs.image)
+                api(libs.korlibs.io.vfs)
+                implementation(libs.korlibs.crypto)
                 implementation(libs.kotlinx.coroutines.core)
             }
         }
@@ -179,6 +185,7 @@ kotlin {
 
             dependencies {
                 implementation(libs.android.retrofuture)
+                implementation(libs.kotlinx.datetime)
             }
         }
 
@@ -235,6 +242,10 @@ kotlin {
             }
         }
 
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.client.cio)
+        }
+
         androidMain {
             dependsOn(commonJvmLikeMain)
 
@@ -247,6 +258,10 @@ kotlin {
                 implementation(libs.ktor.client.okhttp)
                 implementation(libs.androidx.security.crypto)
                 implementation(libs.androidx.appcompat)
+                implementation(libs.androidx.lifecycle.runtime)
+                implementation(libs.androidx.lifecycle.viewmodel)
+                // Tink's Android POM omits these annotation classes, which R8 needs when shrinking the app.
+                runtimeOnly(libs.error.prone.annotations)
             }
         }
 
@@ -265,6 +280,7 @@ kotlin {
             dependsOn(commonMain.get())
 
             dependencies {
+                implementation(libs.kotlinx.datetime)
                 implementation(libs.ktor.client.curl)
             }
         }
@@ -308,6 +324,7 @@ kotlin {
             dependsOn(commonMain.get())
 
             dependencies {
+                implementation(libs.kotlinx.datetime)
                 implementation(libs.ktor.client.ios)
             }
         }
@@ -338,7 +355,7 @@ kotlin {
 }
 
 extensions.getByType(YarnRootExtension::class.java).apply {
-    // Patch vulnerable Kotlin/JS tooling dependencies without changing older Karma package ranges.
+    // Keep Kotlin/JS tooling on patched transitive dependencies.
     resolution("**/mocha/diff", "8.0.3")
     resolution("**/mocha/glob", "14.0.6")
     resolution("**/ajv/glob", "14.0.6")
@@ -347,7 +364,6 @@ extensions.getByType(YarnRootExtension::class.java).apply {
     resolution("**/fdir/glob", "14.0.6")
     resolution("**/tinyglobby/glob", "14.0.6")
     resolution("**/mocha/minimatch", "11.0.10")
-    resolution("**/karma-webpack/minimatch", "11.0.10")
     resolution("**/mocha/serialize-javascript", "7.1.3")
     resolution("ws", "8.23.1")
 }
@@ -409,7 +425,8 @@ tasks {
         filter {
             includeTestsMatching("com.adamratzman.spotify.FastJvmRegressionTest")
             includeTestsMatching("com.adamratzman.spotify.SpotifyApiContractRegressionTest")
-            includeTestsMatching("com.adamratzman.spotify.pub.PublicTracksApiOfflineTest")
+            includeTestsMatching("com.adamratzman.spotify.*ApiOfflineTest")
+            includeTestsMatching("com.soywiz.korim.format.jpg.JPEGDecoderTest")
         }
         useJUnit()
     }

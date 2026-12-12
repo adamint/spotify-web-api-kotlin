@@ -37,6 +37,9 @@ public class SpotifyDefaultCredentialStore(
     applicationContext: Context
 ) {
     public companion object {
+        private val pkceVerifierLock = Any()
+        private const val pkceStateKey = "spotifyCurrentPkceState"
+
         /**
          * The key used with spotify scope string in [EncryptedSharedPreferences]
          */
@@ -128,8 +131,37 @@ public class SpotifyDefaultCredentialStore(
      */
     public var currentSpotifyPkceCodeVerifier: String?
         get() = encryptedPreferences.getString(SpotifyCurrentPkceCodeVerifierKey, null)
-        set(value) = encryptedPreferences.edit().putString(SpotifyCurrentPkceCodeVerifierKey, value)
-            .apply()
+        set(value) {
+            synchronized(pkceVerifierLock) {
+                encryptedPreferences.edit()
+                    .putString(SpotifyCurrentPkceCodeVerifierKey, value)
+                    .remove(pkceStateKey)
+                    .apply()
+            }
+        }
+
+    internal fun saveSpotifyPkceAttempt(verifier: String, state: String) {
+        synchronized(pkceVerifierLock) {
+            encryptedPreferences.edit()
+                .putString(SpotifyCurrentPkceCodeVerifierKey, verifier)
+                .putString(pkceStateKey, state)
+                .apply()
+        }
+    }
+
+    internal fun consumeSpotifyPkceCodeVerifier(callbackState: String?): String? = synchronized(pkceVerifierLock) {
+        val verifier = currentSpotifyPkceCodeVerifier ?: return@synchronized null
+        val expectedState = encryptedPreferences.getString(pkceStateKey, null) ?: return@synchronized null
+        check(callbackState == expectedState) { "Spotify callback state did not match the pending login." }
+        val cleared = encryptedPreferences.edit()
+            .remove(SpotifyCurrentPkceCodeVerifierKey)
+            .remove(pkceStateKey)
+            .commit()
+        check(cleared) {
+            "Could not clear the Spotify PKCE verifier. Start Spotify login again."
+        }
+        verifier
+    }
 
     /**
      * Get/set the Spotify [Token] obtained from [spotifyToken].
@@ -203,7 +235,7 @@ public class SpotifyDefaultCredentialStore(
             val previousAfterTokenRefresh = spotifyApiOptions.afterTokenRefresh
             spotifyApiOptions.afterTokenRefresh = {
                 spotifyToken = this.token
-                logToConsole("Refreshed Spotify PKCE token in credential store... $token")
+                logToConsole("Refreshed Spotify PKCE token in credential store.")
                 previousAfterTokenRefresh?.invoke(this)
             }
         }

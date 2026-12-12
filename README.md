@@ -1,8 +1,8 @@
 # Kotlin Spotify Web API
 
 A Kotlin Multiplatform client for the [Spotify Web API](https://developer.spotify.com/documentation/web-api/).
-Use it from Kotlin on JVM, Android, JS (browser), or Native (iOS and x64 macOS, Linux, and Windows).
-Java apps use the JVM target.
+Use it from Kotlin on JVM, Android, browser JS, or Native (iOS and x64 macOS, Linux, and Windows).
+Wasm JS support starts in 5.0.0. Java apps use the JVM target.
 
 ## Install
 
@@ -62,7 +62,7 @@ to `release` or `debug`, whichever fits your build.
 - **Track relinking:** Pass a `market` where the endpoint supports it. If Spotify returns a replacement track,
   `linkedTrack` (the `linked_from` response field) identifies the original track, not the replacement.
 - **Browser playback:** Kotlin/JS wraps Spotify's [Web Playback SDK](https://developer.spotify.com/documentation/web-playback-sdk/reference/).
-  Wait for `onSpotifyWebPlaybackSDKReady` before creating a `Player`.
+  Wait for `onSpotifyWebPlaybackSDKReady` before creating a `Player`. Wasm JS supports the Web API, not the playback wrapper.
 
 ## Contributing
 
