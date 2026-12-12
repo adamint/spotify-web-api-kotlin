@@ -75,7 +75,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @param artist The artist id or uri
      * @param market Supply this parameter to limit the response to one particular geographical market.
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit The number of objects to return (0–10). Omit to use Spotify's default of 5.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      * @param include List of keywords that will be used to filter the response. If not supplied, all album groups will be returned.
      *
@@ -84,17 +84,18 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      */
     public suspend fun getArtistAlbums(
         artist: String,
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = null,
         offset: Int? = null,
         market: Market? = null,
         vararg include: AlbumInclusionStrategy
-    ): PagingObject<SimpleAlbum> = get(
-        endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/albums").with("limit", limit).with(
-            "offset",
-            offset
-        ).with("market", market?.getSpotifyId())
-            .with("include_groups", include.joinToString(",") { it.keyword }).toString()
-    ).toNonNullablePagingObject(SimpleAlbum.serializer(), null, api, json)
+    ): PagingObject<SimpleAlbum> {
+        require(limit == null || limit in 0..10) { "Artist albums limit must be between 0 and 10." }
+        return get(
+            endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/albums").with("limit", limit)
+                .with("offset", offset).with("market", market?.getSpotifyId())
+                .with("include_groups", include.joinToString(",") { it.keyword }).toString()
+        ).toNonNullablePagingObject(SimpleAlbum.serializer(), null, api, json)
+    }
 
     /**
      * Describes object types to include when finding albums
