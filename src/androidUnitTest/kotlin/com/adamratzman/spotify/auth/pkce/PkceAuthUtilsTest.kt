@@ -17,6 +17,13 @@ class PkceAuthUtilsTest {
     }
 
     @Test
+    fun recognizesResponsesAfterOtherQueryParameters() {
+        assertTrue("$redirect?state=sample&code=sample".matchesSpotifyPkceCallback(redirect))
+        assertTrue("$redirect/?state=sample&error=access_denied".matchesSpotifyPkceCallback(redirect))
+        assertFalse("$redirect?state=sample#fragment&code=sample".matchesSpotifyPkceCallback(redirect))
+    }
+
+    @Test
     fun rejectsOtherHostsPathsAndResponseTypes() {
         assertFalse("my-app-login://callback-other?code=sample".matchesSpotifyPkceCallback(redirect))
         assertFalse("$redirect/other?code=sample".matchesSpotifyPkceCallback(redirect))

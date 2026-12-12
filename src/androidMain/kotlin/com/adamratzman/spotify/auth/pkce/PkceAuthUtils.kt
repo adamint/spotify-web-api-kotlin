@@ -13,7 +13,10 @@ internal fun String?.matchesSpotifyPkceCallback(redirectUri: String): Boolean {
     if (this == null || !startsWith(redirectUri)) return false
 
     val response = substring(redirectUri.length).removePrefix("/")
-    return response.startsWith("?code=") || response.startsWith("?error=")
+    if (!response.startsWith("?")) return false
+
+    return response.substring(1).substringBefore('#').splitToSequence('&')
+        .any { it.startsWith("code=") || it.startsWith("error=") }
 }
 
 /**
