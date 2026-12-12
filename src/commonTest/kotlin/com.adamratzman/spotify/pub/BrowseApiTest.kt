@@ -6,6 +6,7 @@ package com.adamratzman.spotify.pub
 import com.adamratzman.spotify.AbstractTest
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyException
+import com.adamratzman.spotify.assumeLiveTest
 import com.adamratzman.spotify.endpoints.pub.TuneableTrackAttribute
 import com.adamratzman.spotify.runTestOnDefaultDispatcher
 import com.adamratzman.spotify.utils.Locale
@@ -25,7 +26,9 @@ class BrowseApiTest : AbstractTest<GenericSpotifyApi>() {
     @Test
     fun testGenreSeeds(): TestResult = runTestOnDefaultDispatcher {
         buildApi(::testGenreSeeds.name)
-        assertTrue(api.browse.getAvailableGenreSeeds().isNotEmpty())
+        val seeds = browseIfAvailable("Genre seeds") { api.browse.getAvailableGenreSeeds() }
+            ?: return@runTestOnDefaultDispatcher
+        assertTrue(seeds.isNotEmpty())
     }
 
     @Test
@@ -100,13 +103,15 @@ class BrowseApiTest : AbstractTest<GenericSpotifyApi>() {
     fun testGetRecommendations(): TestResult = runTestOnDefaultDispatcher {
         buildApi(::testGetRecommendations.name)
 
+        browseIfAvailable("Recommendations") {
+            api.browse.getTrackRecommendations(seedArtists = listOf("1kNQXvepPjaPgUfeDAF2h6"))
+        } ?: return@runTestOnDefaultDispatcher
+
         assertFailsWith<SpotifyException.BadRequestException> { api.browse.getTrackRecommendations() }
 
         assertFailsWith<SpotifyException.BadRequestException> {
             api.browse.getTrackRecommendations(seedArtists = listOf("abc"))
         }
-        api.browse.getTrackRecommendations(seedArtists = listOf("1kNQXvepPjaPgUfeDAF2h6"))
-
         assertFailsWith<SpotifyException.BadRequestException> {
             api.browse.getTrackRecommendations(seedTracks = listOf("abc"))
         }
@@ -191,6 +196,15 @@ class BrowseApiTest : AbstractTest<GenericSpotifyApi>() {
 
         assertTrue(TuneableTrackAttribute.values().first().asTrackAttribute(0f).value == 0f)
     }
+
+    private suspend fun <T : Any> browseIfAvailable(endpoint: String, request: suspend () -> T): T? =
+        try {
+            request()
+        } catch (e: SpotifyException.BadRequestException) {
+            if (e.statusCode != 403 && e.statusCode != 404) throw e
+            assumeLiveTest(false, "$endpoint are unavailable for this Spotify app (HTTP ${e.statusCode})")
+            null
+        }
 
     @Test
     fun testTuneableTrackAttributeRejectsNonFiniteValues() {

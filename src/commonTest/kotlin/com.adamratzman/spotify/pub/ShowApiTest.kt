@@ -30,14 +30,13 @@ class ShowApiTest : AbstractTest<GenericSpotifyApi>() {
     fun testGetShows(): TestResult = runTestOnDefaultDispatcher {
         buildApi(::testGetShows.name)
 
-        assertContentEquals(listOf(null, null), api.shows.getShows("hi", "dad", market = market))
+        val showId = "6z4NLXyHPga1UmSJsPK7G1"
+        assertEquals(400, assertFailsWith<BadRequestException> {
+            api.shows.getShows(showId, "j", market = market)
+        }.statusCode)
         assertContentEquals(
-            listOf(null, null),
-            api.shows.getShows("78sdfjsdjfsjdf", "j", market = market).map { it?.id }
-        )
-        assertContentEquals(
-            listOf("Freakonomics Radio"),
-            api.shows.getShows("6z4NLXyHPga1UmSJsPK7G1", market = market).map { it?.name }
+            listOf(showId, showId),
+            api.shows.getShows(showId, showId, market = market).map { it?.id }
         )
     }
 

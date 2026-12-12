@@ -6,6 +6,7 @@ package com.adamratzman.spotify.priv
 import com.adamratzman.spotify.AbstractTest
 import com.adamratzman.spotify.SpotifyClientApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
+import com.adamratzman.spotify.models.SimpleEpisode
 import com.adamratzman.spotify.runTestOnDefaultDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
@@ -16,13 +17,18 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class ClientEpisodeApiTest : AbstractTest<SpotifyClientApi>() {
+    private val showId = "6z4NLXyHPga1UmSJsPK7G1"
+
     @Test
     fun testGetEpisode(): TestResult = runTestOnDefaultDispatcher {
         buildApi<SpotifyClientApi>(::testGetEpisode.name)
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
         assertNull(api.episodes.getEpisode("nonexistant episode"))
-        assertNotNull(api.episodes.getEpisode("3lMZTE81Pbrp0U12WZe27l"))
+        val id = availableEpisodeIds().first()
+        val episode = assertNotNull(api.episodes.getEpisode(id))
+        assertEquals(id, episode.id)
+        assertEquals(showId, episode.show.id)
     }
 
     @Test
@@ -30,12 +36,15 @@ class ClientEpisodeApiTest : AbstractTest<SpotifyClientApi>() {
         buildApi<SpotifyClientApi>(::testGetEpisodes.name)
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
-        assertFailsWith<BadRequestException> { api.episodes.getEpisodes("hi", "dad") }
-        assertFailsWith<BadRequestException> { api.episodes.getEpisodes("1cfOhXP4GQCd5ZFHoSF8gg", "j")[1] }
+        val ids = availableEpisodeIds().take(2)
+        assertEquals(2, ids.size)
+        assertEquals(400, assertFailsWith<BadRequestException> {
+            api.episodes.getEpisodes(ids.first(), "j")
+        }.statusCode)
 
-        assertEquals(
-            listOf("The Great Inflation (Classic)"),
-            api.episodes.getEpisodes("3lMZTE81Pbrp0U12WZe27l").map { it?.name }
-        )
+        assertEquals(ids, api.episodes.getEpisodes(*ids.toTypedArray()).map { it?.id })
     }
+
+    private suspend fun availableEpisodeIds(): List<String> =
+        api.shows.getShowItems(showId).items.filterIsInstance<SimpleEpisode>().map { it.id }
 }
