@@ -35,6 +35,7 @@ For example, `api.artists.getArtist(artistId)` returns a typed `Artist?`.
 
 ## Java
 
+Java apps can depend on `com.adamratzman:spotify-api-kotlin-jvm` with the same version.
 Call Kotlin suspend APIs from Java with `SpotifyContinuation<T>` and implement `onSuccess` and `onFailure`.
 See the [Java sample source](samples/java) and the [executed-samples guide](samples/README.md) for the run commands.
 The repository's Kotlin, browser, and Java consumer samples make HTTP requests to local fixtures and

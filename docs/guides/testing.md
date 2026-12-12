@@ -2,9 +2,10 @@
 
 ## Executed consumers
 
-The `Executed samples` workflow runs a JVM consumer and a headless browser button interaction against local HTTP
-fixtures. Run them locally using `samples/README.md`. These checks exercise the SDK as a project dependency; they do
-not use private SDK test hooks and do not claim live Spotify validation. and documentation builds
+The `Executed samples` workflow runs Kotlin/JVM and Java apps and a headless browser test against local HTTP
+fixtures. See the [samples README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md)
+for the commands. These samples use the SDK as a Gradle project dependency; they do not verify published artifacts
+or authenticate against Spotify.
 
 Use JDK 17 and the Gradle wrapper. The fast JVM suite and API contract tests do not need Spotify credentials:
 
@@ -21,8 +22,9 @@ To build the authored docs site and generated API reference:
 
 ```shell
 python -m pip install -r requirements-docs.txt
-python -m mkdocs build --strict
+python -m zensical build --strict
 ./gradlew --no-daemon dokkaGeneratePublicationHtml
 ```
 
-MkDocs writes to `build/docs-site`; Dokka writes to `build/dokka`.
+Zensical writes to `build/docs-site`; Dokka writes to `build/dokka`. Docs CI builds both on pull requests and
+deploys the combined site to GitHub Pages after a successful build on `main`.
