@@ -8,12 +8,16 @@ import com.adamratzman.spotify.endpoints.client.*
 import com.adamratzman.spotify.endpoints.pub.*
 import com.adamratzman.spotify.http.*
 import com.adamratzman.spotify.models.AuthenticationError
+import com.adamratzman.spotify.models.SpotifyRatelimitedException
 import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.models.TokenValidityResponse
 import com.adamratzman.spotify.models.serialization.nonstrictJson
 import com.adamratzman.spotify.models.serialization.toObject
 import com.adamratzman.spotify.utils.asList
 import com.adamratzman.spotify.utils.base64ByteEncode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlin.jvm.JvmOverloads
 
@@ -180,7 +184,8 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
      *
      * @param makeTestRequest Whether to also make an endpoint request to verify authentication.
      *
-     * @return [TokenValidityResponse] containing whether this token is valid, and if not, an Exception explaining why
+     * @return [TokenValidityResponse]. A 403, 404 or 429 leaves the token presumed valid and reports the
+     * inconclusive probe error in [TokenValidityResponse.exception].
      */
     @JvmOverloads
     public suspend fun isTokenValid(
@@ -195,12 +200,34 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
         if (!makeTestRequest) return TokenValidityResponse(true, null)
 
         return try {
-            browse.getAvailableGenreSeeds()
-            TokenValidityResponse(true, null)
+            // Search works with either type of access token on both tiers. Don't refresh or retry inside the probe.
+            val base = (spotifyApiOptions.proxyBaseUrl ?: spotifyApiBase).trimEnd('/')
+            val request = HttpRequest(
+                "$base/search?q=a&type=track&market=US&limit=1",
+                HttpRequestMethod.GET,
+                null,
+                null,
+                null,
+                listOf(HttpHeader("Authorization", "Bearer ${token.accessToken}"))
+            )
+            val status = withTimeout(spotifyApiOptions.requestTimeoutMillis ?: 100_000L) {
+                request.execute(retryIfInternalServerErrorLeft = 0).responseCode
+            }
+            if (status in 200..299) TokenValidityResponse(true)
+            else probeFailure(BadRequestException("Token validity probe returned HTTP $status.", statusCode = status))
+        } catch (e: TimeoutCancellationException) {
+            TokenValidityResponse(false, SpotifyException.TimeoutException("Token validity probe timed out.", e))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            TokenValidityResponse(false, e)
+            probeFailure(e)
         }
     }
+
+    private fun probeFailure(error: Exception): TokenValidityResponse = TokenValidityResponse(
+        error is SpotifyRatelimitedException || (error as? BadRequestException)?.statusCode in setOf(403, 404, 429),
+        error
+    )
 
     /**
      * Tests whether the current [token] is actually valid. By default, an endpoint is called *once* to verify
@@ -251,7 +278,12 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
 
     public companion object {
         internal suspend fun testTokenValidity(api: GenericSpotifyApi) {
-            if (!api.isTokenValid().isValid) {
+            val result = api.isTokenValid()
+            if (!result.isValid) {
+                val error = result.exception
+                if (error != null && error !is SpotifyException.AuthenticationException &&
+                    (error as? BadRequestException)?.statusCode != 401
+                ) throw error
                 try {
                     api.refreshToken()
                 } catch (e: BadRequestException) {
