@@ -108,7 +108,7 @@ class UtilityTests {
         api.token = api.token.copy(expiresIn = -1)
         val currentToken = api.token
 
-        api.browse.getAvailableGenreSeeds()
+        api.tracks.getTrack("5OT3k9lPxI2jkaryRK3Aop")
 
         assertTrue(test)
         assertTrue(api.token.accessToken != currentToken.accessToken)
@@ -131,17 +131,25 @@ class UtilityTests {
 
     @Test
     fun testResponseSubscriber(): TestResult = runTestOnDefaultDispatcher {
-        buildSpotifyApi(this::class.simpleName!!, ::testPagingObjectGetAllItems.name)?.let { api = it }
-        val options = api!!.spotifyApiOptions
+        val liveApi = assertNotNull(buildSpotifyApi(this::class.simpleName!!, ::testResponseSubscriber.name))
+        val options = liveApi.spotifyApiOptions
         val oldSubscriber = options.httpResponseSubscriber
+        val id = "6DrcMKnfMByc3RhhIvEw0F"
+        var capturedResponse = false
         options.httpResponseSubscriber = { request, response ->
-            assertNotNull(
-                api!!.getCache().entries.singleOrNull { it.key.url == request.url }
-            )
+            assertTrue(request.url.endsWith("/tracks/$id"))
+            assertEquals(200, response.responseCode)
+            assertTrue(response.body.isNotBlank())
+            capturedResponse = true
             oldSubscriber?.invoke(request, response)
         }
-        
-        api!!.tracks.getTrack("6DrcMKnfMByc3RhhIvEw0F")
-        options.httpResponseSubscriber = oldSubscriber
+
+        try {
+            liveApi.tracks.cache.clear()
+            assertNotNull(liveApi.tracks.getTrack(id))
+            assertTrue(capturedResponse)
+        } finally {
+            options.httpResponseSubscriber = oldSubscriber
+        }
     }
 }

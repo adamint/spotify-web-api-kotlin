@@ -3,10 +3,10 @@ package com.adamratzman.spotify.http
 
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyApiOptions
-import com.adamratzman.spotify.SpotifyException.AuthenticationException
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyException.ParseException
 import com.adamratzman.spotify.models.AuthenticationError
+import com.adamratzman.spotify.models.ErrorObject
 import com.adamratzman.spotify.models.ErrorResponse
 import com.adamratzman.spotify.models.SpotifyRatelimitedException
 import com.adamratzman.spotify.models.serialization.nonstrictJson
@@ -128,11 +128,8 @@ public class HttpRequest constructor(
 
                 if (respCode == 429) {
                     val responseBody = response.bodyAsText()
-                    val error = try {
-                        nonstrictJson.decodeFromString(ErrorResponse.serializer(), responseBody).error
-                    } catch (exception: SerializationException) {
-                        throw BadRequestException("Invalid Spotify rate-limit response", statusCode = 429, cause = exception)
-                    }
+                    val error = spotifyError(responseBody, respCode)
+                        ?: throw BadRequestException("Invalid Spotify rate-limit response", statusCode = 429)
                     if (error.reason == "QUOTA_EXCEEDED") {
                         throw BadRequestException(error)
                     }
@@ -146,7 +143,7 @@ public class HttpRequest constructor(
                             retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft
                         )
                     } else {
-                        throw SpotifyRatelimitedException(ratelimit)
+                        throw BadRequestException(error)
                     }
                 }
 
@@ -166,6 +163,8 @@ public class HttpRequest constructor(
                         retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft
                     )
                 }
+
+                spotifyError(body, respCode)?.let { throw BadRequestException(it) }
 
                 val httpResponseToReturn = HttpResponse(
                     responseCode = respCode,
@@ -201,11 +200,7 @@ public class HttpRequest constructor(
                 }
 
                 if (respCode == 429) {
-                    val error = try {
-                        nonstrictJson.decodeFromString(ErrorResponse.serializer(), errorBody).error
-                    } catch (_: SerializationException) {
-                        null
-                    }
+                    val error = spotifyError(errorBody, respCode)
                     val ratelimit = rateLimitDuration(e.response.headers[HttpHeaders.RetryAfter])
                     if (error?.reason == "QUOTA_EXCEEDED" || ratelimit == null) {
                         throw if (error != null) BadRequestException(error) else BadRequestException(e)
@@ -217,7 +212,7 @@ public class HttpRequest constructor(
                             retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft
                         )
                     } else {
-                        throw SpotifyRatelimitedException(ratelimit)
+                        throw if (error != null) BadRequestException(error) else SpotifyRatelimitedException(ratelimit)
                     }
                 }
 
@@ -235,6 +230,8 @@ public class HttpRequest constructor(
                     )
                 }
 
+                spotifyError(errorBody, respCode)?.let { throw BadRequestException(it, e) }
+
                 val error = errorBody.toObject(
                     ErrorResponse.serializer(),
                     api,
@@ -248,11 +245,26 @@ public class HttpRequest constructor(
                         api,
                         api?.spotifyApiOptions?.json ?: nonstrictJson
                     )
-                    throw AuthenticationException(error)
+                    throw BadRequestException(error, e.response.status.value, e)
                 } catch (ignored: ParseException) {
                     throw BadRequestException(e)
                 }
             }
+        }
+    }
+
+    private fun spotifyError(body: String, responseCode: Int): ErrorObject? {
+        if (responseCode !in 200..499 || !body.contains("\"error\"")) return null
+        val error = try {
+            nonstrictJson.decodeFromString(ErrorResponse.serializer(), body).error
+        } catch (_: SerializationException) {
+            return null
+        }
+        return when {
+            responseCode in 400..499 -> error.copy(status = responseCode)
+            // Some catalog batches return an error envelope even when the HTTP status indicates success.
+            error.status in 400..499 -> error
+            else -> null
         }
     }
 

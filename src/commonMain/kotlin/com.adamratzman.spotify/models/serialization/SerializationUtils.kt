@@ -8,12 +8,16 @@ import com.adamratzman.spotify.models.NeedsApi
 import com.adamratzman.spotify.models.NullablePagingObject
 import com.adamratzman.spotify.models.PagingObject
 import com.adamratzman.spotify.models.PagingObjectBase
+import com.adamratzman.spotify.models.SavedEpisode
+import com.adamratzman.spotify.models.SavedTrack
 import com.adamratzman.spotify.models.instantiateLateinitsIfPagingObjects
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlin.reflect.KClass
 
@@ -142,7 +146,7 @@ internal fun <T : Any> String.toNonNullablePagingObject(
 
         val objectString = jsonElement.toString()
         val pagingObject = objectString.parseJson {
-            json.decodeFromString(NullablePagingObject.serializer(tSerializer), this)
+            json.decodeOffsetPage(tClazz, tSerializer, this)
         }
         pagingObject.instantiateLateinitsForPagingObject(tClazz, api)
 
@@ -150,7 +154,7 @@ internal fun <T : Any> String.toNonNullablePagingObject(
     }
 
     try {
-        val pagingObject = this.parseJson { json.decodeFromString(NullablePagingObject.serializer(tSerializer), this) }
+        val pagingObject = this.parseJson { json.decodeOffsetPage(tClazz, tSerializer, this) }
         pagingObject.instantiateLateinitsForPagingObject(tClazz, api)
         return pagingObject
     } catch (jde: SpotifyException.ParseException) {
@@ -168,6 +172,30 @@ internal fun <T : Any> String.toNonNullablePagingObject(
             throw jde
         }
     }
+}
+
+private fun <T : Any> Json.decodeOffsetPage(
+    itemClass: KClass<T>,
+    itemSerializer: KSerializer<T>,
+    body: String
+): NullablePagingObject<T> {
+    val serializer = NullablePagingObject.serializer(itemSerializer)
+    val mediaField = when (itemClass) {
+        SavedEpisode::class -> "episode"
+        SavedTrack::class -> "track"
+        else -> return decodeFromString(serializer, body)
+    }
+    val page = parseToJsonElement(body) as? JsonObject ?: return decodeFromString(serializer, body)
+    val items = page["items"] as? JsonArray ?: return decodeFromJsonElement(serializer, page)
+    val entries = items.map { entry ->
+        val media = (entry as? JsonObject)?.get(mediaField)
+        if (media == JsonNull || (media is JsonObject && media["id"] == JsonNull && media["uri"] == JsonNull)) {
+            JsonNull
+        } else {
+            entry
+        }
+    }
+    return decodeFromJsonElement(serializer, JsonObject(page + ("items" to JsonArray(entries))))
 }
 
 internal inline fun <reified T : Any> String.toNonNullablePagingObject(

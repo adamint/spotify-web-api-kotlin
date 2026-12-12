@@ -20,10 +20,53 @@ import kotlinx.coroutines.test.TestResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ClientLibraryApiOfflineTest {
+    @Test
+    fun savedEpisodePagingSkipsUnavailableEntriesWithoutLosingTheNextPage(): TestResult = runTestOnDefaultDispatcher {
+        val unavailable = """{"added_at":"2026-01-01","episode":{"id":null,"uri":null,"duration_ms":null}}"""
+        val available = """{"added_at":"2026-01-01","episode":{
+            "id":"available","uri":"spotify:episode:available","duration_ms":1,"explicit":false,
+            "href":"test","external_urls":{},"is_externally_hosted":false,"is_playable":true,
+            "languages":[],"name":"Available","type":"episode",
+            "show":{"id":"show","uri":"spotify:show:show","href":"test","external_urls":{},
+            "copyrights":[],"explicit":false,"images":[],"languages":[],"media_type":"audio","name":"Show","type":"show"}
+        }}"""
+        val next = "https://api.spotify.com/v1/me/episodes?offset=2"
+        withMockCatalogApi(MockEngine { request ->
+            assertEquals("/v1/me/episodes", request.url.encodedPath)
+            respond(if (request.url.parameters["offset"] == "2") {
+                catalogPage(listOf(unavailable, available), offset = 2)
+            } else {
+                catalogPage(listOf(unavailable, """{"added_at":"2026-01-01","episode":null}"""), next = next)
+            })
+        }) {
+            val page = catalogClient(SpotifyScope.UserLibraryRead).library.getSavedEpisodes()
+            assertEquals(3, page.total)
+            assertEquals(next, page.next)
+            assertTrue(page.items.isEmpty())
+            val second = assertNotNull(page.getNext())
+            assertEquals(2, second.offset)
+            assertEquals(listOf("available"), second.items.map { it.episode.id })
+            assertEquals(listOf("available"), page.getAllItemsNotNull().map { it.episode.id })
+        }
+    }
+
+    @Test
+    fun savedTracksSkipUnavailableEntriesWithoutChangingPagingMetadata(): TestResult = runTestOnDefaultDispatcher {
+        withMockCatalogApi(MockEngine { request ->
+            assertEquals("/v1/me/tracks", request.url.encodedPath)
+            respond(catalogPage(listOf("""{"added_at":"2026-01-01","track":{"id":null,"uri":null}}""")))
+        }) {
+            val page = catalogClient(SpotifyScope.UserLibraryRead).library.getSavedTracks()
+            assertEquals(1, page.total)
+            assertTrue(page.items.isEmpty())
+        }
+    }
+
     @Test
     fun getSavedAudiobooksReturnsSimplifiedBooksInLibraryOrder(): TestResult = runTestOnDefaultDispatcher {
         val offsets = mutableListOf<String?>()

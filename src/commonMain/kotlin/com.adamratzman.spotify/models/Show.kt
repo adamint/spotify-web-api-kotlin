@@ -48,9 +48,11 @@ public data class SimpleShow(
     @SerialName("languages") private val languagesString: List<String>,
     @SerialName("media_type") val mediaType: String,
     val name: String,
-    val publisher: String,
+    val publisher: String? = null,
     val type: String,
-    override val uri: SpotifyUri
+    override val uri: SpotifyUri,
+    @SerialName("html_description") val htmlDescription: String? = null,
+    @SerialName("total_episodes") val totalEpisodes: Int? = null
 ) : CoreObject() {
     val availableMarkets: List<Market> get() = availableMarketsString.map { Market.valueOf(it) }
 
@@ -105,9 +107,11 @@ public data class Show(
     @SerialName("languages") val languagesString: List<String>,
     @SerialName("media_type") val mediaType: String,
     val name: String,
-    val publisher: String,
+    val publisher: String? = null,
     val type: String,
-    override val uri: ShowUri
+    override val uri: ShowUri,
+    @SerialName("html_description") val htmlDescription: String? = null,
+    @SerialName("total_episodes") val totalEpisodes: Int? = null
 ) : CoreObject() {
     val availableMarkets: List<Market> get() = availableMarketsString.map { Market.valueOf(it) }
 

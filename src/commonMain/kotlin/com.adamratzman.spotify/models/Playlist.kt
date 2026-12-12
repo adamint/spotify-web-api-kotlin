@@ -8,7 +8,12 @@ import com.adamratzman.spotify.utils.Market
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNames
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonTransformingSerializer
 
 /**
  * Simplified Playlist object that can be used to retrieve a full [Playlist]
@@ -97,10 +102,15 @@ public data class PlaylistTrack(
     @OptIn(ExperimentalSerializationApi::class)
     @SerialName("item")
     @JsonNames("track")
-    @Serializable(with = PlayableSerializer::class) val track: Playable? = null,
+    @Serializable(with = PlaylistPlayableSerializer::class) val track: Playable? = null,
     @SerialName("video_thumbnail") val videoThumbnail: VideoThumbnail? = null
 ) {
     val item: Playable? get() = track
+}
+
+internal object PlaylistPlayableSerializer : JsonTransformingSerializer<Playable?>(PlayableSerializer.nullable) {
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        if ((element as? JsonObject)?.get("uri") == JsonNull) JsonNull else element
 }
 
 /**

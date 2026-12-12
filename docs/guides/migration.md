@@ -21,5 +21,29 @@ If your `AbstractSpotifyPkceLoginActivity` subclass overrides `onNewIntent(inten
 `onNewIntent(intent: Intent)` instead. Call `super.onNewIntent(intent)` so the SDK receives the callback.
 See the [Android guide](https://github.com/adamint/spotify-web-api-kotlin/blob/main/README_ANDROID.md#pkce-auth).
 
-Spotify is deprecating Implicit Grant. New browser, Android, desktop, and other public clients should use PKCE.
-See the [authorization guide](authorization.md) and [API compatibility ledger](../api-compatibility.md) for details.
+## Moving off Implicit Grant in 5.0.0
+
+Spotify stopped accepting Implicit Grant on November 27, 2025. In 5.0.0 the old flow entry points remain in
+the library for binary compatibility, but new Kotlin code can't call them.
+
+- Replace `getSpotifyAuthorizationUrl(..., isImplicitGrantFlow = true)` with `getSpotifyPkceAuthorizationUrl`.
+  If you were already using confidential Authorization Code, drop `isImplicitGrantFlow` from the call.
+- Replace `parseSpotifyCallbackHashToToken` with reading `code` and verifying `state` from the callback query.
+  Exchange the code and original verifier with `spotifyClientPkceApi(...).build()`.
+- On Android, extend `AbstractSpotifyPkceLoginActivity` and launch it with `startSpotifyClientPkceLoginActivity`.
+  Read saved PKCE credentials with `getSpotifyClientPkceApi`.
+- If you already have a valid access token from another flow, replace `spotifyImplicitGrantApi` with
+  `spotifyClientApi(clientId, null, null, token).build()` in a coroutine.
+
+Update any `localhost` redirect in both your app and the Spotify dashboard. Use HTTPS, a custom scheme,
+or an HTTP loopback IP literal such as `http://127.0.0.1:8888/callback`. See the
+[authorization guide](authorization.md) for the full PKCE flow.
+
+Authorization URL builders now encode query values. Pass `redirectUri`, `state`, and `codeChallenge` as-is;
+don't percent-encode them before calling the builder.
+
+## Restoring access tokens
+
+Raw `tokenString` values now have unknown expiry, not a fresh hour. If you save access tokens yourself, keep their
+original expiration time and pass `Token.restore(accessToken, expiresAtMillis)` to the builder. When the expiry
+is unknown, `expiresAtOrNull` returns `null`. The Android credential store retains the original expiry.

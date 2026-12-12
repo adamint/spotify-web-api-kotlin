@@ -13,6 +13,8 @@ import com.spotify.sdk.android.auth.LoginActivity
  * Inherits from [Activity]. If instead you want to inherit from [AppCompatActivity], please use [AbstractSpotifyAppCompatImplicitLoginActivity].
  *
  */
+@Deprecated("Spotify removed Implicit Grant. Extend AbstractSpotifyPkceLoginActivity instead.", level = DeprecationLevel.ERROR)
+@Suppress("DEPRECATION_ERROR") // Preserve the legacy activity's superclass and callbacks.
 public abstract class AbstractSpotifyAppImplicitLoginActivity : SpotifyImplicitLoginActivity, Activity() {
     @Suppress("LeakingThis")
     public override val activity: Activity = this
