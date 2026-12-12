@@ -6,9 +6,14 @@ import android.content.Intent
 import android.os.Build
 import androidx.annotation.RequiresApi
 
-public fun Intent?.isSpotifyPkceAuthIntent(redirectUri: String): Boolean {
-    return this != null &&
-        (dataString?.startsWith("$redirectUri/?code=") == true || dataString?.startsWith("$redirectUri/?error=") == true)
+public fun Intent?.isSpotifyPkceAuthIntent(redirectUri: String): Boolean =
+    this?.dataString.matchesSpotifyPkceCallback(redirectUri)
+
+internal fun String?.matchesSpotifyPkceCallback(redirectUri: String): Boolean {
+    if (this == null || !startsWith(redirectUri)) return false
+
+    val response = substring(redirectUri.length).removePrefix("/")
+    return response.startsWith("?code=") || response.startsWith("?error=")
 }
 
 /**
