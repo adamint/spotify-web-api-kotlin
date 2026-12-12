@@ -1,7 +1,14 @@
 version: 2
 updates:
   - package-ecosystem: gradle
-    directory: "/"
+    directories:
+      - "/"
+      - "/samples/android-pkce"
+      - "/samples/desktop"
+      - "/samples/java"
+      - "/samples/js-browser"
+      - "/samples/native"
+      - "/samples/wasm-browser"
     schedule:
       interval: weekly
     groups:
@@ -10,6 +17,7 @@ updates:
           - "*"
         exclude-patterns:
           - "com.android.library"
+          - "com.android.application"
           - "gradle"
           - "io.ktor:*"
           - "org.jetbrains.kotlin.multiplatform"
@@ -19,6 +27,15 @@ updates:
         update-types:
           - minor
           - patch
+
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      docs:
+        patterns:
+          - "*"
 
   - package-ecosystem: github-actions
     directory: "/"
