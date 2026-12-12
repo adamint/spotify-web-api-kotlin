@@ -39,14 +39,15 @@ import korlibs.io.file.VfsFile
  */
 public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
     /**
-     * Create a playlist for a Spotify user. (The playlist will be empty until you add playables.)
+     * Create a playlist for the current Spotify user by default. (The playlist will be empty until you add playables.)
      *
      * Creating a public playlist for a user requires authorization of the [SpotifyScope.PlaylistModifyPublic] scope;
      * creating a private playlist requires the [SpotifyScope.PlaylistModifyPrivate] scope.
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/playlists/create-playlist/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/create-playlist)**
      *
-     * @param user The user’s Spotify user ID.
+     * @param user Spotify user ID or URI. Supply it only if your app has access to the legacy
+     * user-specific route on the Business tier. Apps on the Personal tier should omit it.
      * @param name The name for the new playlist, for example "Your Coolest Playlist" . This name does not need to be
      * unique; a user may have several playlists with the same name.
      * @param description
