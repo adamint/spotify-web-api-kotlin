@@ -47,7 +47,27 @@ public data class SpotifySearchResult(
     val shows: NullablePagingObject<SimpleShow>? = null,
     @SerialName("best_match") val bestMatch: SpotifySearchBestMatch? = null,
     val audiobooks: PagingObject<SimpleAudiobook>? = null
-)
+) {
+    public constructor(
+        albums: PagingObject<SimpleAlbum>?,
+        artists: PagingObject<Artist>?,
+        playlists: PagingObject<SimplePlaylist>?,
+        tracks: PagingObject<Track>?,
+        episodes: NullablePagingObject<SimpleEpisode>?,
+        shows: NullablePagingObject<SimpleShow>?,
+        bestMatch: SpotifySearchBestMatch?
+    ) : this(albums, artists, playlists, tracks, episodes, shows, bestMatch, null)
+
+    public fun copy(
+        albums: PagingObject<SimpleAlbum>?,
+        artists: PagingObject<Artist>?,
+        playlists: PagingObject<SimplePlaylist>?,
+        tracks: PagingObject<Track>?,
+        episodes: NullablePagingObject<SimpleEpisode>?,
+        shows: NullablePagingObject<SimpleShow>?,
+        bestMatch: SpotifySearchBestMatch?
+    ): SpotifySearchResult = copy(albums, artists, playlists, tracks, episodes, shows, bestMatch, audiobooks)
+}
 
 @Serializable
 public data class SpotifySearchBestMatch(

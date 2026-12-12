@@ -33,5 +33,11 @@ migration is deferred and requires separate Android verification. The
 credential-free JVM check is `./gradlew -PfastJvm=true fastTest`; it does not
 validate Android or other multiplatform targets.
 
+If your subclass of `AbstractSpotifyPkceLoginActivity` overrides
+`onNewIntent(intent: Intent?)`, change the override to `onNewIntent(intent: Intent)`
+to match the current AndroidX callback. Call `super.onNewIntent(intent)` so the
+library sees the redirect. See the [Android guide](README_ANDROID.md#pkce-auth)
+for the callback manifest and Gradle configuration.
+
 Kotlin 2.5 rejects the existing macOS x64 target, so 2.4 is retained pending a
 separate target migration.
