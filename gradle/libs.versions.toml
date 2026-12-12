@@ -2,7 +2,7 @@
 android-gradle-plugin = "8.13.2"
 android-retrofuture = "1.7.3"
 androidx-appcompat = "1.7.0-alpha03"
-androidx-security-crypto = "1.1.0-alpha06"
+androidx-security-crypto = "1.1.0"
 dokka = "2.2.0"
 korlibs = "3.4.0"
 kotlin = "2.4.21"

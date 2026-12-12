@@ -34,6 +34,8 @@ import kotlin.jvm.JvmOverloads
  * @property tracks Provides access to Spotify [track endpoints](https://developer.spotify.com/documentation/web-api/reference/tracks/)
  * @property episodes Provides access to Spotify [episode endpoints](https://developer.spotify.com/documentation/web-api/reference/episodes/)
  * @property shows Provides access to Spotify [show endpoints](https://developer.spotify.com/documentation/web-api/reference/shows/)
+ * @property audiobooks Provides access to the audiobook catalog.
+ * @property chapters Provides access to the chapter catalog.
  * @property markets Provides access to Spotify [market endpoints](https://developer.spotify.com/documentation/web-api/reference/#category-markets)
  */
 public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B>>(
@@ -61,6 +63,8 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
     public abstract val following: FollowingApi
     public abstract val episodes: EpisodeApi
     public abstract val shows: ShowApi
+    public abstract val audiobooks: AudiobookApi
+    public abstract val chapters: ChapterApi
     public abstract val markets: MarketsApi
 
     /**
@@ -393,6 +397,8 @@ public class SpotifyAppApi internal constructor(
     override val tracks: TrackApi = TrackApi(this)
     override val episodes: EpisodeApi = EpisodeApi(this)
     override val shows: ShowApi = ShowApi(this)
+    override val audiobooks: AudiobookApi = AudiobookApi(this)
+    override val chapters: ChapterApi = ChapterApi(this)
     override val markets: MarketsApi = MarketsApi(this)
 
     /**
@@ -492,6 +498,8 @@ public open class SpotifyClientApi(
 
     override val episodes: ClientEpisodeApi = ClientEpisodeApi(this)
     override val shows: ClientShowApi = ClientShowApi(this)
+    override val audiobooks: ClientAudiobookApi = ClientAudiobookApi(this)
+    override val chapters: ClientChapterApi = ClientChapterApi(this)
 
     /**
      * Provides access to [endpoints](https://developer.spotify.com/documentation/web-api/reference/playlists/) for retrieving
