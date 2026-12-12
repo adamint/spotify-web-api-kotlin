@@ -1,11 +1,15 @@
 site_name: Spotify Web API Kotlin
 site_description: Guides and API compatibility notes for spotify-web-api-kotlin
 site_url: https://adamint.github.io/spotify-web-api-kotlin/guide/
+repo_url: https://github.com/adamint/spotify-web-api-kotlin
+repo_name: adamint/spotify-web-api-kotlin
+edit_uri: edit/main/docs/
 docs_dir: docs
 site_dir: build/docs-site
 theme:
   name: material
   features:
+    - content.action.edit
     - content.code.copy
     - navigation.sections
     - navigation.top

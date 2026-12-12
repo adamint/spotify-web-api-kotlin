@@ -1,7 +1,6 @@
 # Kotlin development setup
 
-The repository uses the Gradle wrapper, so a separate global Gradle install is not needed. Use JDK 17 for Gradle and
-the project's test tasks.
+Use the Gradle wrapper. CI runs Gradle on JDK 21 and installs JDK 17 for the project's JVM toolchain.
 
 ## IDE
 
@@ -12,24 +11,24 @@ the project's test tasks.
 - **Other Kotlin Multiplatform targets:** install the platform toolchains you intend to build; the CI matrix is the
   reference for supported targets.
 
-## JDK 17
+## JDK 21 and 17
 
-Check that Java 17 is selected before running Gradle:
+Install both JDKs. Check that Java 21 is selected before running Gradle:
 
 ```shell
 java -version
 ```
 
-On macOS, if JDK 17 is registered with `java_home`, select it in the current shell:
+On macOS, if JDK 21 is registered with `java_home`, select it in the current shell:
 
 ```shell
-export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
 ```
 
-For Homebrew's `openjdk@17` formula, which may not be registered with `java_home`, use:
+For Homebrew's `openjdk@21` formula, use:
 
 ```shell
-export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
+export JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"
 ```
 
 ## Verify the checkout
@@ -48,6 +47,34 @@ It compiles only the selected regression/contract suites; use the full build wit
 After SDK installation, set `ANDROID_HOME` or add `sdk.dir=/absolute/path/to/Android/sdk` to the ignored
 `local.properties` file. Do not commit machine-specific paths.
 
+## Android PKCE
+
+The Android artifact supports API 23 and later. For API 23–25, see Android's
+[core library desugaring guide](https://developer.android.com/studio/write/java8-support#library-desugaring).
+
+1. Register your app and its exact redirect URI in the [Spotify Dashboard](https://developer.spotify.com/dashboard).
+   The [Android sample](https://github.com/adamint/spotify-web-api-kotlin/tree/main/samples/android-pkce) uses
+   `spotify-api-kotlin-sample://callback`. Use an app-specific scheme in your own Android app. For a local loopback
+   callback, use `http://127.0.0.1:PORT`, not `localhost`. Don't put a client secret in an Android app.
+2. Extend `AbstractSpotifyPkceLoginActivity`. Set `clientId`, `redirectUri`, and only the scopes you need. Declare the
+   activity with `android:exported="true"`, `android:launchMode="singleTop"`, an AppCompat theme, and a browsable
+   `VIEW` intent filter matching your URI. Add a direct AppCompat dependency.
+3. Remove `com.spotify.sdk.android.auth.browser.RedirectUriReceiverActivity` with `tools:node="remove"` in your manifest
+   so the legacy SDK doesn't claim the callback or require its own redirect placeholders. Use the
+   [sample manifest](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/android-pkce/src/main/AndroidManifest.xml)
+   as a reference.
+4. Start login with `startSpotifyClientPkceLoginActivity(YourLoginActivity::class.java)`. Handle both `onSuccess` and
+   `onFailure`. Use one `SpotifyDefaultCredentialStore` per app; call `setSpotifyApi(api)` to save credentials and
+   `getSpotifyClientPkceApi()` to restore them. Restart login if refresh requires reauthorization.
+
+Spotify removed implicit grant in November 2025. Migrate existing implicit-grant logins to PKCE.
+
+For playback through the installed Spotify app, use the separate
+[Spotify App Remote SDK](https://developer.spotify.com/documentation/android/tutorials/getting-started).
+For metadata, playback, and queue broadcasts, register an `AbstractSpotifyBroadcastReceiver` with
+`registerSpotifyBroadcastReceiver` and unregister it when no longer needed. The Spotify app must have **Device
+Broadcast Status** enabled, and playback must be active on the same device.
+
 ## Execute the samples
 
 From the repository root, run the JVM consumer:
@@ -64,5 +91,5 @@ python3 samples/serve.py
 ```
 
 Open <http://127.0.0.1:8765> and click **Load artist**. These are explicitly offline samples using real HTTP against
-local fixtures; they do not establish live Spotify account access. See the repository's `samples/README.md` for headless
-browser execution and the reproducible request-builder microbenchmark.
+local fixtures; they do not establish live Spotify account access. See the
+[samples README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md) for headless execution.

@@ -1,10 +1,10 @@
 # Testing
 
-Use the Gradle wrapper; a global Gradle installation is not needed. The project is tested with JDK 17. On macOS with
-Homebrew's `openjdk@17`, set `JAVA_HOME` for the current shell:
+Use the Gradle wrapper with JDK 21, and install JDK 17 for the build toolchain. On macOS with
+Homebrew's `openjdk@21`, set `JAVA_HOME` for the current shell:
 
 ```shell
-export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
+export JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"
 ```
 
 Run the credential-free JVM regression suite without configuring Android or Spotify credentials:
@@ -26,20 +26,26 @@ For actual JVM and browser consumers with local HTTP fixtures, see [the executed
 credentialed integration suites.
 Use the full build without that property to select other tests.
 
-The full multiplatform build needs Google Maven and platform toolchains. Android tasks also need the Android SDK and
-accepted Android SDK licenses. CI compiles each supported target and runs `OfflineSmokeTest`; the older integration
-suite still requires Spotify credentials.
+The full multiplatform build needs Google Maven and platform toolchains. For Android, install SDK 36, accept its
+licenses, and set `ANDROID_HOME`. Run the focused Android PKCE tests without Spotify credentials:
 
-We use the multiplatform kotlin.test framework to run tests.
+```shell
+./gradlew testDebugUnitTest --tests '*Pkce*'
+```
+
+## Live tests
 
 To run credentialed integration tests, create your own Spotify app in the
 [Spotify Developer Dashboard](https://developer.spotify.com/dashboard). Keep its credentials in environment variables,
 not source control.
 
-To run **only** public endpoint tests, you only need `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` as environment variables.
+Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` for public endpoint tests. User endpoint tests also need
+`SPOTIFY_REFRESH_TOKEN` in the refresh-token harness. Store these three secrets in the `live-tests` GitHub environment
+for the live workflow.
 
-To additionally run **all** private (client) endpoint tests, you need a valid Spotify application, redirect uri, and token string.
-The additional environment variables you will need to add are `SPOTIFY_REDIRECT_URI` and `SPOTIFY_TOKEN_STRING`.
+On checkouts still using `CI Client Test Workflow`, the legacy harness reads `SPOTIFY_TOKEN_STRING` (serialized token)
+and `SPOTIFY_REDIRECT_URI` instead of `SPOTIFY_REFRESH_TOKEN`; that workflow uses the `release` environment until migrated.
+For a loopback redirect, use `http://127.0.0.1:PORT`, not `localhost`.
 
 To specifically run player tests, you must include the `SPOTIFY_ENABLE_PLAYER_TESTS`=true environment variable.
 
@@ -48,7 +54,9 @@ scopes those tests need.
 
 Use the wrapper for focused targets, for example `./gradlew jvmTest` or `./gradlew macosX64Test`.
 
-To output all http requests to the console, set the `SPOTIFY_LOG_HTTP`=true environment variable.
+To log HTTP requests locally, set `SPOTIFY_LOG_HTTP=true`. Don't share logs containing credentials.
+
+## Publication and docs checks
 
 On macOS with Xcode and the Android SDK installed, stage every Maven publication locally. Signing is not required:
 

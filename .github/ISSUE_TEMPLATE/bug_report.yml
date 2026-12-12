@@ -1,0 +1,28 @@
+name: Bug report
+description: Report a bug in spotify-web-api-kotlin
+body:
+  - type: markdown
+    attributes:
+      value: Do not include Spotify credentials. Report vulnerabilities through the Security tab.
+  - type: input
+    id: environment
+    attributes:
+      label: Library version and target
+      placeholder: "Example: 5.0.0, Android API 36"
+    validations:
+      required: true
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Spotify access tier
+      options:
+        - Personal
+        - Business
+        - Unknown or not applicable
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal example, the expected behavior, and what happened instead.
+    validations:
+      required: true
