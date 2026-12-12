@@ -31,7 +31,7 @@ jobs:
       - name: Run offline JVM regressions
         run: ./gradlew --no-daemon -PfastJvm=true fastTest
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Test changelog triage offline
