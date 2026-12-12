@@ -114,12 +114,9 @@ kotlin {
 
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
-        browser {
-            @OptIn(ExperimentalJsTestDsl::class)
-            test {
-                chromium()
-            }
-        }
+        browser()
+        // Tests run on Node; the new browser test DSL doesn't support wasmJs yet.
+        nodejs()
         mavenPublication { setupPom(artifactId) }
     }
 

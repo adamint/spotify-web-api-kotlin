@@ -30,7 +30,7 @@ jobs:
           - target: jsBrowserTest
             runner: ubuntu-latest
             test_filter: "--tests '*OfflineSmokeTest*'"
-          - target: wasmJsBrowserTest
+          - target: wasmJsNodeTest
             runner: ubuntu-latest
             test_filter: "--tests '*OfflineSmokeTest*'"
           - target: linuxX64Test
