@@ -7,11 +7,11 @@ import com.adamratzman.spotify.SpotifyScope
 import com.adamratzman.spotify.endpoints.pub.ShowApi
 import com.adamratzman.spotify.models.PagingObject
 import com.adamratzman.spotify.models.Show
+import com.adamratzman.spotify.models.ShowItem
 import com.adamratzman.spotify.models.ShowList
 import com.adamratzman.spotify.models.ShowUri
 import com.adamratzman.spotify.models.SimpleEpisode
 import com.adamratzman.spotify.models.SimpleShow
-import com.adamratzman.spotify.models.serialization.toNonNullablePagingObject
 import com.adamratzman.spotify.models.serialization.toObject
 import com.adamratzman.spotify.utils.Market
 import com.adamratzman.spotify.utils.catch
@@ -70,25 +70,22 @@ public class ClientShowApi(api: GenericSpotifyApi) : ShowApi(api) {
     }
 
     /**
-     * Get Spotify catalog information about an show’s episodes. The [Market] associated with
-     * the user account will be used.
-     *
-     * **Reading the user’s resume points on episode objects requires the [SpotifyScope.UserReadPlaybackPosition] scope**
-     *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/shows/get-shows-episodes/)**
-     *
-     * @param id The Spotify ID for the show.
-     * @param limit The number of objects to return. Default: 20 (or api limit). Minimum: 1. Maximum: 50.
-     * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
-     *
-     * @throws BadRequestException if the playlist cannot be found
+     * Get podcast episodes and/or audiobook chapters using the user's account country.
      */
+    public suspend fun getShowItems(
+        id: String,
+        limit: Int? = null,
+        offset: Int? = null
+    ): PagingObject<ShowItem> = getShowItemsForMarket(id, limit, offset, null)
+
+    /**
+     * Get podcast episodes only using the user's account country. Paging links and counts still refer to
+     * the unfiltered Spotify response. A page can be empty even when it has a next page.
+     */
+    @Deprecated("Use getShowItems to retrieve podcast episodes and audiobook chapters.")
     public suspend fun getShowEpisodes(
         id: String,
         limit: Int? = null,
         offset: Int? = null
-    ): PagingObject<SimpleEpisode> = get(
-        endpointBuilder("/shows/${ShowUri(id).id.encodeUrl()}/episodes").with("limit", limit)
-            .with("offset", offset).toString()
-    ).toNonNullablePagingObject(SimpleEpisode.serializer(), null, api, json)
+    ): PagingObject<SimpleEpisode> = getShowItems(id, limit, offset).episodesOnly()
 }

@@ -2,24 +2,66 @@
 package com.adamratzman.spotify.utilities
 
 import com.adamratzman.spotify.models.AlbumUri
+import com.adamratzman.spotify.models.AlbumUriSerializer
 import com.adamratzman.spotify.models.ArtistUri
+import com.adamratzman.spotify.models.ArtistUriSerializer
+import com.adamratzman.spotify.models.AudiobookUri
+import com.adamratzman.spotify.models.AudiobookUriSerializer
+import com.adamratzman.spotify.models.ChapterUri
+import com.adamratzman.spotify.models.ChapterUriSerializer
 import com.adamratzman.spotify.models.CollectionUri
+import com.adamratzman.spotify.models.ContextUri
+import com.adamratzman.spotify.models.ContextUriSerializer
+import com.adamratzman.spotify.models.EpisodeUri
+import com.adamratzman.spotify.models.EpisodeUriSerializer
+import com.adamratzman.spotify.models.ISpotifyUri
 import com.adamratzman.spotify.models.LocalTrackUri
+import com.adamratzman.spotify.models.LocalTrackUriSerializer
 import com.adamratzman.spotify.models.PlayableUri
 import com.adamratzman.spotify.models.PlaylistUri
+import com.adamratzman.spotify.models.PlaylistUriSerializer
+import com.adamratzman.spotify.models.ShowUri
+import com.adamratzman.spotify.models.ShowUriSerializer
 import com.adamratzman.spotify.models.SpotifyTrackUri
+import com.adamratzman.spotify.models.SpotifyTrackUriSerializer
 import com.adamratzman.spotify.models.SpotifyUri
 import com.adamratzman.spotify.models.SpotifyUriException
 import com.adamratzman.spotify.models.UserCollectionUri
+import com.adamratzman.spotify.models.UserCollectionUriSerializer
 import com.adamratzman.spotify.models.UserUri
+import com.adamratzman.spotify.models.UserUriSerializer
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class UrisTests {
+    @Test
+    fun audiobookUriRoundTripsAndParsesGenerically() {
+        val audiobook = AudiobookUri("book")
+        val encoded = Json.encodeToString(AudiobookUriSerializer, audiobook)
+        assertEquals("\"spotify:audiobook:book\"", encoded)
+        assertEquals("book", Json.decodeFromString(AudiobookUriSerializer, encoded).id)
+        assertIs<AudiobookUri>(SpotifyUri(audiobook.uri))
+        assertIs<AudiobookUri>(CollectionUri(audiobook.uri))
+    }
+
+    @Test
+    fun chapterUriRoundTripsExplicitlyWithoutChangingGenericEpisodeParsing() {
+        val chapter = ChapterUri("chapter")
+        val encoded = Json.encodeToString(ChapterUriSerializer, chapter)
+        assertEquals("\"spotify:episode:chapter\"", encoded)
+        assertEquals("chapter", Json.decodeFromString(ChapterUriSerializer, encoded).id)
+        assertIs<EpisodeUri>(SpotifyUri(chapter.uri))
+        assertIs<EpisodeUri>(PlayableUri(chapter.uri))
+        assertFailsWith<SpotifyUriException> { ChapterUri("spotify:chapter:chapter") }
+    }
+
     @Test
     fun testSpotifyTrackUri() {
         assertFailsWith<SpotifyUriException> {
@@ -362,6 +404,53 @@ class UrisTests {
     }
 
     @Test
+    fun testUserCollectionAsContextUri() {
+        val uri = "spotify:user:adamratzman1:collection"
+
+        assertEquals(uri, assertIs<UserCollectionUri>(ContextUri(uri)).uri)
+    }
+
+    @Test
+    fun testUserCollectionAsContextUriWhenUsernameMatchesAContextType() {
+        val uri = "spotify:user:playlist:collection"
+
+        assertEquals(uri, assertIs<UserCollectionUri>(ContextUri(uri)).uri)
+        assertEquals("spotify:playlist:playlist", assertIs<PlaylistUri>(ContextUri("playlist")).uri)
+    }
+
+    @Test
+    fun testConcreteUriSerializers() {
+        assertStringUriSerializer("AlbumUri", AlbumUriSerializer, AlbumUri("album-id"))
+        assertStringUriSerializer("ArtistUri", ArtistUriSerializer, ArtistUri("artist-id"))
+        assertStringUriSerializer("UserUri", UserUriSerializer, UserUri("user-id"))
+        assertStringUriSerializer("PlaylistUri", PlaylistUriSerializer, PlaylistUri("playlist-id"))
+        assertStringUriSerializer("SpotifyTrackUri", SpotifyTrackUriSerializer, SpotifyTrackUri("track-id"))
+        assertStringUriSerializer(
+            "LocalTrackUri",
+            LocalTrackUriSerializer,
+            LocalTrackUri("spotify:local:artist:album:track:180")
+        )
+        assertStringUriSerializer("EpisodeUri", EpisodeUriSerializer, EpisodeUri("episode-id"))
+        assertStringUriSerializer("ShowUri", ShowUriSerializer, ShowUri("show-id"))
+        assertStringUriSerializer(
+            "UserCollectionUri",
+            UserCollectionUriSerializer,
+            UserCollectionUri("spotify:user:adamratzman1:collection")
+        )
+    }
+
+    @Test
+    fun testContextUriSerializer() {
+        assertStringUriSerializer("ContextUri", ContextUriSerializer, AlbumUri("album-id"))
+    }
+
+    private fun <T : ISpotifyUri> assertStringUriSerializer(name: String, serializer: KSerializer<T>, value: T) {
+        assertEquals(name, serializer.descriptor.serialName)
+        assertEquals(PrimitiveKind.STRING, serializer.descriptor.kind, name)
+        assertEquals("\"${value.uri}\"", Json.encodeToString(serializer, value), name)
+    }
+
+    @Test
     fun testUriSerialization() {
         val spotifyUri: SpotifyUri =
             Json.decodeFromString(SpotifyUri.serializer(), "\"spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83\"")
@@ -372,6 +461,10 @@ class UrisTests {
         assertEquals(
             "spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83",
             spotifyUri.uri
+        )
+        assertEquals(
+            "\"spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83\"",
+            Json.encodeToString(SpotifyUri.serializer(), spotifyUri)
         )
 
         val userUri = Json.decodeFromString(UserUri.serializer(), "\"spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83\"")

@@ -186,7 +186,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * together with pool size details. For artists and tracks that are very new or obscure there might not be enough data
      * to generate a list of tracks.
      *
-     * **5** seeds of any combination of [seedArtists], [seedGenres], and [seedTracks] can be provided. AT LEAST 1 seed must be provided.
+     * Provide between **1 and 5** seeds total across [seedArtists], [seedGenres], and [seedTracks].
      *
      * **All attributes** are weighted equally.
      *
@@ -239,7 +239,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * together with pool size details. For artists and tracks that are very new or obscure there might not be enough data
      * to generate a list of tracks.
      *
-     * **5** seeds of any combination of [seedArtists], [seedGenres], and [seedTracks] can be provided. AT LEAST 1 seed must be provided.
+     * Provide between **1 and 5** seeds total across [seedArtists], [seedGenres], and [seedTracks].
      *
      * **All attributes** are weighted equally.
      *
@@ -275,13 +275,17 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         minAttributes: Map<TuneableTrackAttribute<*>, Number> = mapOf(),
         maxAttributes: Map<TuneableTrackAttribute<*>, Number> = mapOf()
     ): RecommendationResponse {
-        if (seedArtists?.isEmpty() != false && seedGenres?.isEmpty() != false && seedTracks?.isEmpty() != false) {
+        val seedCount = (seedArtists?.size ?: 0) + (seedGenres?.size ?: 0) + (seedTracks?.size ?: 0)
+        if (seedCount == 0) {
             throw BadRequestException(
                 ErrorObject(
                     400,
                     "At least one seed (genre, artist, track) must be provided."
                 )
             )
+        }
+        if (seedCount > 5) {
+            throw BadRequestException(ErrorObject(400, "At most five seeds (genre, artist, track) can be provided."))
         }
 
         val builder = endpointBuilder("/recommendations").with("limit", limit).with("market", market?.getSpotifyId())

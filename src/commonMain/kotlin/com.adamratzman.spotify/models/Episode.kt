@@ -158,9 +158,9 @@ public data class SimpleEpisode(
     @SerialName("release_date") private val releaseDateString: String? = null,
     @SerialName("release_date_precision") val releaseDatePrecisionString: String? = null,
     @SerialName("resume_point") val resumePoint: ResumePoint? = null,
-    val type: String,
+    override val type: String,
     override val uri: SpotifyUri
-) : CoreObject() {
+) : CoreObject(), ShowItem {
     val releaseDate: ReleaseDate? get() = releaseDateString?.let { getReleaseDate(releaseDateString) }
 
     @Suppress("DEPRECATION")

@@ -7,6 +7,7 @@ import com.adamratzman.spotify.http.HttpRequest
 import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.runTestOnDefaultDispatcher
 import com.adamratzman.spotify.spotifyClientApi
+import com.adamratzman.spotify.utils.Market
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -14,9 +15,80 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 class PublicTracksApiOfflineTest {
+    @Test
+    fun getTrackAndGetTracksUseTrackEndpointsAndPreserveOrderingAndNullSlots(): TestResult = runTestOnDefaultDispatcher {
+        val requests = mutableListOf<RequestedEndpoint>()
+        val previousHttpClient = HttpRequest.httpClient
+        val mockHttpClient = HttpClient(MockEngine { request ->
+            requests += RequestedEndpoint(
+                path = request.url.encodedPath,
+                ids = request.url.parameters["ids"],
+                market = request.url.parameters["market"]
+            )
+            when (request.url.encodedPath) {
+                "/v1/tracks/track-1" ->
+                    respond(trackResponse("track-1", "Single track", "artist-1"), HttpStatusCode.OK)
+                "/v1/tracks" ->
+                    respond(
+                        """
+                            {
+                                "tracks": [
+                                    ${trackResponse("track-1", "Single track", "artist-1")},
+                                    null,
+                                    ${trackResponse("track-2", "Second track", "artist-2")}
+                                ]
+                            }
+                        """.trimIndent(),
+                        HttpStatusCode.OK
+                    )
+                else -> error("Unexpected tracks endpoint: ${request.url.encodedPath}")
+            }
+        }) {
+            expectSuccess = false
+        }
+
+        HttpRequest.httpClient = mockHttpClient
+        try {
+            val api = spotifyClientApi {
+                authorization {
+                    token = Token("test-token", "Bearer", 3600)
+                }
+                options {
+                    proxyBaseUrl = "https://api.spotify.com/v1"
+                    useCache = false
+                    automaticRefresh = false
+                }
+            }.build()
+
+            val singleTrack = api.tracks.getTrack("spotify:track:track-1", market = Market.US)
+            val tracks = api.tracks.getTracks(
+                "spotify:track:track-1",
+                "missing-track",
+                "track-2",
+                market = Market.US
+            )
+
+            assertEquals("track-1", singleTrack?.id)
+            assertEquals("Single track", singleTrack?.name)
+            assertContentEquals(listOf("track-1", null, "track-2"), tracks.map { it?.id })
+            assertContentEquals(listOf("Single track", null, "Second track"), tracks.map { it?.name })
+            assertEquals(
+                listOf(
+                    RequestedEndpoint("/v1/tracks/track-1", null, "US"),
+                    RequestedEndpoint("/v1/tracks", "track-1,missing-track,track-2", "US")
+                ),
+                requests
+            )
+        } finally {
+            HttpRequest.httpClient = previousHttpClient
+            mockHttpClient.close()
+        }
+    }
+
     @Test
     fun getAudioFeaturesUsesSingleAndBulkEndpointsAndParsesResponses(): TestResult = runTestOnDefaultDispatcher {
         val requests = mutableListOf<RequestedEndpoint>()
@@ -195,5 +267,55 @@ class PublicTracksApiOfflineTest {
             }
         """.trimIndent()
 
-    private data class RequestedEndpoint(val path: String, val ids: String?)
+    private fun trackResponse(id: String, name: String, artistId: String): String =
+        """
+            {
+                "external_urls": {},
+                "href": "https://api.spotify.com/v1/tracks/$id",
+                "id": "$id",
+                "uri": "spotify:track:$id",
+                "album": {
+                    "album_type": "album",
+                    "external_urls": {},
+                    "href": "https://api.spotify.com/v1/albums/album-$artistId",
+                    "id": "album-$artistId",
+                    "uri": "spotify:album:album-$artistId",
+                    "artists": [
+                        {
+                            "external_urls": {},
+                            "href": "https://api.spotify.com/v1/artists/$artistId",
+                            "id": "$artistId",
+                            "uri": "spotify:artist:$artistId",
+                            "name": "Artist $artistId",
+                            "type": "artist"
+                        }
+                    ],
+                    "images": [],
+                    "name": "Album $artistId",
+                    "type": "album"
+                },
+                "artists": [
+                    {
+                        "external_urls": {},
+                        "href": "https://api.spotify.com/v1/artists/$artistId",
+                        "id": "$artistId",
+                        "uri": "spotify:artist:$artistId",
+                        "name": "Artist $artistId",
+                        "type": "artist"
+                    }
+                ],
+                "disc_number": 1,
+                "duration_ms": 180000,
+                "explicit": false,
+                "name": "$name",
+                "track_number": 1,
+                "type": "track"
+            }
+        """.trimIndent()
+
+    private data class RequestedEndpoint(
+        val path: String,
+        val ids: String?,
+        val market: String? = null
+    )
 }

@@ -85,8 +85,8 @@ public interface SpotifyImplicitLoginActivity {
         if (requestCode == state) {
             val response = AuthorizationClient.getResponse(resultCode, intent)
             logToConsole("Got implicit auth response of ${response.type}")
-            when {
-                response.type == AuthorizationResponse.Type.TOKEN -> {
+            when (response.type) {
+                AuthorizationResponse.Type.TOKEN -> {
                     val token = Token(
                         response.accessToken,
                         response.type.name,
@@ -100,18 +100,27 @@ public interface SpotifyImplicitLoginActivity {
                     onSuccess(api)
                     redirectAfterOnSuccessAuthentication()
                 }
-                // AuthorizationResponse.Type.CODE -> TODO()
-                // AuthorizationResponse.Type.UNKNOWN -> TODO()
-                response.type == AuthorizationResponse.Type.ERROR -> {
-                    logToConsole("Got error in authorization... executing error handler")
-                    onFailure(response.error ?: "Generic authentication error")
-                }
-                response.type == AuthorizationResponse.Type.EMPTY -> {
-                    logToConsole("Got empty authorization... executing error handler")
-                    onFailure(response.error ?: "Authentication empty")
+                else -> {
+                    logToConsole("Got ${response.type} in authorization... executing error handler")
+                    dispatchImplicitLoginFailure(response.type, response.error, ::onFailure)
                 }
             }
             activity.finish()
         }
     }
+}
+
+internal fun dispatchImplicitLoginFailure(
+    responseType: AuthorizationResponse.Type,
+    error: String?,
+    onFailure: (String) -> Unit
+) {
+    val message = when (responseType) {
+        AuthorizationResponse.Type.ERROR -> error ?: "Generic authentication error"
+        AuthorizationResponse.Type.EMPTY -> error ?: "Authentication empty"
+        AuthorizationResponse.Type.CODE -> "Authorization code responses are not supported in the implicit flow"
+        AuthorizationResponse.Type.UNKNOWN -> "Unknown response from implicit authentication"
+        AuthorizationResponse.Type.TOKEN -> return
+    }
+    onFailure(message)
 }

@@ -25,6 +25,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.ByteArrayContent
+import io.ktor.http.headersOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlinx.serialization.decodeFromString
@@ -266,6 +267,73 @@ class SpotifyApiContractRegressionTest {
         }
 
     @Test
+    fun followingChecksUsePlaylistAndLibraryContainsRoutes(): TestResult =
+        runTestOnDefaultDispatcher {
+            val requests = mutableListOf<FollowingCheckRequest>()
+            withClient(
+                scopes = listOf(SpotifyScope.UserFollowRead, SpotifyScope.PlaylistReadPrivate),
+                handler = { request ->
+                    requests +=
+                        FollowingCheckRequest(
+                            path = request.url.encodedPath,
+                            query = request.url.parameters.entries().associate { it.key to it.value.single() },
+                            authorization = request.headers[HttpHeaders.Authorization],
+                        )
+
+                    when (val uris = request.url.parameters["uris"]) {
+                        null ->
+                            if (request.url.encodedPath == "/v1/playlists/playlist/followers/contains") {
+                                respond("[true]")
+                            } else {
+                                error("Unexpected following endpoint without uris query: ${request.url.encodedPath}")
+                            }
+                        "spotify:playlist:playlist" -> respond("[false]")
+                        "spotify:user:user-1,spotify:user:user-2" -> respond("[true,false]")
+                        "spotify:artist:artist-1,spotify:artist:artist-2" -> respond("[false,true]")
+                        else -> error("Unexpected following uris query: $uris")
+                    }
+                },
+            ) { api ->
+                assertTrue(api.following.isFollowingPlaylist("playlist", "user-1"))
+                assertEquals(false, api.following.isFollowingPlaylist("playlist"))
+                assertEquals(
+                    listOf(true, false),
+                    api.following.isFollowingUsers("user-1", "spotify:user:user-2"),
+                )
+                assertEquals(
+                    listOf(false, true),
+                    api.following.isFollowingArtists("artist-1", "spotify:artist:artist-2"),
+                )
+            }
+
+            assertEquals(
+                listOf(
+                    FollowingCheckRequest(
+                        path = "/v1/playlists/playlist/followers/contains",
+                        query = mapOf("ids" to "user-1"),
+                        authorization = "Bearer test-token",
+                    ),
+                    FollowingCheckRequest(
+                        path = "/v1/me/library/contains",
+                        query = mapOf("uris" to "spotify:playlist:playlist"),
+                        authorization = "Bearer test-token",
+                    ),
+                    FollowingCheckRequest(
+                        path = "/v1/me/library/contains",
+                        query = mapOf("uris" to "spotify:user:user-1,spotify:user:user-2"),
+                        authorization = "Bearer test-token",
+                    ),
+                    FollowingCheckRequest(
+                        path = "/v1/me/library/contains",
+                        query = mapOf("uris" to "spotify:artist:artist-1,spotify:artist:artist-2"),
+                        authorization = "Bearer test-token",
+                    ),
+                ),
+                requests,
+            )
+        }
+
+    @Test
     fun searchSupportsBestMatchAndPersonalFieldOmissions(): TestResult =
         runTestOnDefaultDispatcher {
             var request: RecordedRequest? = null
@@ -446,18 +514,26 @@ class SpotifyApiContractRegressionTest {
     @Test
     fun quotaErrorsPreserveSpotifyReason(): TestResult =
         runTestOnDefaultDispatcher {
-            withClient(handler = {
-                respond(
-                    """{"error":{"status":429,"message":"Too many requests","reason":"QUOTA_EXCEEDED"}}""",
-                    HttpStatusCode.TooManyRequests,
-                )
-            }) { api ->
-                val error =
-                    assertFailsWith<SpotifyException.BadRequestException> {
+            for (expectSuccess in listOf(false, true)) {
+                var requests = 0
+                withClient(expectSuccess = expectSuccess, handler = {
+                    if (++requests == 1) {
+                        respond(
+                            """{"error":{"status":429,"message":"Too many requests","reason":"QUOTA_EXCEEDED"}}""",
+                            HttpStatusCode.TooManyRequests,
+                            headersOf(HttpHeaders.RetryAfter, "0"),
+                        )
+                    } else {
+                        respond(searchFixture)
+                    }
+                }) { api ->
+                    val error = assertFailsWith<SpotifyException.BadRequestException> {
                         api.search.searchTrack("query")
                     }
-                assertEquals(429, error.statusCode)
-                assertEquals("QUOTA_EXCEEDED", error.reason)
+                    assertEquals(429, error.statusCode)
+                    assertEquals("QUOTA_EXCEEDED", error.reason)
+                }
+                assertEquals(1, requests)
             }
         }
 
@@ -482,6 +558,81 @@ class SpotifyApiContractRegressionTest {
                 assertEquals(429, error.statusCode)
             }
             assertEquals(1, requests)
+        }
+
+    @Test
+    fun rateLimitResponseExceptionWithoutRetryAfterFailsInsteadOfGuessingADelay(): TestResult =
+        runTestOnDefaultDispatcher {
+            var requests = 0
+            withClient(expectSuccess = true, handler = {
+                if (++requests == 1) {
+                    respond(
+                        """{"error":{"status":429,"message":"Too many requests"}}""",
+                        HttpStatusCode.TooManyRequests,
+                    )
+                } else {
+                    respond(searchFixture)
+                }
+            }) { api ->
+                val error = assertFailsWith<SpotifyException.BadRequestException> {
+                    api.search.searchTrack("query")
+                }
+                assertEquals(429, error.statusCode)
+            }
+            assertEquals(1, requests)
+        }
+
+    @Test
+    fun rateLimitResponseExceptionRejectsInvalidRetryAfter(): TestResult =
+        runTestOnDefaultDispatcher {
+            for (retryAfter in listOf("-1", "invalid", Long.MAX_VALUE.toString())) {
+                var requests = 0
+                withClient(expectSuccess = true, handler = {
+                    if (++requests == 1) {
+                        respond(
+                            """{"error":{"status":429,"message":"Too many requests"}}""",
+                            HttpStatusCode.TooManyRequests,
+                            headersOf(HttpHeaders.RetryAfter, retryAfter),
+                        )
+                    } else {
+                        respond(searchFixture)
+                    }
+                }) { api ->
+                    val error = assertFailsWith<SpotifyException.BadRequestException> {
+                        api.search.searchTrack("query")
+                    }
+                    assertEquals(429, error.statusCode)
+                }
+                assertEquals(1, requests)
+            }
+        }
+
+    @Test
+    fun storedRefreshTokenEnablesDefaultClientRefresh(): TestResult =
+        runTestOnDefaultDispatcher {
+            val api = spotifyClientApi(
+                clientId = "client-id",
+                clientSecret = "client-secret",
+                redirectUri = null,
+                authorization = SpotifyUserAuthorization(tokenString = "access-token", refreshTokenString = "refresh-token"),
+            ).build()
+
+            assertEquals("refresh-token", api.token.refreshToken)
+            assertNotNull(api.spotifyApiOptions.refreshTokenProducer)
+        }
+
+    @Test
+    fun storedRefreshTokenEnablesDefaultPkceRefreshWithoutClientSecret(): TestResult =
+        runTestOnDefaultDispatcher {
+            val api = spotifyClientPkceApi(
+                clientId = "client-id",
+                redirectUri = null,
+                authorization = SpotifyUserAuthorization(tokenString = "access-token", refreshTokenString = "refresh-token"),
+            ).build()
+
+            assertTrue(api.usesPkceAuth)
+            assertEquals("refresh-token", api.token.refreshToken)
+            assertNotNull(api.spotifyApiOptions.refreshTokenProducer)
         }
 
     @Test
@@ -531,13 +682,14 @@ class SpotifyApiContractRegressionTest {
     private suspend fun withClient(
         scopes: List<SpotifyScope> = emptyList(),
         allowBulkRequests: Boolean = true,
+        expectSuccess: Boolean = false,
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
         block: suspend (SpotifyClientApi) -> Unit,
     ) {
         val previousHttpClient = HttpRequest.httpClient
         val mockHttpClient =
             HttpClient(MockEngine(handler)) {
-                expectSuccess = false
+                this.expectSuccess = expectSuccess
             }
         HttpRequest.httpClient = mockHttpClient
         try {
@@ -573,6 +725,12 @@ class SpotifyApiContractRegressionTest {
         val path: String,
         val query: Map<String, String>,
         val body: String?,
+    )
+
+    private data class FollowingCheckRequest(
+        val path: String,
+        val query: Map<String, String>,
+        val authorization: String?,
     )
 
     private companion object {
