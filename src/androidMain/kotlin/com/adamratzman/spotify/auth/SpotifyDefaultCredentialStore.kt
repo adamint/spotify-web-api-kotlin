@@ -235,7 +235,7 @@ public class SpotifyDefaultCredentialStore(
             val previousAfterTokenRefresh = spotifyApiOptions.afterTokenRefresh
             spotifyApiOptions.afterTokenRefresh = {
                 spotifyToken = this.token
-                logToConsole("Refreshed Spotify PKCE token in credential store... $token")
+                logToConsole("Refreshed Spotify PKCE token in credential store.")
                 previousAfterTokenRefresh?.invoke(this)
             }
         }

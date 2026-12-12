@@ -767,7 +767,9 @@ public suspend fun refreshSpotifyClientToken(
     }
 
     return if (response.responseCode in 200..399) {
-        response.body.toObject(Token.serializer(), null, nonstrictJson)
+        response.body.toObject(Token.serializer(), null, nonstrictJson).apply {
+            if (this.refreshToken == null) this.refreshToken = refreshToken
+        }
     } else {
         throw BadRequestException(
             response.body.toObject(

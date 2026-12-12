@@ -636,6 +636,23 @@ class SpotifyApiContractRegressionTest {
         }
 
     @Test
+    fun pkceRefreshKeepsStoredTokenUnlessSpotifyRotatesIt(): TestResult =
+        runTestOnDefaultDispatcher {
+            for (rotated in listOf(false, true)) {
+                withClient(handler = { request ->
+                    assertEquals(HttpMethod.Post, request.method)
+                    assertEquals("https://accounts.spotify.com/api/token", request.url.toString())
+                    val refreshField = if (rotated) ",\"refresh_token\":\"rotated-token\"" else ""
+                    respond("""{"access_token":"fresh-token","token_type":"Bearer","expires_in":3600$refreshField}""")
+                }) {
+                    val token = refreshSpotifyClientToken("client-id", null, "stored-token", usesPkceAuth = true)
+                    assertEquals("fresh-token", token.accessToken)
+                    assertEquals(if (rotated) "rotated-token" else "stored-token", token.refreshToken)
+                }
+            }
+        }
+
+    @Test
     fun tokenRefreshReplacesAuthorizationHeaderCaseInsensitively(): TestResult =
         runTestOnDefaultDispatcher {
             val authorizationHeaders = mutableListOf<List<String>>()
