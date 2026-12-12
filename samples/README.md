@@ -1,6 +1,7 @@
 # Run the SDK as a consumer
 
-These samples depend on the SDK project, not copied SDK internals. The JVM and browser samples make real HTTP
+The JVM, Java, Kotlin/JS, and Android samples use the SDK as a Gradle project dependency. The standalone
+Wasm and Native samples use the SDK staged in a local Maven repository. The network samples make real HTTP
 requests to local fixtures. The Android sample exercises PKCE setup and can receive an offline callback.
 
 Use JDK 17. The full Gradle build, including the Java and browser commands below, also configures the Android target.
@@ -125,6 +126,6 @@ Samples are configured only with `-PincludeSamples=true`; normal SDK builds do n
 
 ## What this proves
 
-The offline runs cover consumer compilation, JVM/browser HTTP, typed responses, the Java continuation callback,
-JVM response caching, and Android manifest and PKCE callback delivery. They do not prove live Spotify authentication,
-scopes, quota/tier access, playback, or release publication.
+The offline runs cover JVM and browser HTTP, typed responses, the Java continuation callback, JVM response caching,
+Android manifest and PKCE callback delivery, and staged Wasm and Native artifact resolution. They do not prove
+live Spotify authentication, scopes, quota/tier access, playback, or release publication.

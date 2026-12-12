@@ -17,5 +17,9 @@ Korlibs moved `Bitmap` to `korlibs.image.bitmap.Bitmap` and `VfsFile` to `korlib
 Update your imports and recompile if you use these types with the SDK's image and file helpers.
 Playlist cover uploads that pass Base64 `imageData` do not require new imports.
 
+If your `AbstractSpotifyPkceLoginActivity` subclass overrides `onNewIntent(intent: Intent?)`, use
+`onNewIntent(intent: Intent)` instead. Call `super.onNewIntent(intent)` so the SDK receives the callback.
+See the [Android guide](https://github.com/adamint/spotify-web-api-kotlin/blob/main/README_ANDROID.md#pkce-auth).
+
 Spotify is deprecating Implicit Grant. New browser, Android, desktop, and other public clients should use PKCE.
 See the [authorization guide](authorization.md) and [API compatibility ledger](../api-compatibility.md) for details.
