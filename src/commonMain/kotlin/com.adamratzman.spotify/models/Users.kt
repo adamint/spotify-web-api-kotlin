@@ -39,7 +39,7 @@ public data class SpotifyUserInformation(
     val country: String? = null,
     @SerialName("display_name") val displayName: String? = null,
     val email: String? = null,
-    val followers: Followers,
+    val followers: Followers = Followers(null, -1),
     val images: List<SpotifyImage>? = null,
     val product: String? = null,
     @SerialName("explicit_content") val explicitContentSettings: ExplicitContentSettings? = null,
