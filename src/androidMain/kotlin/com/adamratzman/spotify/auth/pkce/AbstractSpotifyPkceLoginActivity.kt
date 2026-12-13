@@ -165,7 +165,7 @@ public abstract class AbstractSpotifyPkceLoginActivity : AppCompatActivity() {
         return {
             val verifier = withContext(Dispatchers.IO) { store.consumeSpotifyPkceCodeVerifier(callbackState) }
             authorization.pkceCodeVerifier = checkNotNull(verifier) {
-                "No pending Spotify PKCE verifier. Start Spotify login again."
+                "No pending Spotify PKCE verifier matched the callback state. Start Spotify login again."
             }
             builder.build().also { require(it.token.accessToken.isNotBlank()) { "API token was blank" } }
         }

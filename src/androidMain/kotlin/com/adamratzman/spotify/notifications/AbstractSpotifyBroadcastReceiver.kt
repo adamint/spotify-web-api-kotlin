@@ -33,16 +33,20 @@ public abstract class AbstractSpotifyBroadcastReceiver : BroadcastReceiver() {
                 )
             )
             SpotifyBroadcastType.QueueChanged.id -> onQueueChanged(SpotifyQueueChangedData(timeSentInMs))
-            SpotifyBroadcastType.MetadataChanged.id -> onMetadataChanged(
-                SpotifyMetadataChangedData(
-                    PlayableUri(intent.getStringExtra("id")!!),
-                    intent.getStringExtra("artist")!!,
-                    intent.getStringExtra("album")!!,
-                    intent.getStringExtra("track")!!,
-                    intent.getIntExtra("length", 0),
-                    timeSentInMs
+            SpotifyBroadcastType.MetadataChanged.id -> {
+                val id = intent.getStringExtra("id") ?: return
+                val uri = runCatching { PlayableUri(id) }.getOrNull() ?: return
+                onMetadataChanged(
+                    SpotifyMetadataChangedData(
+                        uri,
+                        intent.getStringExtra("artist") ?: return,
+                        intent.getStringExtra("album") ?: return,
+                        intent.getStringExtra("track") ?: return,
+                        intent.getIntExtra("length", 0),
+                        timeSentInMs
+                    )
                 )
-            )
+            }
         }
     }
 

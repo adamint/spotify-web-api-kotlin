@@ -77,7 +77,16 @@ public class SpotifyDefaultCredentialStore(
         public var activityBackOnImplicitAuth: Class<out Activity>? = null
     }
 
-    public var credentialTypeStored: CredentialType? = null
+    public var credentialTypeStored: CredentialType?
+        get() = encryptedPreferences.getString("spotifyCredentialType", null)?.let(CredentialType::valueOf)
+            ?: when {
+                spotifyRefreshToken != null -> CredentialType.Pkce
+                spotifyAccessToken != null -> CredentialType.ImplicitGrant
+                else -> null
+            }
+        set(value) {
+            encryptedPreferences.edit().putString("spotifyCredentialType", value?.name).apply()
+        }
 
     private val masterKeyForEncryption =
         MasterKey.Builder(applicationContext).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
@@ -157,7 +166,7 @@ public class SpotifyDefaultCredentialStore(
     internal fun consumeSpotifyPkceCodeVerifier(callbackState: String?): String? = synchronized(pkceVerifierLock) {
         val verifier = currentSpotifyPkceCodeVerifier ?: return@synchronized null
         val expectedState = encryptedPreferences.getString(pkceStateKey, null) ?: return@synchronized null
-        check(callbackState == expectedState) { "Spotify callback state did not match the pending login." }
+        if (callbackState != expectedState) return@synchronized null
         val cleared = encryptedPreferences.edit()
             .remove(SpotifyCurrentPkceCodeVerifierKey)
             .remove(pkceStateKey)

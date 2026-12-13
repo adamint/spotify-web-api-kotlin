@@ -4,6 +4,7 @@ package com.adamratzman.spotify.notifications
 import android.app.Activity
 import android.content.Context
 import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 
 /**
@@ -24,5 +25,5 @@ public fun Context.registerSpotifyBroadcastReceiver(
     val filter = IntentFilter()
     notificationTypes.forEach { filter.addAction(it.id) }
 
-    registerReceiver(receiver, filter)
+    ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
 }

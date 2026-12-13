@@ -58,6 +58,9 @@ kotlin {
         withHostTest {
             isReturnDefaultValues = true
         }
+        withDeviceTest {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
     }
 
     jvm {
@@ -243,6 +246,15 @@ kotlin {
 
         val androidHostTest by getting {
             dependsOn(commonJvmLikeTest)
+        }
+
+        val androidDeviceTest by getting {
+            dependencies {
+                implementation(libs.androidx.test.core)
+                implementation(libs.androidx.test.junit)
+                implementation(libs.androidx.test.runner)
+                implementation(libs.okhttp.mockwebserver)
+            }
         }
 
         val nativeMain by creating { dependsOn(commonMain.get()) }
