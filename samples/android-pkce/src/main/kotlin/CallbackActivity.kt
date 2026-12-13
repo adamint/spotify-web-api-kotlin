@@ -1,0 +1,32 @@
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman
+package com.adamratzman.spotify.samples.pkce
+
+import android.util.Log
+import android.widget.Toast
+import com.adamratzman.spotify.SpotifyClientApi
+import com.adamratzman.spotify.SpotifyScope
+import com.adamratzman.spotify.auth.pkce.AbstractSpotifyPkceLoginActivity
+
+class CallbackActivity : AbstractSpotifyPkceLoginActivity() {
+    override val clientId = BuildConfig.SPOTIFY_CLIENT_ID
+    override val redirectUri = BuildConfig.SPOTIFY_REDIRECT_URI_PKCE
+    override val scopes = sampleScopes
+
+    override fun onSuccess(api: SpotifyClientApi) = showResult("Spotify sign-in completed")
+    override fun onFailure(exception: Exception) = showResult("Spotify sign-in did not complete")
+
+    private fun showResult(message: String) {
+        Log.i("SpotifyPkceSample", message)
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+}
+
+internal val sampleScopes = listOf(
+    SpotifyScope.UserReadPrivate,
+    SpotifyScope.UserLibraryRead,
+    SpotifyScope.UserTopRead,
+    SpotifyScope.PlaylistReadPrivate,
+    SpotifyScope.PlaylistReadCollaborative,
+    SpotifyScope.UserReadCurrentlyPlaying,
+    SpotifyScope.UserModifyPlaybackState
+)
