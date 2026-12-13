@@ -29,6 +29,13 @@ final class SpotifySampleClientTests: XCTestCase {
         XCTAssertEqual(
             try client.authorizationCode(callbackUrl: callback, expectedState: "fixture-state"), "fixture+code="
         )
+        // Spotify's live redirect adds a trailing slash and extra parameters.
+        XCTAssertEqual(
+            try client.authorizationCode(
+                callbackUrl: "\(redirect)/?code=live&state=fixture-state&ubi=extra", expectedState: "fixture-state"
+            ),
+            "live"
+        )
         for invalidCallback in [
             "\(redirect)?code=fixture&state=other",
             "\(redirect)?code=fixture&state=fixture-state&state=fixture-state",

@@ -38,7 +38,7 @@ public class SpotifySampleClient private constructor(private val clientId: Strin
     public fun authorizationCode(callbackUrl: String, expectedState: String): String {
         val callback = NSURLComponents.componentsWithString(callbackUrl)
         if (callback == null || callback.scheme != scheme || callback.host != host ||
-            !callback.path.isNullOrEmpty() || callback.port != null ||
+            callback.path.orEmpty() !in setOf("", "/") || callback.port != null ||
             callback.user != null || callback.password != null || callback.fragment != null
         ) {
             throw SampleSignInException("Spotify returned an unexpected callback URL.")
