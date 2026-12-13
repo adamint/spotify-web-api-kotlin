@@ -51,7 +51,9 @@ jobs:
             http://127.0.0.1:8765/v1/artists/sample-artist > /dev/null
           ./gradlew --no-daemon -PincludeSamples=true "-PsdkRepository=$RUNNER_TEMP/staged-sample-maven" \
             "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION" :samples:desktop:run :samples:java:run \
-            :samples:js-browser:jsBrowserTest :samples:android-pkce:assembleDebug :samples:android-pkce:assembleRelease
+            :samples:js-browser:jsBrowserTest :samples:js-browser:jsBrowserDevelopmentExecutableDistribution \
+            :samples:android-pkce:assembleDebug :samples:android-pkce:assembleRelease
+          npm exec --yes --package=@playwright/cli@0.1.25 -- bash samples/js-browser/run.sh
       - name: Run a browser app against the staged Wasm variant
         shell: bash
         run: |

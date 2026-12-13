@@ -92,9 +92,16 @@ Build the browser consumer, then serve it locally:
 python3 samples/serve.py
 ```
 
-Open <http://127.0.0.1:8765> and search for `sample`. The page loads the next results page and fetches the first
-artist's details. Both samples make real HTTP requests to local fixtures without a Spotify account. See the
+Open <http://127.0.0.1:8765> in a fresh tab and search for `sample`, or load a second page of saved tracks or playlists.
+Both browser samples make real HTTP requests to local fixtures without a Spotify account. See the
 [samples README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md) for headless execution.
+
+To sign in with a real account, register `http://127.0.0.1:8765/callback` in your Spotify app settings. With
+`python3 samples/serve.py` running, open `http://127.0.0.1:8765/?clientId=YOUR_CLIENT_ID` and click **Sign in with Spotify**.
+The same flow works in the Wasm sample; see the [Wasm build and serve commands](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md#browser-wasm).
+
+Both samples use PKCE and need no client secret. After sign-in the whole dashboard uses your Spotify account,
+including catalog search. The SDK refreshes the token when it expires. **Sign out** clears the local session.
 
 On iOS, the [SwiftUI sample](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md#ios-swiftui)
 links the staged SDK through a Kotlin XCFramework. It opens Spotify PKCE sign-in with `ASWebAuthenticationSession`

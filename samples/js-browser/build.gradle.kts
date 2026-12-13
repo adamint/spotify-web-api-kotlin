@@ -22,10 +22,13 @@ kotlin {
         binaries.executable()
     }
     sourceSets {
-        jsMain { kotlin.srcDir("../catalog") }
+        jsMain {
+            kotlin.srcDir("../browser-auth")
+        }
         jsMain.dependencies {
             implementation(providers.gradleProperty("sdkVersion").orNull?.let { "com.adamratzman:spotify-api-kotlin-core:$it" } ?: project(":"))
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.serialization.json)
         }
         jsTest.dependencies {
             implementation(kotlin("test"))
