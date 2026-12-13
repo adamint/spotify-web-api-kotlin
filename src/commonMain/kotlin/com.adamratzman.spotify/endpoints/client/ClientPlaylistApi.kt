@@ -451,7 +451,9 @@ public class ClientPlaylistApi(
         playable: PlayableUri,
         positions: SpotifyPlayablePositions,
         snapshotId: String? = null,
-    ): PlaylistSnapshot = removePlayablesFromClientPlaylist(playlist, playable to positions, snapshotId = snapshotId)
+    ): PlaylistSnapshot =
+        @Suppress("DEPRECATION")
+        removePlayablesFromClientPlaylist(playlist, playable to positions, snapshotId = snapshotId)
 
     /**
      * Remove all occurrences of a playable from the specified playlist.

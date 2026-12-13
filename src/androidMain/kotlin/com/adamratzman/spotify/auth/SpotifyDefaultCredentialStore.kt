@@ -79,6 +79,8 @@ public class SpotifyDefaultCredentialStore(
 
     public var credentialTypeStored: CredentialType? = null
 
+    // Keep the existing key and preference format so stored tokens remain readable.
+    @Suppress("DEPRECATION")
     private val masterKeyForEncryption =
         MasterKey.Builder(applicationContext).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
 
@@ -86,6 +88,7 @@ public class SpotifyDefaultCredentialStore(
      * The [EncryptedSharedPreferences] that this API saves to/retrieves from.
      */
     public val encryptedPreferences: SharedPreferences =
+        @Suppress("DEPRECATION")
         EncryptedSharedPreferences.create(
             applicationContext,
             "spotify-api-encrypted-preferences",
@@ -220,6 +223,7 @@ public class SpotifyDefaultCredentialStore(
         "For PKCE credentials, use getSpotifyClientPkceApi. To wrap only the stored access token, use spotifyToken with SpotifyClientApi.",
         level = DeprecationLevel.WARNING,
     )
+    @Suppress("DEPRECATION")
     public fun getSpotifyImplicitGrantApi(block: ((SpotifyApiOptions).() -> Unit)? = null): SpotifyImplicitGrantApi? {
         val token = spotifyToken ?: return null
         return spotifyImplicitGrantApi(clientId, token, block ?: {})

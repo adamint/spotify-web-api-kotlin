@@ -138,6 +138,7 @@ public fun getSpotifyPkceCodeChallenge(codeVerifier: String): String {
     ),
     level = DeprecationLevel.WARNING,
 )
+@Suppress("DEPRECATION")
 public fun spotifyImplicitGrantApi(
     clientId: String?,
     token: Token,
@@ -166,6 +167,7 @@ public fun spotifyImplicitGrantApi(
     ),
     level = DeprecationLevel.WARNING,
 )
+@Suppress("DEPRECATION")
 public fun spotifyImplicitGrantApi(
     clientId: String?,
     token: Token,

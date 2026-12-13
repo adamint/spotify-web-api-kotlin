@@ -9,8 +9,6 @@ korlibs = "6.0.0"
 korlibs-crypto = "6.0.1"
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
-# Keep the old Clock and Instant API until the platform implementations migrate to kotlin.time.
-kotlinx-datetime = "0.8.0-0.6.x-compat"
 kotlinx-serialization = "1.13.0"
 ktor = "3.6.2"
 spark = "2.9.4"
@@ -28,7 +26,6 @@ korlibs-image = { module = "com.soywiz:korlibs-image", version.ref = "korlibs" }
 korlibs-io-vfs = { module = "com.soywiz:korlibs-io-vfs", version.ref = "korlibs" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
-kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
