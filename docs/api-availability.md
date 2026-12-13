@@ -2,7 +2,7 @@
 
 Spotify doesn't serve every endpoint to every app. Check **Web API tier** in your [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) to see whether your app is on the Personal or Business tier.
 
-This page covers the [November 2024 restrictions](https://developer.spotify.com/blog/2024-11-27-changes-to-the-web-api), the [February 2026 changes](https://developer.spotify.com/documentation/web-api/references/changes/february-2026), and the [December 2026 corrections](https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026). See the [compatibility ledger](api-compatibility.md) for scopes and response fields.
+This page covers the [November 2024 restrictions](https://developer.spotify.com/blog/2024-11-27-changes-to-the-web-api), the [February 2026 changes](https://developer.spotify.com/personal/documentation/web-api/references/changes/february-2026), and the [December 2026 corrections](https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026). See the [compatibility ledger](api-compatibility.md) for scopes and response fields.
 
 ## Personal tier
 
@@ -34,7 +34,7 @@ These batch routes are available again on the Personal tier as of December 2026.
 
 ### Endpoints still unavailable
 
-These endpoints are absent from the [Personal OpenAPI schema](https://developer.spotify.com/reference/web-api/open-api-schema-personal.yaml). The SDK methods warn at compile time but still send the original requests. None has a drop-in replacement on the Personal tier.
+These endpoints are absent from the [Personal OpenAPI schema](https://developer.spotify.com/reference/web-api/open-api-schema-personal.yaml). The SDK methods warn at compile time but still send the original requests. Use the alternatives below where they fit.
 
 | Unavailable on Personal since | Route | SDK method |
 |---|---|---|
@@ -44,7 +44,7 @@ These endpoints are absent from the [Personal OpenAPI schema](https://developer.
 | February 2026 | `GET /browse/categories`, `GET /browse/categories/{id}` | `getCategoryList`, `getCategory` |
 | February 2026 | `GET /users/{id}` | `users.getProfile` |
 | February 2026 | `GET /users/{id}/playlists` | `getUserPlaylists`. If you only need the signed-in user's playlists, use `getClientPlaylists`. |
-| February 2026 | `GET /playlists/{id}/followers/contains` | This legacy Business route only checks the signed-in user. Use `isFollowingPlaylist(playlistId)` on either tier. |
+| February 2026 | `GET /playlists/{id}/followers/contains` | `areFollowingPlaylist` and `isFollowingPlaylist(playlistId, user)` use the legacy Business route. Use `ClientFollowingApi.isFollowingPlaylist(playlistId)` on either tier. |
 | November 2024 | `GET /audio-features`, `GET /audio-features/{id}` | `getAudioFeatures` |
 | November 2024 | `GET /audio-analysis/{id}` | `getAudioAnalysis` |
 | November 2024 | `GET /recommendations`, `GET /recommendations/available-genre-seeds` | `getRecommendations`, `getTrackRecommendations`, `getAvailableGenreSeeds` |
@@ -60,5 +60,7 @@ The [Business OpenAPI schema](https://developer.spotify.com/reference/web-api/op
 `GET /playlists/{id}/items` is not restricted to playlists the current user owns or collaborates on. You can read accessible user-owned playlists, subject to playlist visibility and authorization.
 
 Search defaults to 5 results per type on the Personal tier (max 10) and 20 on the Business tier (max 50). Leave `limit` unset to use Spotify's default. The SDK doesn't clamp an explicit limit to 10; Spotify applies the limit for your app.
+
+Omit `language` from Search calls. Spotify does not document that parameter. The SDK deprecates the overloads that take it and does not send it.
 
 Pass `bestMatch = true` to `search` or `searchAllTypes` to request at most one best match across all requested types. Read it from `result.bestMatch?.items`; the item's `type` identifies the content type. The normal per-type pages are still returned.

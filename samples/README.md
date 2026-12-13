@@ -4,7 +4,8 @@ The sample workflow runs against the SDK staged in a local Maven repository. For
 Kotlin/JS, and Android can also use a Gradle project dependency. The offline checks make real HTTP requests
 to local fixtures without a real Spotify token.
 
-Use JDK 17. The full Gradle build, including the Java and browser commands below, also configures the Android target.
+Run the Gradle wrapper with JDK 21 and install JDK 17 for the build toolchain.
+The full Gradle build, including the Java and browser commands below, also configures the Android target.
 Install Android API 36 and build-tools 36.0.0 and set `ANDROID_HOME` or `sdk.dir` in the ignored `local.properties` file.
 
 ## JVM
@@ -20,7 +21,7 @@ that SDK caching reduces the two calls to one HTTP request. A failing assertion 
 
 ## Java
 
-From the repository root with Java 17:
+From the repository root:
 
 ```shell
 ./gradlew -PincludeSamples=true :samples:java:run

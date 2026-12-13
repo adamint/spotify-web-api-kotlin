@@ -21,8 +21,9 @@ do not need Spotify credentials:
 ./gradlew -PfastJvm=true jvmTest --tests 'com.adamratzman.spotify.SpotifyApiContractRegressionTest'
 ```
 
-Android targets need an installed Android SDK and accepted SDK licenses. Other multiplatform targets may need
-platform-specific toolchains. Credentialed integration tests require a test Spotify app, account, and the scopes the
+For Android, install SDK 36 and build-tools 36.0.0 and accept the SDK licenses. Run Android unit tests with
+`./gradlew testAndroidHostTest`. CI compiles but cannot run `iosX64` tests on Kotlin 2.5.
+Credentialed integration tests require a test Spotify app, account, and the scopes the
 tests exercise. See [TESTING.md](https://github.com/adamint/spotify-web-api-kotlin/blob/main/TESTING.md#live-tests)
 for the local variables and GitHub environment. Keep credentials out of source control.
 

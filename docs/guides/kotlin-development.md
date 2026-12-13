@@ -1,6 +1,7 @@
 # Kotlin development setup
 
-Use the Gradle wrapper. CI runs Gradle on JDK 21 and installs JDK 17 for the project's JVM toolchain.
+Use the Gradle 9.9.3 wrapper with JDK 21. Install JDK 17 for the JVM toolchain.
+The build uses Kotlin 2.5.0 and AGP 9.5.3 with the `com.android.kotlin.multiplatform.library` plugin.
 
 ## IDE
 

@@ -28,3 +28,4 @@ nav:
       - Testing: guides/testing.md
   - Spotify API compatibility: api-compatibility.md
   - Spotify API availability: api-availability.md
+  - Changelog: changelog.md
