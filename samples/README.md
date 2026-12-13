@@ -142,7 +142,9 @@ secret is needed.
 - **Search** finds catalog tracks. **Player** shows what's playing and lets you play, pause, or skip on an active
   Spotify device. Playback controls require Spotify Premium; this app doesn't stream audio itself.
 
-The app keeps the access token, refresh token, expiry, and granted scopes in the device-only iOS Keychain.
+The app keeps the access token, refresh token, expiry, and granted scopes in the device-only iOS Keychain,
+under the configured Spotify client ID. Changing the client ID won't restore a session from another app.
+If you used an older build that didn't store sessions per client ID, sign in again.
 It restores the token at launch, saves refreshed tokens, and asks you to sign in again if Spotify rejects
 the refresh grant. **Sign out** deletes the local session; it doesn't revoke access in your Spotify account.
 

@@ -6,7 +6,9 @@ import com.adamratzman.spotify.http.HttpRequest
 import com.adamratzman.spotify.http.HttpRequestMethod
 import com.adamratzman.spotify.http.HttpResponse
 import com.adamratzman.spotify.models.Episode
+import com.adamratzman.spotify.models.LocalTrack
 import com.adamratzman.spotify.models.PagingObject
+import com.adamratzman.spotify.models.PodcastEpisodeTrack
 import com.adamratzman.spotify.models.SavedTrack
 import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.models.Track
@@ -88,7 +90,10 @@ public class SampleSession internal constructor(
         val title = when (val item = playback?.item) {
             is Track -> item.name
             is Episode -> item.name
-            else -> "Nothing playing"
+            is PodcastEpisodeTrack -> item.name
+            is LocalTrack -> item.name?.takeIf(String::isNotBlank) ?: "Local track"
+            null -> "Nothing playing"
+            else -> "Unknown playback item"
         }
         SamplePlayback(title, playback?.isPlaying == true)
     }

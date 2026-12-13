@@ -16,11 +16,15 @@ final class SpotifyLogin: NSObject, ObservableObject, ASWebAuthenticationPresent
     private let clientId = (Bundle.main.object(forInfoDictionaryKey: "SpotifyClientID") as? String)?
         .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     private var didRestore = false
-    private lazy var connection = SpotifySession(keychain: TokenKeychain(service:
-        isFixture ? "spotify.sample.fixture.\(ProcessInfo.processInfo.environment["SPOTIFY_FIXTURE_SESSION"] ?? "manual")"
-            : "com.adamratzman.spotify.samples.swiftui.live"
-    ))
+    private lazy var connection = SpotifySession(keychain: isFixture
+        ? TokenKeychain(service: "spotify.sample.fixture.\(ProcessInfo.processInfo.environment["SPOTIFY_FIXTURE_SESSION"] ?? "manual")")
+        : Self.liveKeychain(clientId: clientId)
+    )
     private var session: ASWebAuthenticationSession?
+
+    static func liveKeychain(clientId: String) -> TokenKeychain {
+        TokenKeychain(service: "com.adamratzman.spotify.samples.swiftui.live.\(clientId)")
+    }
 
     private var sdk: SpotifySampleClient {
         if isFixture {

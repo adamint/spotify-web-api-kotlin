@@ -29,6 +29,10 @@ def track(id, name):
 FIRST = track("saved-one", "Offline Saved Track")
 SECOND = track("saved-two", "Offline Second Saved Track")
 SEARCH = track("catalog-one", "Offline Catalog Track")
+EPISODE = dict(track("fixture-episode", "Offline Podcast Episode"),
+               type="episode", uri="spotify:episode:fixture-episode", popularity=0)
+LOCAL_TRACK = dict(album={"type": "album"}, artists=[], type="track", name="Offline Local Track",
+                   uri="spotify:local:Fixture:Album:Track:180")
 PLAYLIST = dict(item("playlist", "fixture-playlist", "Offline Playlist"), collaborative=False, owner=PROFILE,
                 description="Made for this sample", snapshot_id="fixture-snapshot",
                 items={"href": "https://api.spotify.com/v1/playlists/fixture-playlist/items", "total": 2})
@@ -72,7 +76,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(400, {"error": "invalid_request"})
             return
         grant = form.get("refresh_token", [""])[0]
-        if grant not in ("fixture-normal", "fixture-player", "fixture-no-device", "fixture-no-premium"):
+        if grant not in ("fixture-normal", "fixture-player", "fixture-no-device", "fixture-no-premium",
+                         "fixture-episode", "fixture-local-track", "fixture-untitled-local", "fixture-idle"):
             self.reply(400, {"error": "invalid_grant", "error_description": "Fixture grant revoked"})
             return
         with self.server.lock:
@@ -112,8 +117,14 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(200, {"tracks": self.page(path, matches)})
                 elif path == "/v1/me/player/currently-playing":
                     playing, advanced = self.server.playback.get(grant, (True, False))
-                    self.reply(200, dict(timestamp=1, is_playing=playing, item=SECOND if advanced else FIRST,
-                                         currently_playing_type="track", actions={}))
+                    current = {
+                        "fixture-episode": EPISODE,
+                        "fixture-local-track": LOCAL_TRACK,
+                        "fixture-untitled-local": dict(LOCAL_TRACK, name=None),
+                        "fixture-idle": None,
+                    }.get(grant, SECOND if advanced else FIRST)
+                    self.reply(200, dict(timestamp=1, is_playing=playing and current is not None, item=current,
+                                         currently_playing_type=current["type"] if current else "unknown", actions={}))
                 else:
                     self.error(404, "Unknown fixture route")
                 return
