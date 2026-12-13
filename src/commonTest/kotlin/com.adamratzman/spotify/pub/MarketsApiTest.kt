@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
 package com.adamratzman.spotify.pub
@@ -13,8 +13,9 @@ import kotlin.test.assertTrue
 
 class MarketsApiTest : AbstractTest<GenericSpotifyApi>() {
     @Test
-    fun testGetAvailableMarkets(): TestResult = runTestOnDefaultDispatcher {
-        buildApi(::testGetAvailableMarkets.name)
-        assertTrue(api.markets.getAvailableMarkets().isNotEmpty())
-    }
+    fun testGetAvailableMarkets(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi(::testGetAvailableMarkets.name)
+            assertTrue(api.markets.getAvailableMarkets().isNotEmpty())
+        }
 }

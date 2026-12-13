@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.http
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -11,28 +11,44 @@ import com.adamratzman.spotify.models.serialization.toObject
 import com.adamratzman.spotify.utils.ConcurrentHashMap
 import com.adamratzman.spotify.utils.getCurrentTimeMs
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlin.math.ceil
 
-public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
+public abstract class SpotifyEndpoint(
+    public val api: GenericSpotifyApi,
+) {
     public val cache: SpotifyCache = SpotifyCache()
     internal val json get() = api.spotifyApiOptions.json
 
     internal fun endpointBuilder(path: String) = EndpointBuilder(path, api)
 
-    protected fun checkBulkRequesting(maxSize: Int, itemSize: Int) {
+    protected fun checkBulkRequesting(
+        maxSize: Int,
+        itemSize: Int,
+    ) {
         if (itemSize > maxSize && !api.spotifyApiOptions.allowBulkRequests) {
             throw BadRequestException(
                 "Too many items ($itemSize) provided, only $maxSize allowed",
-                IllegalArgumentException("Bulk requests (SpotifyApi.spotifyApiOptions.allowBulkRequests) are not turned on, and too many items were provided")
+                IllegalArgumentException(
+                    "Bulk requests (SpotifyApi.spotifyApiOptions.allowBulkRequests) are not turned on, and too many items were provided",
+                ),
             )
         }
         if (itemSize == 0) throw BadRequestException("No items provided!")
     }
 
-    protected fun requireScopes(vararg requiredScopes: SpotifyScope, anyOf: Boolean = false) {
+    protected fun requireScopes(
+        vararg requiredScopes: SpotifyScope,
+        anyOf: Boolean = false,
+    ) {
         val scopes = api.token.scopes ?: return
         val notFoundScopes = requiredScopes.filter { it !in scopes }
         if ((!anyOf && notFoundScopes.isNotEmpty()) || (anyOf && scopes.none { it in requiredScopes })) {
@@ -46,16 +62,17 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
     protected suspend fun <T, R> bulkStatelessRequest(
         chunkSize: Int,
         items: List<T>,
-        producer: suspend (List<T>) -> R
-    ): List<R> {
-        return coroutineScope {
-            items.chunked(chunkSize).map { chunk ->
-                async {
-                    producer(chunk)
-                }
-            }.awaitAll()
+        producer: suspend (List<T>) -> R,
+    ): List<R> =
+        coroutineScope {
+            items
+                .chunked(chunkSize)
+                .map { chunk ->
+                    async {
+                        producer(chunk)
+                    }
+                }.awaitAll()
         }
-    }
 
     /**
      * Allow sequential execution of chunked requests for stateful requests
@@ -63,36 +80,33 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
     protected suspend fun <T, R> bulkStatefulRequest(
         chunkSize: Int,
         items: List<T>,
-        producer: suspend (List<T>) -> R
-    ): List<R> {
-        return coroutineScope {
+        producer: suspend (List<T>) -> R,
+    ): List<R> =
+        coroutineScope {
             items.chunked(chunkSize).map { chunk -> producer(chunk) }
         }
-    }
 
-    internal open suspend fun get(url: String): String {
-        return execute<String>(url)
-    }
+    internal open suspend fun get(url: String): String = execute<String>(url)
 
-    internal suspend fun getNullable(url: String): String? {
-        return execute(url, retryOnNull = false)
-    }
+    internal suspend fun getNullable(url: String): String? = execute(url, retryOnNull = false)
 
-    internal open suspend fun post(url: String, body: String? = null, contentType: String? = null): String {
-        return execute(url, body, HttpRequestMethod.POST, contentType = contentType, retryOnNull = false)
-    }
+    internal open suspend fun post(
+        url: String,
+        body: String? = null,
+        contentType: String? = null,
+    ): String = execute(url, body, HttpRequestMethod.POST, contentType = contentType, retryOnNull = false)
 
-    internal open suspend fun put(url: String, body: String? = null, contentType: String? = null): String {
-        return execute(url, body, HttpRequestMethod.PUT, contentType = contentType, retryOnNull = false)
-    }
+    internal open suspend fun put(
+        url: String,
+        body: String? = null,
+        contentType: String? = null,
+    ): String = execute(url, body, HttpRequestMethod.PUT, contentType = contentType, retryOnNull = false)
 
     internal suspend fun delete(
         url: String,
         body: String? = null,
-        contentType: String? = null
-    ): String {
-        return execute(url, body, HttpRequestMethod.DELETE, contentType = contentType, retryOnNull = false)
-    }
+        contentType: String? = null,
+    ): String = execute(url, body, HttpRequestMethod.DELETE, contentType = contentType, retryOnNull = false)
 
     @Suppress("UNCHECKED_CAST")
     internal open suspend fun <ReturnType : String?> execute(
@@ -102,7 +116,7 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
         retry202: Boolean = true,
         contentType: String? = null,
         attemptedRefresh: Boolean = false,
-        retryOnNull: Boolean = true
+        retryOnNull: Boolean = true,
     ): ReturnType {
         if (api.token.shouldRefresh()) {
             if (!api.spotifyApiOptions.automaticRefresh) {
@@ -125,20 +139,23 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
             return withTimeout(api.spotifyApiOptions.requestTimeoutMillis ?: (100 * 1000L)) {
                 try {
                     val httpRequest = createConnection(url, body, method, contentType)
-                    val document = httpRequest.execute(
-                        additionalHeaders = cacheState?.eTag?.let {
-                            listOf(HttpHeader("If-None-Match", it))
-                        },
-                        retryIfInternalServerErrorLeft = api.spotifyApiOptions.retryOnInternalServerErrorTimes
-                    )
+                    val document =
+                        httpRequest.execute(
+                            additionalHeaders =
+                                cacheState?.eTag?.let {
+                                    listOf(HttpHeader("If-None-Match", it))
+                                },
+                            retryIfInternalServerErrorLeft = api.spotifyApiOptions.retryOnInternalServerErrorTimes,
+                        )
 
-                    val response = handleResponse(document, cacheState, spotifyRequest, retry202) ?: run {
-                        if (retryOnNull) {
-                            execute<ReturnType>(url, body, method, false, contentType, attemptedRefresh, retryOnNull)
-                        } else {
-                            null
+                    val response =
+                        handleResponse(document, cacheState, spotifyRequest, retry202) ?: run {
+                            if (retryOnNull) {
+                                execute<ReturnType>(url, body, method, false, contentType, attemptedRefresh, retryOnNull)
+                            } else {
+                                null
+                            }
                         }
-                    }
 
                     api.spotifyApiOptions.httpResponseSubscriber?.let { subscriber ->
                         launch(currentCoroutineContext()) {
@@ -158,7 +175,7 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
                             retry202,
                             contentType,
                             true,
-                            retryOnNull
+                            retryOnNull,
                         )
                     } else {
                         throw e
@@ -169,7 +186,7 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
             throw TimeoutException(
                 e.message
                     ?: "The request $spotifyRequest timed out after (${api.spotifyApiOptions.requestTimeoutMillis ?: (100_000)}ms.",
-                e
+                e,
             )
         }
     }
@@ -178,7 +195,7 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
         document: HttpResponse,
         cacheState: CacheState?,
         spotifyRequest: SpotifyRequest,
-        retry202: Boolean
+        retry202: Boolean,
     ): String? {
         val statusCode = document.responseCode
 
@@ -190,13 +207,16 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
         }
 
         if (statusCode !in 200..399) {
-            val response = try {
-                document.body.toObject(ErrorResponse.serializer(), api, api.spotifyApiOptions.json)
-            } catch (exception: SpotifyException.ParseException) {
-                throw BadRequestException("Invalid Spotify error response", statusCode = statusCode, cause = exception)
-            }
+            val response =
+                try {
+                    document.body.toObject(ErrorResponse.serializer(), api, api.spotifyApiOptions.json)
+                } catch (exception: SpotifyException.ParseException) {
+                    throw BadRequestException("Invalid Spotify error response", statusCode = statusCode, cause = exception)
+                }
             throw BadRequestException(response.error)
-        } else if (statusCode == 202 && retry202) return null
+        } else if (statusCode == 202 && retry202) {
+            return null
+        }
 
         if (api.useCache) {
             val cacheControl = document.headers.find { it.key.equals("Cache-Control", true) }?.value
@@ -215,7 +235,7 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
         url: String,
         body: String? = null,
         method: HttpRequestMethod = HttpRequestMethod.GET,
-        contentType: String? = null
+        contentType: String? = null,
     ) = HttpRequest(
         url,
         method,
@@ -223,15 +243,21 @@ public abstract class SpotifyEndpoint(public val api: GenericSpotifyApi) {
         body,
         contentType,
         listOf(HttpHeader("Authorization", "Bearer ${api.token.accessToken}")),
-        api
+        api,
     )
 }
 
-internal class EndpointBuilder(private val path: String, api: GenericSpotifyApi) {
+internal class EndpointBuilder(
+    private val path: String,
+    api: GenericSpotifyApi,
+) {
     val base = api.spotifyApiOptions.proxyBaseUrl ?: api.spotifyApiBase
     private val builder = StringBuilder(base + path)
 
-    fun with(key: String, value: Any?): EndpointBuilder {
+    fun with(
+        key: String,
+        value: Any?,
+    ): EndpointBuilder {
         if (value != null && (value !is String || value.isNotEmpty())) {
             if (builder.toString() == base + path) {
                 builder.append("?")
@@ -254,7 +280,10 @@ public class SpotifyCache {
         return cachedRequests[request]
     }
 
-    internal operator fun set(request: SpotifyRequest, state: CacheState) {
+    internal operator fun set(
+        request: SpotifyRequest,
+        state: CacheState,
+    ) {
         if (request.api.useCache) cachedRequests.put(request, state)
 
         checkCache(request)
@@ -293,21 +322,31 @@ public data class SpotifyRequest(
     val url: String,
     val method: HttpRequestMethod,
     val body: String?,
-    val api: GenericSpotifyApi
+    val api: GenericSpotifyApi,
 )
 
 @Serializable
-public data class CacheState(val data: String, val eTag: String?, val expireBy: Long = 0) {
+public data class CacheState(
+    val data: String,
+    val eTag: String?,
+    val expireBy: Long = 0,
+) {
     @Transient
     private val cacheRegex = "max-age=(\\d+)".toRegex(RegexOption.IGNORE_CASE)
+
     internal fun isStillValid(): Boolean = getCurrentTimeMs() <= this.expireBy
 
     internal fun update(cacheControl: String): CacheState? {
         val directives = cacheControl.split(',').map { it.trim() }
         if (directives.any { it.equals("no-cache", true) || it.equals("no-store", true) }) return null
-        val maxAge = directives.firstNotNullOfOrNull {
-            cacheRegex.matchEntire(it)?.groupValues?.get(1)?.toLongOrNull()
-        } ?: return null
+        val maxAge =
+            directives.firstNotNullOfOrNull {
+                cacheRegex
+                    .matchEntire(it)
+                    ?.groupValues
+                    ?.get(1)
+                    ?.toLongOrNull()
+            } ?: return null
         val now = getCurrentTimeMs()
         if (maxAge !in 1..(Long.MAX_VALUE - now) / 1000) return null
         return copy(expireBy = now + 1000 * maxAge)

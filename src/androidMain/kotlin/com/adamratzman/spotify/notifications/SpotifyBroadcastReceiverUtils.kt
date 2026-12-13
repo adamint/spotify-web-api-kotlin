@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.notifications
 
 import android.app.Activity
@@ -19,7 +19,7 @@ import androidx.fragment.app.Fragment
  */
 public fun Context.registerSpotifyBroadcastReceiver(
     receiver: AbstractSpotifyBroadcastReceiver,
-    vararg notificationTypes: SpotifyBroadcastType
+    vararg notificationTypes: SpotifyBroadcastType,
 ) {
     val filter = IntentFilter()
     notificationTypes.forEach { filter.addAction(it.id) }

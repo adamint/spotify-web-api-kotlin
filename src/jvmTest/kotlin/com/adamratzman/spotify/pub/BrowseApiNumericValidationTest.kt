@@ -1,3 +1,4 @@
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.pub
 
 import com.adamratzman.spotify.endpoints.pub.TuneableTrackAttribute

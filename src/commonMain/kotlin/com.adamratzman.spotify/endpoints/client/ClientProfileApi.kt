@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.client
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -12,7 +12,9 @@ import com.adamratzman.spotify.models.serialization.toObject
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/users-profile/)**
  */
-public class ClientProfileApi(api: GenericSpotifyApi) : UserApi(api) {
+public class ClientProfileApi(
+    api: GenericSpotifyApi,
+) : UserApi(api) {
     /**
      * Get detailed profile information about the current user (including the current user’s username).
      *

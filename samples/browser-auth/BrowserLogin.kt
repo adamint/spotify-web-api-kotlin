@@ -1,3 +1,4 @@
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 import com.adamratzman.spotify.SpotifyApiOptions
 import com.adamratzman.spotify.SpotifyClientApi
 import com.adamratzman.spotify.SpotifyException
@@ -24,42 +25,87 @@ private const val LIVE_TOKEN = "spotify-sample.live-token"
 private const val FIXTURE_TOKEN = "spotify-sample.fixture-token"
 private const val FIXTURE_SIGNED_OUT = "spotify-sample.fixture-signed-out"
 private val json = Json { ignoreUnknownKeys = true }
-private val scopes = arrayOf(
-    SpotifyScope.UserLibraryRead,
-    SpotifyScope.UserTopRead,
-    SpotifyScope.PlaylistReadPrivate,
-    SpotifyScope.UserReadPlaybackState,
-    SpotifyScope.UserModifyPlaybackState,
-    SpotifyScope.UserReadCurrentlyPlaying
-)
+private val scopes =
+    arrayOf(
+        SpotifyScope.UserLibraryRead,
+        SpotifyScope.UserTopRead,
+        SpotifyScope.PlaylistReadPrivate,
+        SpotifyScope.UserReadPlaybackState,
+        SpotifyScope.UserModifyPlaybackState,
+        SpotifyScope.UserReadCurrentlyPlaying,
+    )
 
 internal interface LoginBrowser {
     val origin: String
     val isCallback: Boolean
+
     // Missing parameters are null; repeated parameters are treated as empty.
     fun query(name: String): String?
+
     fun read(key: String): String?
-    fun store(key: String, value: String?)
+
+    fun store(
+        key: String,
+        value: String?,
+    )
+
     fun randomHex(): String
+
     fun navigate(url: String)
+
     fun clearCallbackUrl()
+
     fun mount(html: String)
-    fun onClick(id: String, action: () -> Unit)
+
+    fun onClick(
+        id: String,
+        action: () -> Unit,
+    )
+
     fun input(id: String): String
-    fun text(id: String, message: String)
-    fun visible(id: String, visible: Boolean)
-    fun disabled(id: String, disabled: Boolean)
-    fun appendItem(id: String, text: String)
-    fun image(id: String, url: String?)
+
+    fun text(
+        id: String,
+        message: String,
+    )
+
+    fun visible(
+        id: String,
+        visible: Boolean,
+    )
+
+    fun disabled(
+        id: String,
+        disabled: Boolean,
+    )
+
+    fun appendItem(
+        id: String,
+        text: String,
+    )
+
+    fun image(
+        id: String,
+        url: String?,
+    )
 }
 
 internal sealed interface LoginCallback {
-    data class Code(val value: String) : LoginCallback
-    data class Error(val message: String) : LoginCallback
+    data class Code(
+        val value: String,
+    ) : LoginCallback
+
+    data class Error(
+        val message: String,
+    ) : LoginCallback
+
     data object StateMismatch : LoginCallback
 }
 
-internal fun parseLoginCallback(expectedState: String?, query: (String) -> String?): LoginCallback {
+internal fun parseLoginCallback(
+    expectedState: String?,
+    query: (String) -> String?,
+): LoginCallback {
     if (expectedState.isNullOrBlank() || query("state") != expectedState) {
         return LoginCallback.StateMismatch
     }
@@ -73,11 +119,17 @@ internal fun parseLoginCallback(expectedState: String?, query: (String) -> Strin
     }
 }
 
-internal class BrowserLogin(private val browser: LoginBrowser, private val scope: CoroutineScope) {
+internal class BrowserLogin(
+    private val browser: LoginBrowser,
+    private val scope: CoroutineScope,
+) {
     private val storedClientId = browser.read(CLIENT_ID)
-    private val clientId = if (browser.isCallback) storedClientId else {
-        browser.query("clientId")?.trim()?.takeIf { it.isNotEmpty() } ?: storedClientId
-    }
+    private val clientId =
+        if (browser.isCallback) {
+            storedClientId
+        } else {
+            browser.query("clientId")?.trim()?.takeIf { it.isNotEmpty() } ?: storedClientId
+        }
     private val fixture = clientId == null && !browser.isCallback
     private val tokenKey = if (fixture) FIXTURE_TOKEN else LIVE_TOKEN
     private var session: Job? = null
@@ -92,11 +144,15 @@ internal class BrowserLogin(private val browser: LoginBrowser, private val scope
             val callback = parseLoginCallback(browser.read(STATE), browser::query)
             browser.clearCallbackUrl()
             when (callback) {
-                LoginCallback.StateMismatch -> showCallbackError("Spotify sign-in failed: state mismatch.")
+                LoginCallback.StateMismatch -> {
+                    showCallbackError("Spotify sign-in failed: state mismatch.")
+                }
+
                 is LoginCallback.Error -> {
                     clearPending()
                     showCallbackError(callback.message)
                 }
+
                 is LoginCallback.Code -> {
                     val verifier = browser.read(VERIFIER)
                     clearPending()
@@ -142,7 +198,9 @@ internal class BrowserLogin(private val browser: LoginBrowser, private val scope
         clearPending()
         browser.store(tokenKey, null)
         // Remove the pre-refresh sample's token format when signing out.
-        if (fixture) browser.store(FIXTURE_SIGNED_OUT, "true") else {
+        if (fixture) {
+            browser.store(FIXTURE_SIGNED_OUT, "true")
+        } else {
             browser.store("spotify-sample.access-token", null)
             browser.store("spotify-sample.expires-at", null)
         }
@@ -161,13 +219,14 @@ internal class BrowserLogin(private val browser: LoginBrowser, private val scope
         try {
             val verifier = browser.randomHex()
             val state = browser.randomHex()
-            val url = getSpotifyPkceAuthorizationUrl(
-                *scopes,
-                clientId = clientId,
-                redirectUri = REDIRECT_URI,
-                codeChallenge = getSpotifyPkceCodeChallenge(verifier),
-                state = state
-            )
+            val url =
+                getSpotifyPkceAuthorizationUrl(
+                    *scopes,
+                    clientId = clientId,
+                    redirectUri = REDIRECT_URI,
+                    codeChallenge = getSpotifyPkceCodeChallenge(verifier),
+                    state = state,
+                )
             browser.store(LIVE_TOKEN, null)
             browser.store(CLIENT_ID, clientId)
             browser.store(STATE, state)
@@ -190,7 +249,10 @@ internal class BrowserLogin(private val browser: LoginBrowser, private val scope
         browser.text("token-expiry", "Token expires: $expiry")
     }
 
-    private suspend fun connect(code: String?, verifier: String?): SpotifyClientApi {
+    private suspend fun connect(
+        code: String?,
+        verifier: String?,
+    ): SpotifyClientApi {
         val configure: SpotifyApiOptions.() -> Unit = {
             useCache = false
             requestTimeoutMillis = 15_000
@@ -203,48 +265,59 @@ internal class BrowserLogin(private val browser: LoginBrowser, private val scope
         if (code != null && verifier != null) {
             return spotifyClientPkceApi(storedClientId, REDIRECT_URI, code, verifier, configure).build()
         }
-        val token = browser.read(tokenKey)?.let { json.decodeFromString<Token>(it) }
-            ?: if (fixture) Token.from("offline-sample-token", "fixture-refresh", scopes.toList(), 3600)
-            else error("No Spotify session")
+        val token =
+            browser.read(tokenKey)?.let { json.decodeFromString<Token>(it) }
+                ?: if (fixture) {
+                    Token.from("offline-sample-token", "fixture-refresh", scopes.toList(), 3600)
+                } else {
+                    error("No Spotify session")
+                }
         return spotifyClientPkceApi(clientId ?: "offline-sample", REDIRECT_URI, token, configure).build()
     }
 
     private suspend fun refreshFixtureToken(grant: String?): Token {
         require(grant == "fixture-refresh" || grant == "fixture-invalid-grant") { "Unknown fixture grant" }
-        val response = HttpRequest(
-            "${browser.origin}/fixture/token",
-            HttpRequestMethod.POST,
-            mapOf("grant_type" to "refresh_token", "refresh_token" to grant),
-            null,
-            "application/x-www-form-urlencoded"
-        ).execute()
+        val response =
+            HttpRequest(
+                "${browser.origin}/fixture/token",
+                HttpRequestMethod.POST,
+                mapOf("grant_type" to "refresh_token", "refresh_token" to grant),
+                null,
+                "application/x-www-form-urlencoded",
+            ).execute()
         if (response.responseCode !in 200..299) {
             throw SpotifyException.BadRequestException(
-                json.decodeFromString<AuthenticationError>(response.body), response.responseCode
+                json.decodeFromString<AuthenticationError>(response.body),
+                response.responseCode,
             )
         }
         return json.decodeFromString<Token>(response.body)
     }
 
-    private fun startSession(code: String? = null, verifier: String? = null, callbackError: String? = null) {
+    private fun startSession(
+        code: String? = null,
+        verifier: String? = null,
+        callbackError: String? = null,
+    ) {
         session?.cancel()
         if (fixture) browser.store(FIXTURE_SIGNED_OUT, null)
         browser.visible("retry-fixture", false)
         browser.visible("spotify-sign-in", fixture)
         browser.visible("spotify-sign-out", true)
         browser.text("spotify-login-status", callbackError ?: "Loading Spotify account…")
-        session = scope.launch {
-            try {
-                val api = connect(code, verifier)
-                if (fixture || code != null) save(api.token) else showExpiry(api.token)
-                browser.text("spotify-login-status", callbackError ?: if (fixture) "Fixture session" else "Signed in.")
-                browser.visible("dashboard", true)
-                BrowserDashboard(browser, api, this, ::signedOut).start()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                signedOut("Could not sign in. Try again.")
+        session =
+            scope.launch {
+                try {
+                    val api = connect(code, verifier)
+                    if (fixture || code != null) save(api.token) else showExpiry(api.token)
+                    browser.text("spotify-login-status", callbackError ?: if (fixture) "Fixture session" else "Signed in.")
+                    browser.visible("dashboard", true)
+                    BrowserDashboard(browser, api, this, ::signedOut).start()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    signedOut("Could not sign in. Try again.")
+                }
             }
-        }
     }
 }

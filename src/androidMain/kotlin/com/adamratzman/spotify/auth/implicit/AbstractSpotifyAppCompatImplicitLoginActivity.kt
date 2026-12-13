@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.auth.implicit
 
 import android.app.Activity
@@ -14,7 +14,8 @@ import androidx.appcompat.app.AppCompatActivity
  */
 @Deprecated("Spotify removed Implicit Grant. Extend AbstractSpotifyPkceLoginActivity instead.", level = DeprecationLevel.ERROR)
 @Suppress("DEPRECATION_ERROR") // Preserve the legacy activity's superclass and callbacks.
-public abstract class AbstractSpotifyAppCompatImplicitLoginActivity : SpotifyImplicitLoginActivity,
+public abstract class AbstractSpotifyAppCompatImplicitLoginActivity :
+    SpotifyImplicitLoginActivity,
     AppCompatActivity() {
     @Suppress("LeakingThis")
     public override val activity: Activity = this
@@ -27,7 +28,11 @@ public abstract class AbstractSpotifyAppCompatImplicitLoginActivity : SpotifyImp
     }
 
     @Suppress("OVERRIDE_DEPRECATION")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, intent: Intent?) {
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        intent: Intent?,
+    ) {
         super.onActivityResult(requestCode, resultCode, intent)
         processActivityResult(requestCode, resultCode, intent)
     }

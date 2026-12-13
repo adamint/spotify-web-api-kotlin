@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.notifications
 
 import android.content.BroadcastReceiver
@@ -21,28 +21,39 @@ import com.adamratzman.spotify.utils.logToConsole
  *
  */
 public abstract class AbstractSpotifyBroadcastReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         val timeSentInMs = intent.getLongExtra("timeSent", 0L)
 
         when (intent.action) {
-            SpotifyBroadcastType.PlaybackStateChanged.id -> onPlaybackStateChanged(
-                SpotifyPlaybackStateChangedData(
-                    intent.getBooleanExtra("playing", false),
-                    intent.getIntExtra("playbackPosition", 0),
-                    timeSentInMs
+            SpotifyBroadcastType.PlaybackStateChanged.id -> {
+                onPlaybackStateChanged(
+                    SpotifyPlaybackStateChangedData(
+                        intent.getBooleanExtra("playing", false),
+                        intent.getIntExtra("playbackPosition", 0),
+                        timeSentInMs,
+                    ),
                 )
-            )
-            SpotifyBroadcastType.QueueChanged.id -> onQueueChanged(SpotifyQueueChangedData(timeSentInMs))
-            SpotifyBroadcastType.MetadataChanged.id -> onMetadataChanged(
-                SpotifyMetadataChangedData(
-                    PlayableUri(intent.getStringExtra("id")!!),
-                    intent.getStringExtra("artist")!!,
-                    intent.getStringExtra("album")!!,
-                    intent.getStringExtra("track")!!,
-                    intent.getIntExtra("length", 0),
-                    timeSentInMs
+            }
+
+            SpotifyBroadcastType.QueueChanged.id -> {
+                onQueueChanged(SpotifyQueueChangedData(timeSentInMs))
+            }
+
+            SpotifyBroadcastType.MetadataChanged.id -> {
+                onMetadataChanged(
+                    SpotifyMetadataChangedData(
+                        PlayableUri(intent.getStringExtra("id")!!),
+                        intent.getStringExtra("artist")!!,
+                        intent.getStringExtra("album")!!,
+                        intent.getStringExtra("track")!!,
+                        intent.getIntExtra("length", 0),
+                        timeSentInMs,
+                    ),
                 )
-            )
+            }
         }
     }
 
@@ -85,10 +96,12 @@ public abstract class AbstractSpotifyBroadcastReceiver : BroadcastReceiver() {
 /**
  * Broadcast receiver types. These must be turned on manually in the Spotify app settings.
  */
-public enum class SpotifyBroadcastType(public val id: String) {
+public enum class SpotifyBroadcastType(
+    public val id: String,
+) {
     PlaybackStateChanged("$BaseSpotifyNotificationId.playbackstatechanged"),
     QueueChanged("$BaseSpotifyNotificationId.queuechanged"),
-    MetadataChanged("$BaseSpotifyNotificationId.metadatachanged")
+    MetadataChanged("$BaseSpotifyNotificationId.metadatachanged"),
 }
 
 /**
@@ -96,7 +109,9 @@ public enum class SpotifyBroadcastType(public val id: String) {
  *
  * @param type The type of the broadcast event
  */
-public abstract class SpotifyBroadcastEventData(public val type: SpotifyBroadcastType)
+public abstract class SpotifyBroadcastEventData(
+    public val type: SpotifyBroadcastType,
+)
 
 /**
  * A metadata change intent is sent when a new track starts playing. It uses the intent action com.spotify.music.metadatachanged.
@@ -114,7 +129,7 @@ public data class SpotifyMetadataChangedData(
     val albumName: String,
     val trackName: String,
     val trackLengthInSec: Int,
-    val timeSentInMs: Long
+    val timeSentInMs: Long,
 ) : SpotifyBroadcastEventData(SpotifyBroadcastType.MetadataChanged)
 
 /**
@@ -127,7 +142,7 @@ public data class SpotifyMetadataChangedData(
 public data class SpotifyPlaybackStateChangedData(
     val playing: Boolean,
     val positionInMs: Int,
-    val timeSentInMs: Long
+    val timeSentInMs: Long,
 ) : SpotifyBroadcastEventData(SpotifyBroadcastType.PlaybackStateChanged)
 
 /**
@@ -136,5 +151,5 @@ public data class SpotifyPlaybackStateChangedData(
  * @param timeSentInMs When the notification was sent.
  */
 public class SpotifyQueueChangedData(
-    public val timeSentInMs: Long
+    public val timeSentInMs: Long,
 ) : SpotifyBroadcastEventData(SpotifyBroadcastType.QueueChanged)

@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.utils
 
 import kotlinx.serialization.Serializable
@@ -1148,5 +1148,5 @@ public enum class Language {
      * [Chinese](http://en.wikipedia.org/wiki/Chinese_language)
      * ([zho][LanguageAlpha3Code.zh O], [chi][LanguageAlpha3Code.chi]).
      */
-    ZH
+    ZH,
 }

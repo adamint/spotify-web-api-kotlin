@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import com.adamratzman.spotify.SpotifyRestAction
@@ -52,7 +52,7 @@ public data class SimpleShow(
     val type: String,
     override val uri: SpotifyUri,
     @SerialName("html_description") val htmlDescription: String? = null,
-    @SerialName("total_episodes") val totalEpisodes: Int? = null
+    @SerialName("total_episodes") val totalEpisodes: Int? = null,
 ) : CoreObject() {
     val availableMarkets: List<Market> get() = availableMarketsString.map { Market.valueOf(it) }
 
@@ -111,7 +111,7 @@ public data class Show(
     val type: String,
     override val uri: ShowUri,
     @SerialName("html_description") val htmlDescription: String? = null,
-    @SerialName("total_episodes") val totalEpisodes: Int? = null
+    @SerialName("total_episodes") val totalEpisodes: Int? = null,
 ) : CoreObject() {
     val availableMarkets: List<Market> get() = availableMarketsString.map { Market.valueOf(it) }
 
@@ -121,7 +121,9 @@ public data class Show(
 }
 
 @Serializable
-internal data class ShowList(val shows: List<SimpleShow?>)
+internal data class ShowList(
+    val shows: List<SimpleShow?>,
+)
 
 /** An item from [com.adamratzman.spotify.endpoints.pub.ShowApi.getShowItems]. */
 @Serializable(with = ShowItemSerializer::class)
@@ -144,11 +146,16 @@ public object ShowItemSerializer : KSerializer<ShowItem> {
         }
     }
 
-    override fun serialize(encoder: Encoder, value: ShowItem) {
+    override fun serialize(
+        encoder: Encoder,
+        value: ShowItem,
+    ) {
         val output = encoder as JsonEncoder
-        output.encodeJsonElement(when (value) {
-            is SimpleEpisode -> output.json.encodeToJsonElement(SimpleEpisode.serializer(), value)
-            is SimpleChapter -> output.json.encodeToJsonElement(SimpleChapter.serializer(), value)
-        })
+        output.encodeJsonElement(
+            when (value) {
+                is SimpleEpisode -> output.json.encodeToJsonElement(SimpleEpisode.serializer(), value)
+                is SimpleChapter -> output.json.encodeToJsonElement(SimpleChapter.serializer(), value)
+            },
+        )
     }
 }

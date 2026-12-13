@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.pub
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -8,7 +8,9 @@ import com.adamratzman.spotify.utils.Market
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 
-public class MarketsApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
+public class MarketsApi(
+    api: GenericSpotifyApi,
+) : SpotifyEndpoint(api) {
     /**
      * Get the list of markets where Spotify is available.
      * Unavailable on the Personal tier since February 2026. There is no replacement on that tier.
@@ -18,11 +20,11 @@ public class MarketsApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @return List of [Market]
      */
     @Deprecated("Not available on Spotify's Personal tier since February 2026; no replacement.")
-    public suspend fun getAvailableMarkets(): List<Market> {
-        return get(endpointBuilder("/markets").toString()).toInnerArray(
-            ListSerializer(String.serializer()),
-            "markets",
-            json
-        ).map { Market.valueOf(it.uppercase()) }
-    }
+    public suspend fun getAvailableMarkets(): List<Market> =
+        get(endpointBuilder("/markets").toString())
+            .toInnerArray(
+                ListSerializer(String.serializer()),
+                "markets",
+                json,
+            ).map { Market.valueOf(it.uppercase()) }
 }

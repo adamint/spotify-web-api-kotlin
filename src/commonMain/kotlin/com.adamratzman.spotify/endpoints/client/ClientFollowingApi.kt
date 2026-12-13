@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.client
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -18,7 +18,9 @@ import com.adamratzman.spotify.models.serialization.toCursorBasedPagingObject
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/)**
  */
-public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
+public class ClientFollowingApi(
+    api: GenericSpotifyApi,
+) : FollowingApi(api) {
     /**
      * Check to see if the current user is following another Spotify user.
      *
@@ -51,9 +53,8 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      * @throws [BadRequestException] if the playlist is not found
      * @return Whether the current user is following [playlistId]
      */
-    public suspend fun isFollowingPlaylist(playlistId: String): Boolean {
-        return (api as SpotifyClientApi).library.contains(PlaylistUri(playlistId).uri)[0]
-    }
+    public suspend fun isFollowingPlaylist(playlistId: String): Boolean =
+        (api as SpotifyClientApi).library.contains(PlaylistUri(playlistId).uri)[0]
 
     /**
      * Check to see if the current user is following one or more other Spotify users.
@@ -67,9 +68,8 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      * @throws BadRequestException if [users] contains a non-existing id
      * @return A list of booleans corresponding to [users] of whether the current user is following that user
      */
-    public suspend fun isFollowingUsers(vararg users: String): List<Boolean> {
-        return (api as SpotifyClientApi).library.containsLegacy(*users.map { UserUri(it).uri }.toTypedArray())
-    }
+    public suspend fun isFollowingUsers(vararg users: String): List<Boolean> =
+        (api as SpotifyClientApi).library.containsLegacy(*users.map { UserUri(it).uri }.toTypedArray())
 
     /**
      * Check to see if the current user is following a Spotify artist.
@@ -97,9 +97,8 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      * @throws BadRequestException if [artists] contains a non-existing id
      * @return A list of booleans corresponding to [artists] of whether the current user is following that artist
      */
-    public suspend fun isFollowingArtists(vararg artists: String): List<Boolean> {
-        return (api as SpotifyClientApi).library.containsLegacy(*artists.map { ArtistUri(it).uri }.toTypedArray())
-    }
+    public suspend fun isFollowingArtists(vararg artists: String): List<Boolean> =
+        (api as SpotifyClientApi).library.containsLegacy(*artists.map { ArtistUri(it).uri }.toTypedArray())
 
     /**
      * Get the current user’s followed artists.
@@ -116,14 +115,17 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      */
     public suspend fun getFollowedArtists(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
-        after: String? = null
+        after: String? = null,
     ): CursorBasedPagingObject<Artist> {
         requireScopes(SpotifyScope.UserFollowRead)
         return get(
-            endpointBuilder("/me/following").with("type", "artist").with("limit", limit).with(
-                "after",
-                after
-            ).toString()
+            endpointBuilder("/me/following")
+                .with("type", "artist")
+                .with("limit", limit)
+                .with(
+                    "after",
+                    after,
+                ).toString(),
         ).toCursorBasedPagingObject(Artist::class, Artist.serializer(), "artists", api, json)
     }
 
@@ -195,12 +197,15 @@ public class ClientFollowingApi(api: GenericSpotifyApi) : FollowingApi(api) {
      *
      * @throws BadRequestException if the playlist is not found
      */
-    public suspend fun followPlaylist(playlist: String, followPublicly: Boolean = true): String {
+    public suspend fun followPlaylist(
+        playlist: String,
+        followPublicly: Boolean = true,
+    ): String {
         if (!followPublicly) {
             requireScopes(SpotifyScope.PlaylistModifyPrivate)
             return put(
                 endpointBuilder("/playlists/${PlaylistUri(playlist).id}/followers").toString(),
-                "{\"public\": false}"
+                "{\"public\": false}",
             )
         }
         (api as SpotifyClientApi).library.save(PlaylistUri(playlist).uri)

@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import com.adamratzman.spotify.SpotifyRestAction
@@ -39,7 +39,6 @@ public data class SimpleAlbum(
     override val href: String,
     override val id: String,
     override val uri: SpotifyUri,
-
     val artists: List<SimpleArtist>,
     val images: List<SpotifyImage>? = null,
     val name: String,
@@ -48,21 +47,23 @@ public data class SimpleAlbum(
     @SerialName("release_date") private val releaseDateString: String? = null,
     @SerialName("release_date_precision") val releaseDatePrecisionString: String? = null,
     @SerialName("total_tracks") val totalTracks: Int? = null,
-    @SerialName("album_group") private val albumGroupString: String? = null
+    @SerialName("album_group") private val albumGroupString: String? = null,
 ) : CoreObject() {
     val availableMarkets: List<Market> get() = availableMarketsString.map { Market.valueOf(it) }
 
     val albumType: AlbumResultType
-        get() = albumTypeString.let { _ ->
-            AlbumResultType.entries.first { it.id.equals(albumTypeString, true) }
-        }
+        get() =
+            albumTypeString.let { _ ->
+                AlbumResultType.entries.first { it.id.equals(albumTypeString, true) }
+            }
 
     val releaseDate: ReleaseDate? get() = releaseDateString?.let { getReleaseDate(releaseDateString) }
 
     val albumGroup: AlbumResultType?
-        get() = albumGroupString?.let { _ ->
-            AlbumResultType.entries.find { it.id == albumGroupString }
-        }
+        get() =
+            albumGroupString?.let { _ ->
+                AlbumResultType.entries.find { it.id == albumGroupString }
+            }
 
     /**
      * Converts this [SimpleAlbum] into a full [Album] object with the given
@@ -78,23 +79,28 @@ public data class SimpleAlbum(
      *
      * @param market Provide this parameter if you want the list of returned items to be relevant to a particular country.
      */
-    public fun toFullAlbumRestAction(market: Market? = null): SpotifyRestAction<Album?> =
-        SpotifyRestAction { toFullAlbum(market) }
+    public fun toFullAlbumRestAction(market: Market? = null): SpotifyRestAction<Album?> = SpotifyRestAction { toFullAlbum(market) }
 
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = artists + this
 }
 
 @Serializable
-public data class ReleaseDate(val year: Int, val month: Int?, val day: Int?)
+public data class ReleaseDate(
+    val year: Int,
+    val month: Int?,
+    val day: Int?,
+)
 
 /**
  * Album search type
  */
-public enum class AlbumResultType(public val id: String) {
+public enum class AlbumResultType(
+    public val id: String,
+) {
     Album("album"),
     Single("single"),
     Compilation("compilation"),
-    AppearsOn("appears_on");
+    AppearsOn("appears_on"),
 }
 
 /**
@@ -138,7 +144,6 @@ public data class Album(
     override val href: String,
     override val id: String,
     override val uri: AlbumUri,
-
     val artists: List<SimpleArtist>,
     val copyrights: List<SpotifyCopyright>,
     val genres: List<String> = emptyList(),
@@ -151,7 +156,7 @@ public data class Album(
     val tracks: PagingObject<SimpleTrack>,
     val type: String,
     @SerialName("total_tracks") val totalTracks: Int,
-    val restrictions: Restrictions? = null
+    val restrictions: Restrictions? = null,
 ) : CoreObject() {
     val availableMarkets: List<Market> get() = availableMarketsString.map { Market.valueOf(it) }
 
@@ -173,39 +178,53 @@ public data class Album(
 @Serializable
 public data class SpotifyCopyright(
     @SerialName("text") private val textString: String,
-    @SerialName("type") private val typeString: String
+    @SerialName("type") private val typeString: String,
 ) {
     val text: String
-        get() = textString
-            .removePrefix("(P)")
-            .removePrefix("(C)")
-            .trim()
+        get() =
+            textString
+                .removePrefix("(P)")
+                .removePrefix("(C)")
+                .trim()
 
     val type: CopyrightType get() = CopyrightType.entries.toTypedArray().match(typeString)!!
 }
 
 @Serializable
-internal data class AlbumsResponse(val albums: List<Album?>)
+internal data class AlbumsResponse(
+    val albums: List<Album?>,
+)
 
 /**
  * Copyright statement type of an Album
  */
-public enum class CopyrightType(public val identifier: String) : ResultEnum {
+public enum class CopyrightType(
+    public val identifier: String,
+) : ResultEnum {
     Copyright("C"),
-    SoundPerformanceCopyright("P");
+    SoundPerformanceCopyright("P"),
+    ;
 
     override fun retrieveIdentifier(): String = identifier
 }
 
-internal fun getReleaseDate(releaseDateString: String) = when (releaseDateString.count { it == '-' }) {
-    0 -> ReleaseDate(releaseDateString.toInt(), null, null)
-    1 -> {
-        val split = releaseDateString.split("-").map { it.toInt() }
-        ReleaseDate(split[0], split[1], null)
+internal fun getReleaseDate(releaseDateString: String) =
+    when (releaseDateString.count { it == '-' }) {
+        0 -> {
+            ReleaseDate(releaseDateString.toInt(), null, null)
+        }
+
+        1 -> {
+            val split = releaseDateString.split("-").map { it.toInt() }
+            ReleaseDate(split[0], split[1], null)
+        }
+
+        2 -> {
+            val split = releaseDateString.split("-").map { it.toInt() }
+            ReleaseDate(split[0], split[1], split[2])
+        }
+
+        else -> {
+            throw IllegalArgumentException()
+        }
     }
-    2 -> {
-        val split = releaseDateString.split("-").map { it.toInt() }
-        ReleaseDate(split[0], split[1], split[2])
-    }
-    else -> throw IllegalArgumentException()
-}

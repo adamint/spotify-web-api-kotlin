@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.client
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -27,7 +27,9 @@ import kotlinx.serialization.builtins.serializer
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/library/)**
  */
-public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
+public class ClientLibraryApi(
+    api: GenericSpotifyApi,
+) : SpotifyEndpoint(api) {
     /**
      * Get a list of the songs saved in the current Spotify user’s ‘Your Music’ library.
      *
@@ -45,13 +47,16 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun getSavedTracks(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
-        market: Market? = null
+        market: Market? = null,
     ): PagingObject<SavedTrack> {
         requireScopes(SpotifyScope.UserLibraryRead)
 
         return get(
-            endpointBuilder("/me/tracks").with("limit", limit).with("offset", offset).with("market", market?.getSpotifyId())
-                .toString()
+            endpointBuilder("/me/tracks")
+                .with("limit", limit)
+                .with("offset", offset)
+                .with("market", market?.getSpotifyId())
+                .toString(),
         ).toNonNullablePagingObject(SavedTrack.serializer(), api = api, json = json)
     }
 
@@ -72,13 +77,16 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun getSavedAlbums(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
-        market: Market? = null
+        market: Market? = null,
     ): PagingObject<SavedAlbum> {
         requireScopes(SpotifyScope.UserLibraryRead)
 
         return get(
-            endpointBuilder("/me/albums").with("limit", limit).with("offset", offset).with("market", market?.getSpotifyId())
-                .toString()
+            endpointBuilder("/me/albums")
+                .with("limit", limit)
+                .with("offset", offset)
+                .with("market", market?.getSpotifyId())
+                .toString(),
         ).toNonNullablePagingObject(SavedAlbum.serializer(), api = api, json = json)
     }
 
@@ -97,12 +105,12 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      */
     public suspend fun getSavedShows(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
-        offset: Int? = null
+        offset: Int? = null,
     ): PagingObject<SavedShow> {
         requireScopes(SpotifyScope.UserLibraryRead)
 
         return get(
-            endpointBuilder("/me/shows").with("limit", limit).with("offset", offset).toString()
+            endpointBuilder("/me/shows").with("limit", limit).with("offset", offset).toString(),
         ).toNonNullablePagingObject(SavedShow.serializer(), api = api, json = json)
     }
 
@@ -124,13 +132,16 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun getSavedEpisodes(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
-        market: Market? = null
+        market: Market? = null,
     ): PagingObject<SavedEpisode> {
         requireScopes(SpotifyScope.UserLibraryRead)
 
         return get(
-            endpointBuilder("/me/episodes").with("limit", limit).with("offset", offset).with("market", market)
-                .toString()
+            endpointBuilder("/me/episodes")
+                .with("limit", limit)
+                .with("offset", offset)
+                .with("market", market)
+                .toString(),
         ).toNonNullablePagingObject(SavedEpisode.serializer(), api = api, json = json)
     }
 
@@ -142,11 +153,11 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      */
     public suspend fun getSavedAudiobooks(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
-        offset: Int? = null
+        offset: Int? = null,
     ): PagingObject<SimpleAudiobook> {
         requireScopes(SpotifyScope.UserLibraryRead)
         return get(
-            endpointBuilder("/me/audiobooks").with("limit", limit).with("offset", offset).toString()
+            endpointBuilder("/me/audiobooks").with("limit", limit).with("offset", offset).toString(),
         ).toNonNullablePagingObject(SimpleAudiobook.serializer(), api = api, json = json)
     }
 
@@ -155,15 +166,14 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * Spotify accepts at most 40 URIs per request. With bulk requests enabled, larger inputs are chunked.
      */
-    public suspend fun contains(vararg uris: String): List<Boolean> {
-        return containsUris(40, *uris)
-    }
+    public suspend fun contains(vararg uris: String): List<Boolean> = containsUris(40, *uris)
 
-    internal suspend fun containsLegacy(vararg uris: String): List<Boolean> {
-        return containsUris(50, *uris)
-    }
+    internal suspend fun containsLegacy(vararg uris: String): List<Boolean> = containsUris(50, *uris)
 
-    private suspend fun containsUris(maxItemsWithoutBulk: Int, vararg uris: String): List<Boolean> {
+    private suspend fun containsUris(
+        maxItemsWithoutBulk: Int,
+        vararg uris: String,
+    ): List<Boolean> {
         validateLibraryUris(uris)
         requireLibraryScopes(uris, modify = false)
         checkBulkRequesting(maxItemsWithoutBulk, uris.size)
@@ -171,7 +181,7 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
             get(
                 endpointBuilder("/me/library/contains")
                     .with("uris", chunk.joinToString(","))
-                    .toString()
+                    .toString(),
             ).toList(ListSerializer(Boolean.serializer()), api, json)
         }
     }
@@ -189,7 +199,10 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         saveUris(50, *uris)
     }
 
-    private suspend fun saveUris(maxItemsWithoutBulk: Int, vararg uris: String) {
+    private suspend fun saveUris(
+        maxItemsWithoutBulk: Int,
+        vararg uris: String,
+    ) {
         validateLibraryUris(uris)
         requireLibraryScopes(uris, modify = true)
         checkBulkRequesting(maxItemsWithoutBulk, uris.size)
@@ -211,7 +224,10 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         removeUris(50, *uris)
     }
 
-    private suspend fun removeUris(maxItemsWithoutBulk: Int, vararg uris: String) {
+    private suspend fun removeUris(
+        maxItemsWithoutBulk: Int,
+        vararg uris: String,
+    ) {
         validateLibraryUris(uris)
         requireLibraryScopes(uris, modify = true)
         checkBulkRequesting(maxItemsWithoutBulk, uris.size)
@@ -221,25 +237,40 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     }
 
     @Deprecated("Use contains with a Spotify URI.")
-    public suspend fun contains(type: LibraryType, id: String): Boolean = contains(type.uri(id))[0]
+    public suspend fun contains(
+        type: LibraryType,
+        id: String,
+    ): Boolean = contains(type.uri(id))[0]
 
     @Deprecated("Use contains with Spotify URIs.")
-    public suspend fun contains(type: LibraryType, vararg ids: String): List<Boolean> =
-        containsLegacy(*ids.map { type.uri(it) }.toTypedArray())
+    public suspend fun contains(
+        type: LibraryType,
+        vararg ids: String,
+    ): List<Boolean> = containsLegacy(*ids.map { type.uri(it) }.toTypedArray())
 
     @Deprecated("Use save with a Spotify URI.")
-    public suspend fun add(type: LibraryType, id: String): Unit = save(type.uri(id))
+    public suspend fun add(
+        type: LibraryType,
+        id: String,
+    ): Unit = save(type.uri(id))
 
     @Deprecated("Use save with Spotify URIs.")
-    public suspend fun add(type: LibraryType, vararg ids: String): Unit =
-        saveLegacy(*ids.map { type.uri(it) }.toTypedArray())
+    public suspend fun add(
+        type: LibraryType,
+        vararg ids: String,
+    ): Unit = saveLegacy(*ids.map { type.uri(it) }.toTypedArray())
 
     @Deprecated("Use remove with a Spotify URI.")
-    public suspend fun remove(type: LibraryType, id: String): Unit = remove(type.uri(id))
+    public suspend fun remove(
+        type: LibraryType,
+        id: String,
+    ): Unit = remove(type.uri(id))
 
     @Deprecated("Use remove with Spotify URIs.")
-    public suspend fun remove(type: LibraryType, vararg ids: String): Unit =
-        removeLegacy(*ids.map { type.uri(it) }.toTypedArray())
+    public suspend fun remove(
+        type: LibraryType,
+        vararg ids: String,
+    ): Unit = removeLegacy(*ids.map { type.uri(it) }.toTypedArray())
 
     private fun validateLibraryUris(uris: Array<out String>) {
         require(uris.isNotEmpty()) { "At least one Spotify URI must be provided" }
@@ -248,7 +279,10 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         }
     }
 
-    private fun requireLibraryScopes(uris: Array<out String>, modify: Boolean) {
+    private fun requireLibraryScopes(
+        uris: Array<out String>,
+        modify: Boolean,
+    ) {
         val types = uris.map(::uriType).toSet()
         if (types.any { it in mediaUriTypes }) {
             requireScopes(if (modify) SpotifyScope.UserLibraryModify else SpotifyScope.UserLibraryRead)
@@ -284,13 +318,14 @@ public class ClientLibraryApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 public enum class LibraryType(
     private val value: String,
     internal val id: (String) -> String,
-    internal val uri: (String) -> String
+    internal val uri: (String) -> String,
 ) {
     Track("tracks", { SpotifyTrackUri(it).id }, { SpotifyTrackUri(it).uri }),
     Album("albums", { AlbumUri(it).id }, { AlbumUri(it).uri }),
     Episode("episodes", { EpisodeUri(it).id }, { EpisodeUri(it).uri }),
     Show("shows", { ShowUri(it).id }, { ShowUri(it).uri }),
-    Audiobook("audiobooks", { AudiobookUri(it).id }, { AudiobookUri(it).uri });
+    Audiobook("audiobooks", { AudiobookUri(it).id }, { AudiobookUri(it).uri }),
+    ;
 
     override fun toString(): String = value
 }

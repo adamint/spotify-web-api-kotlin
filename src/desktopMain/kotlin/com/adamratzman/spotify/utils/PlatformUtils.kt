@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.utils
 
 import io.ktor.http.encodeURLQueryComponent
@@ -24,6 +24,4 @@ public actual fun getCurrentTimeMs(): Long = Clock.System.now().toEpochMilliseco
 /**
  * Format date to ISO 8601 format
  */
-internal actual fun formatDate(date: Long): String {
-    return Instant.fromEpochMilliseconds(date).toString()
-}
+internal actual fun formatDate(date: Long): String = Instant.fromEpochMilliseconds(date).toString()

@@ -1,11 +1,10 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.client
-
-import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyScope
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 import com.adamratzman.spotify.endpoints.pub.EpisodeApi
 import com.adamratzman.spotify.models.Episode
 import com.adamratzman.spotify.models.EpisodeList
@@ -20,7 +19,9 @@ import com.adamratzman.spotify.utils.encodeUrl
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/episodes/)**
  */
-public class ClientEpisodeApi(api: GenericSpotifyApi) : EpisodeApi(api) {
+public class ClientEpisodeApi(
+    api: GenericSpotifyApi,
+) : EpisodeApi(api) {
     /**
      * Get Spotify catalog information for a single episode identified by its unique Spotify ID. The [Market] associated with
      * the user account will be used.
@@ -61,7 +62,7 @@ public class ClientEpisodeApi(api: GenericSpotifyApi) : EpisodeApi(api) {
                 get(
                     endpointBuilder("/episodes")
                         .with("ids", chunk.joinToString(",") { EpisodeUri(it).id.encodeUrl() })
-                        .toString()
+                        .toString(),
                 ).toObject(EpisodeList.serializer(), api, json).episodes
             }
         }.flatten()

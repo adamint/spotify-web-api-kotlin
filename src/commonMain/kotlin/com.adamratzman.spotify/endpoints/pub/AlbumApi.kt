@@ -1,10 +1,9 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.pub
-
-import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 import com.adamratzman.spotify.http.SpotifyEndpoint
 import com.adamratzman.spotify.models.Album
 import com.adamratzman.spotify.models.AlbumUri
@@ -23,7 +22,9 @@ import com.adamratzman.spotify.utils.getSpotifyId
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/albums/)**
  */
-public class AlbumApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
+public class AlbumApi(
+    api: GenericSpotifyApi,
+) : SpotifyEndpoint(api) {
     /**
      * Get Spotify catalog information for a single album.
      *
@@ -34,14 +35,21 @@ public class AlbumApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return Full [Album] object if the provided id is found, otherwise null
      */
-    public suspend fun getAlbum(album: String, market: Market? = null): Album? = catch { fetchAlbum(album, market) }
+    public suspend fun getAlbum(
+        album: String,
+        market: Market? = null,
+    ): Album? = catch { fetchAlbum(album, market) }
 
-    private suspend fun fetchAlbum(album: String, market: Market?): Album =
+    private suspend fun fetchAlbum(
+        album: String,
+        market: Market?,
+    ): Album =
         get(
-            endpointBuilder("/albums/${AlbumUri(album).id}").with(
-                "market",
-                market?.getSpotifyId()
-            ).toString()
+            endpointBuilder("/albums/${AlbumUri(album).id}")
+                .with(
+                    "market",
+                    market?.getSpotifyId(),
+                ).toString(),
         ).toObject(Album.serializer(), api, json)
 
     /**
@@ -58,13 +66,18 @@ public class AlbumApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return List of [Album] objects or null if the album could not be found, in the order requested
      */
-    public suspend fun getAlbums(vararg albums: String, market: Market? = null): List<Album?> {
+    public suspend fun getAlbums(
+        vararg albums: String,
+        market: Market? = null,
+    ): List<Album?> {
         checkBulkRequesting(20, albums.size)
         return bulkStatelessRequest(20, albums.toList()) { chunk ->
             fetchCatalogBatch(chunk, { fetchAlbum(it, market) }) {
                 get(
-                    endpointBuilder("/albums").with("ids", chunk.joinToString(",") { AlbumUri(it).id.encodeUrl() })
-                        .with("market", market?.getSpotifyId()).toString()
+                    endpointBuilder("/albums")
+                        .with("ids", chunk.joinToString(",") { AlbumUri(it).id.encodeUrl() })
+                        .with("market", market?.getSpotifyId())
+                        .toString(),
                 ).toObject(AlbumsResponse.serializer(), api, json).albums
             }
         }.flatten()
@@ -87,12 +100,15 @@ public class AlbumApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         album: String,
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
-        market: Market? = null
-    ): PagingObject<SimpleTrack> = get(
-        endpointBuilder("/albums/${AlbumUri(album).id.encodeUrl()}/tracks").with("limit", limit).with(
-            "offset",
-            offset
-        ).with("market", market?.getSpotifyId())
-            .toString()
-    ).toNonNullablePagingObject(SimpleTrack.serializer(), api = api, json = json)
+        market: Market? = null,
+    ): PagingObject<SimpleTrack> =
+        get(
+            endpointBuilder("/albums/${AlbumUri(album).id.encodeUrl()}/tracks")
+                .with("limit", limit)
+                .with(
+                    "offset",
+                    offset,
+                ).with("market", market?.getSpotifyId())
+                .toString(),
+        ).toNonNullablePagingObject(SimpleTrack.serializer(), api = api, json = json)
 }

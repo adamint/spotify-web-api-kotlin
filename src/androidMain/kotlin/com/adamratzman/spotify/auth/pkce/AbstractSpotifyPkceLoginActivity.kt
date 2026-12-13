@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.auth.pkce
 
 import android.content.Intent
@@ -46,9 +46,10 @@ public abstract class AbstractSpotifyPkceLoginActivity : AppCompatActivity() {
     public abstract val clientId: String
     public abstract val redirectUri: String
     public abstract val scopes: List<SpotifyScope>
-    public open val pkceCodeVerifier: String = (0..96).joinToString("") {
-        (('a'..'z') + ('A'..'Z') + ('0'..'9')).random().toString()
-    }
+    public open val pkceCodeVerifier: String =
+        (0..96).joinToString("") {
+            (('a'..'z') + ('A'..'Z') + ('0'..'9')).random().toString()
+        }
     public open val state: String = Random.nextLong().toString()
     public open val options: ((SpotifyApiOptions).() -> Unit)? = null
 
@@ -72,13 +73,17 @@ public abstract class AbstractSpotifyPkceLoginActivity : AppCompatActivity() {
      */
     public fun getAuthorizationUrl(): Uri = getAuthorizationUrl(pkceCodeVerifier, state)
 
-    private fun getAuthorizationUrl(verifier: String, loginState: String): Uri = getSpotifyPkceAuthorizationUrl(
-        *scopes.toTypedArray(),
-        clientId = clientId,
-        redirectUri = redirectUri,
-        codeChallenge = getSpotifyPkceCodeChallenge(verifier),
-        state = loginState
-    ).let { Uri.parse(it) }
+    private fun getAuthorizationUrl(
+        verifier: String,
+        loginState: String,
+    ): Uri =
+        getSpotifyPkceAuthorizationUrl(
+            *scopes.toTypedArray(),
+            clientId = clientId,
+            redirectUri = redirectUri,
+            codeChallenge = getSpotifyPkceCodeChallenge(verifier),
+            state = loginState,
+        ).let { Uri.parse(it) }
 
     /**
      * The callback that will be executed after successful PKCE authorization.
@@ -130,14 +135,15 @@ public abstract class AbstractSpotifyPkceLoginActivity : AppCompatActivity() {
         if (isFinishing || (!restoredExchange && !intent.isSpotifyPkceAuthIntent(redirectUri))) return
         if (exchange.state.value != PkceExchangeViewModel.State.Idle) return
 
-        val action: suspend () -> SpotifyClientApi = try {
-            check(!restoredExchange) { "Spotify login was interrupted. Start Spotify login again." }
-            prepareExchange(AuthorizationResponse.fromUri(intent.data))
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (exception: Exception) {
-            { throw exception }
-        }
+        val action: suspend () -> SpotifyClientApi =
+            try {
+                check(!restoredExchange) { "Spotify login was interrupted. Start Spotify login again." }
+                prepareExchange(AuthorizationResponse.fromUri(intent.data))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                { throw exception }
+            }
         exchange.start(action)
     }
 
@@ -164,27 +170,31 @@ public abstract class AbstractSpotifyPkceLoginActivity : AppCompatActivity() {
         val builder = spotifyClientPkceApi(clientId, redirectUri, authorization, options ?: {})
         return {
             val verifier = withContext(Dispatchers.IO) { store.consumeSpotifyPkceCodeVerifier(callbackState) }
-            authorization.pkceCodeVerifier = checkNotNull(verifier) {
-                "No pending Spotify PKCE verifier. Start Spotify login again."
-            }
+            authorization.pkceCodeVerifier =
+                checkNotNull(verifier) {
+                    "No pending Spotify PKCE verifier. Start Spotify login again."
+                }
             builder.build().also { require(it.token.accessToken.isNotBlank()) { "API token was blank" } }
         }
     }
 
-    private fun canDeliverResult(): Boolean =
-        !isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+    private fun canDeliverResult(): Boolean = !isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
     private fun deliverResult(result: Result<SpotifyClientApi>) {
         try {
             setLoadingContent(false)
             if (!canDeliverResult()) return
-            val outcome = result.mapCatching { api ->
-                credentialStore.spotifyToken = api.token
-                api
-            }
+            val outcome =
+                result.mapCatching { api ->
+                    credentialStore.spotifyToken = api.token
+                    api
+                }
             outcome.fold(::onSuccess) { exception ->
-                if (exception is Exception && exception !is CancellationException) onFailure(exception)
-                else throw exception
+                if (exception is Exception && exception !is CancellationException) {
+                    onFailure(exception)
+                } else {
+                    throw exception
+                }
             }
         } finally {
             finish()

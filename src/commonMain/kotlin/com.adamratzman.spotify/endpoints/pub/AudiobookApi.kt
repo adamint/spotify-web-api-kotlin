@@ -1,10 +1,9 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.pub
-
-import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyClientApi
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 import com.adamratzman.spotify.http.SpotifyEndpoint
 import com.adamratzman.spotify.models.Audiobook
 import com.adamratzman.spotify.models.AudiobookList
@@ -23,9 +22,14 @@ import com.adamratzman.spotify.utils.getSpotifyId
  *
  * [Spotify API reference](https://developer.spotify.com/personal/documentation/web-api/reference/get-an-audiobook)
  */
-public open class AudiobookApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
+public open class AudiobookApi(
+    api: GenericSpotifyApi,
+) : SpotifyEndpoint(api) {
     /** Get an audiobook by ID or URI, or `null` if it is not found. */
-    public suspend fun getAudiobook(id: String, market: Market): Audiobook? = getAudiobookForMarket(id, market)
+    public suspend fun getAudiobook(
+        id: String,
+        market: Market,
+    ): Audiobook? = getAudiobookForMarket(id, market)
 
     /**
      * Get up to 50 audiobooks by ID or URI per request, in input order with `null` slots preserved.
@@ -33,31 +37,43 @@ public open class AudiobookApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * Batch lookup is available again on the Personal tier since December 2026. On a batch 403 or 404,
      * the SDK fetches audiobooks individually.
      */
-    public suspend fun getAudiobooks(vararg ids: String, market: Market): List<Audiobook?> =
-        getAudiobooksForMarket(ids, market)
+    public suspend fun getAudiobooks(
+        vararg ids: String,
+        market: Market,
+    ): List<Audiobook?> = getAudiobooksForMarket(ids, market)
 
     /** Get a page of chapters in an audiobook. */
     public suspend fun getAudiobookChapters(
         id: String,
         limit: Int? = null,
         offset: Int? = null,
-        market: Market
+        market: Market,
     ): PagingObject<SimpleChapter> = getAudiobookChaptersForMarket(id, limit, offset, market)
 
-    internal suspend fun getAudiobookForMarket(id: String, market: Market?): Audiobook? = catch(catchBadRequest = false) {
-        get(
-            endpointBuilder("/audiobooks/${AudiobookUri(id).id.encodeUrl()}")
-                .with("market", market?.getSpotifyId()).toString()
-        ).toObject(Audiobook.serializer(), api, json)
-    }
+    internal suspend fun getAudiobookForMarket(
+        id: String,
+        market: Market?,
+    ): Audiobook? =
+        catch(catchBadRequest = false) {
+            get(
+                endpointBuilder("/audiobooks/${AudiobookUri(id).id.encodeUrl()}")
+                    .with("market", market?.getSpotifyId())
+                    .toString(),
+            ).toObject(Audiobook.serializer(), api, json)
+        }
 
-    internal suspend fun getAudiobooksForMarket(ids: Array<out String>, market: Market?): List<Audiobook?> {
+    internal suspend fun getAudiobooksForMarket(
+        ids: Array<out String>,
+        market: Market?,
+    ): List<Audiobook?> {
         checkBulkRequesting(50, ids.size)
         return bulkStatelessRequest(50, ids.toList()) { chunk ->
             fetchCatalogBatch(chunk, { getAudiobookForMarket(it, market) }) {
                 get(
-                    endpointBuilder("/audiobooks").with("ids", chunk.joinToString(",") { AudiobookUri(it).id.encodeUrl() })
-                        .with("market", market?.getSpotifyId()).toString()
+                    endpointBuilder("/audiobooks")
+                        .with("ids", chunk.joinToString(",") { AudiobookUri(it).id.encodeUrl() })
+                        .with("market", market?.getSpotifyId())
+                        .toString(),
                 ).toObject(AudiobookList.serializer(), api, json).audiobooks
             }
         }.flatten()
@@ -67,15 +83,21 @@ public open class AudiobookApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         id: String,
         limit: Int?,
         offset: Int?,
-        market: Market?
-    ): PagingObject<SimpleChapter> = get(
-        endpointBuilder("/audiobooks/${AudiobookUri(id).id.encodeUrl()}/chapters")
-            .with("limit", limit).with("offset", offset).with("market", market?.getSpotifyId()).toString()
-    ).toNonNullablePagingObject(SimpleChapter.serializer(), api = api, json = json)
+        market: Market?,
+    ): PagingObject<SimpleChapter> =
+        get(
+            endpointBuilder("/audiobooks/${AudiobookUri(id).id.encodeUrl()}/chapters")
+                .with("limit", limit)
+                .with("offset", offset)
+                .with("market", market?.getSpotifyId())
+                .toString(),
+        ).toNonNullablePagingObject(SimpleChapter.serializer(), api = api, json = json)
 }
 
 /** Audiobook catalog lookups that can infer the market from the user's account. */
-public class ClientAudiobookApi(api: SpotifyClientApi) : AudiobookApi(api) {
+public class ClientAudiobookApi(
+    api: SpotifyClientApi,
+) : AudiobookApi(api) {
     public suspend fun getAudiobook(id: String): Audiobook? = getAudiobookForMarket(id, null)
 
     /** Like [AudiobookApi.getAudiobooks], using the account's market. */
@@ -84,6 +106,6 @@ public class ClientAudiobookApi(api: SpotifyClientApi) : AudiobookApi(api) {
     public suspend fun getAudiobookChapters(
         id: String,
         limit: Int? = null,
-        offset: Int? = null
+        offset: Int? = null,
     ): PagingObject<SimpleChapter> = getAudiobookChaptersForMarket(id, limit, offset, null)
 }

@@ -1,3 +1,4 @@
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 import com.adamratzman.spotify.SpotifyClientApi
 import com.adamratzman.spotify.SpotifyException
 import com.adamratzman.spotify.endpoints.pub.SearchApi.SearchType
@@ -21,7 +22,7 @@ internal class BrowserDashboard(
     private val ui: LoginBrowser,
     private val api: SpotifyClientApi,
     private val scope: CoroutineScope,
-    private val signOut: (String) -> Unit
+    private val signOut: (String) -> Unit,
 ) {
     private val requests = Mutex()
 
@@ -33,7 +34,13 @@ internal class BrowserDashboard(
         run("profile-status") {
             val profile = api.users.getClientProfile()
             ui.text("profile-name", profile.displayName ?: profile.id)
-            ui.image("profile-avatar", profile.images.orEmpty().firstOrNull()?.url)
+            ui.image(
+                "profile-avatar",
+                profile.images
+                    .orEmpty()
+                    .firstOrNull()
+                    ?.url,
+            )
         }
         paged("saved", { api.library.getSavedTracks(limit = 20) }) { it.track.label() }
         paged("playlist", { api.playlists.getClientPlaylists(limit = 20) }) { it.name }
@@ -59,9 +66,18 @@ internal class BrowserDashboard(
             }
         }
         action("player-update", "player-status", ::updatePlayer)
-        action("player-play", "player-status") { api.player.resume(); updatePlayer() }
-        action("player-pause", "player-status") { api.player.pause(); updatePlayer() }
-        action("player-next", "player-status") { api.player.skipForward(); updatePlayer() }
+        action("player-play", "player-status") {
+            api.player.resume()
+            updatePlayer()
+        }
+        action("player-pause", "player-status") {
+            api.player.pause()
+            updatePlayer()
+        }
+        action("player-next", "player-status") {
+            api.player.skipForward()
+            updatePlayer()
+        }
         run("player-status", block = ::updatePlayer)
         ui.text("refresh-status", "")
         action("force-refresh", "refresh-status") {
@@ -85,10 +101,15 @@ internal class BrowserDashboard(
 
     private fun Track.label(): String = if (artists.isEmpty()) name else "$name — ${artists.joinToString { it.name ?: it.id }}"
 
-    private fun <T : Any> paged(id: String, first: suspend () -> PagingObject<T>, label: (T) -> String) {
+    private fun <T : Any> paged(
+        id: String,
+        first: suspend () -> PagingObject<T>,
+        label: (T) -> String,
+    ) {
         var page: PagingObject<T>? = null
         val status = "$id-status"
         val more = "$id-more"
+
         fun append(result: PagingObject<T>?) {
             page = result
             result?.items.orEmpty().forEach { ui.appendItem("$id-list", label(it)) }
@@ -106,27 +127,37 @@ internal class BrowserDashboard(
     private suspend fun updatePlayer() {
         val current = api.player.getCurrentlyPlaying()
         val item = current?.item
-        val name = when (item) {
-            is Track -> item.label()
-            is Episode -> item.name
-            is PodcastEpisodeTrack -> item.name
-            is LocalTrack -> item.name
-            else -> null
-        }
-        val message = when {
-            name != null -> "${if (current?.isPlaying == true) "Playing" else "Paused"}: $name"
-            api.player.getDevices().none { it.isActive } -> NO_DEVICE
-            else -> "Nothing is playing."
-        }
+        val name =
+            when (item) {
+                is Track -> item.label()
+                is Episode -> item.name
+                is PodcastEpisodeTrack -> item.name
+                is LocalTrack -> item.name
+                else -> null
+            }
+        val message =
+            when {
+                name != null -> "${if (current?.isPlaying == true) "Playing" else "Paused"}: $name"
+                api.player.getDevices().none { it.isActive } -> NO_DEVICE
+                else -> "Nothing is playing."
+            }
         ui.text("player-status", message)
     }
 
-    private fun action(id: String, status: String, block: suspend () -> Unit) {
+    private fun action(
+        id: String,
+        status: String,
+        block: suspend () -> Unit,
+    ) {
         ui.disabled(id, false)
         ui.onClick(id) { run(status, id, block) }
     }
 
-    private fun run(status: String, button: String? = null, block: suspend () -> Unit) {
+    private fun run(
+        status: String,
+        button: String? = null,
+        block: suspend () -> Unit,
+    ) {
         scope.launch {
             if (button != null) ui.disabled(button, true)
             try {
@@ -137,7 +168,10 @@ internal class BrowserDashboard(
         }
     }
 
-    private suspend fun guarded(status: String, block: suspend () -> Unit) {
+    private suspend fun guarded(
+        status: String,
+        block: suspend () -> Unit,
+    ) {
         ui.text(status, "")
         try {
             block()
@@ -148,15 +182,31 @@ internal class BrowserDashboard(
         } catch (error: SpotifyException.BadRequestException) {
             val details = "${error.reason.orEmpty()} ${error.message.orEmpty()}"
             when {
-                error.statusCode == 400 && error.reason == "invalid_grant" ->
+                error.statusCode == 400 && error.reason == "invalid_grant" -> {
                     signOut("Spotify rejected the refresh token. Sign in again.")
-                status == "player-status" && (details.contains("NO_ACTIVE_DEVICE", true) ||
-                    details.contains("no active device", true) || error.statusCode == 404) ->
+                }
+
+                status == "player-status" && (
+                    details.contains("NO_ACTIVE_DEVICE", true) ||
+                        details.contains("no active device", true) || error.statusCode == 404
+                ) -> {
                     ui.text(status, NO_DEVICE)
-                status == "player-status" && (details.contains("premium", true) || error.statusCode == 403) ->
-                    ui.text(status, if (details.contains("premium", true)) PREMIUM else
-                        "Spotify refused playback access. Check your Premium subscription and app permissions.")
-                else -> ui.text(status, "Spotify request failed${error.statusCode?.let { " (HTTP $it)" }.orEmpty()}. Try again.")
+                }
+
+                status == "player-status" && (details.contains("premium", true) || error.statusCode == 403) -> {
+                    ui.text(
+                        status,
+                        if (details.contains("premium", true)) {
+                            PREMIUM
+                        } else {
+                            "Spotify refused playback access. Check your Premium subscription and app permissions."
+                        },
+                    )
+                }
+
+                else -> {
+                    ui.text(status, "Spotify request failed${error.statusCode?.let { " (HTTP $it)" }.orEmpty()}. Try again.")
+                }
             }
         } catch (_: Exception) {
             ui.text(status, "Could not complete this Spotify request. Try again.")
@@ -164,7 +214,8 @@ internal class BrowserDashboard(
     }
 }
 
-internal val dashboardHtml = """
+internal val dashboardHtml =
+    """
     <style>
         :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
         body { max-width: 72rem; margin: auto; padding: 1.5rem; }
@@ -237,4 +288,4 @@ internal val dashboardHtml = """
             <p id="refresh-status" role="status"></p>
         </section>
     </main>
-""".trimIndent()
+    """.trimIndent()

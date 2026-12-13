@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:Suppress("EXPERIMENTAL_API_USAGE")
 
 package com.adamratzman.spotify.models
@@ -15,9 +15,14 @@ import kotlinx.serialization.encoding.Encoder
 /**
  * Exception instantiating or deserializing a uri perceived as invalid
  */
-public class SpotifyUriException(message: String) : SpotifyException.BadRequestException(message)
+public class SpotifyUriException(
+    message: String,
+) : SpotifyException.BadRequestException(message)
 
-private fun String.matchType(type: String, allowColon: Boolean): String? {
+private fun String.matchType(
+    type: String,
+    allowColon: Boolean,
+): String? {
     val uriContent = "[^:]".takeUnless { allowColon } ?: "."
     val typeRegex = "^spotify:(?:.*:)?$type:($uriContent*)(?::.*)*$|^([^:]+)\$".toRegex()
     val match = typeRegex.matchEntire(this)?.groupValues ?: return null
@@ -26,7 +31,10 @@ private fun String.matchType(type: String, allowColon: Boolean): String? {
 
 private fun String.matchesUserCollectionUri() = this.matches("^spotify:user:([^:]+):collection$".toRegex())
 
-private fun String.add(type: String, allowColon: Boolean): String {
+private fun String.add(
+    type: String,
+    allowColon: Boolean,
+): String {
     if (type == UserCollectionUriType && matchesUserCollectionUri()) {
         return this
     } else {
@@ -37,7 +45,10 @@ private fun String.add(type: String, allowColon: Boolean): String {
     throw SpotifyUriException("Illegal Spotify ID/URI: '$this' isn't convertible to '$type' uri")
 }
 
-private fun String.remove(type: String, allowColon: Boolean): String {
+private fun String.remove(
+    type: String,
+    allowColon: Boolean,
+): String {
     if (type == UserCollectionUriType && matchesUserCollectionUri()) {
         return "collection"
     } else {
@@ -48,14 +59,21 @@ private fun String.remove(type: String, allowColon: Boolean): String {
     throw SpotifyUriException("Illegal Spotify ID/URI: '$this' isn't convertible to '$type' id")
 }
 
-private class SimpleUriSerializer<T : SpotifyUri>(serialName: String, val ctor: (String) -> T) : KSerializer<T> {
+private class SimpleUriSerializer<T : SpotifyUri>(
+    serialName: String,
+    val ctor: (String) -> T,
+) : KSerializer<T> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor(serialName, PrimitiveKind.STRING)
+
     override fun deserialize(decoder: Decoder): T {
         val str = decoder.decodeString()
         return ctor(str)
     }
 
-    override fun serialize(encoder: Encoder, value: T) = encoder.encodeString(value.uri)
+    override fun serialize(
+        encoder: Encoder,
+        value: T,
+    ) = encoder.encodeString(value.uri)
 }
 
 /**
@@ -75,7 +93,11 @@ public interface ISpotifyUri {
  *
  */
 @Serializable(with = SpotifyUriSerializer::class)
-public sealed class SpotifyUri(input: String, public val type: String, allowColon: Boolean = false) : ISpotifyUri {
+public sealed class SpotifyUri(
+    input: String,
+    public val type: String,
+    allowColon: Boolean = false,
+) : ISpotifyUri {
     public final override val uri: String
     public final override val id: String
 
@@ -97,21 +119,21 @@ public sealed class SpotifyUri(input: String, public val type: String, allowColo
         return result
     }
 
-    override fun toString(): String {
-        return "SpotifyUri(type=$type, uri=$uri)"
-    }
+    override fun toString(): String = "SpotifyUri(type=$type, uri=$uri)"
 
     public companion object {
         /**
          * This function safely instantiates a SpotifyUri from given constructor.
          * */
-        public inline fun <T : SpotifyUri> safeInitiate(uri: String, ctor: (String) -> T): T? {
-            return try {
+        public inline fun <T : SpotifyUri> safeInitiate(
+            uri: String,
+            ctor: (String) -> T,
+        ): T? =
+            try {
                 ctor(uri)
             } catch (e: SpotifyUriException) {
                 null
             }
-        }
 
         /**
          * Creates a abstract SpotifyUri of given input. Doesn't allow ambiguity by disallowing creation by id.
@@ -119,13 +141,14 @@ public sealed class SpotifyUri(input: String, public val type: String, allowColo
         public operator fun invoke(input: String): SpotifyUri {
             val inputUriModified = input.removeSuffix(":recommended")
 
-            val constructors = listOf(
-                ::ArtistUri,
-                PlayableUri.Companion::invoke,
-                CollectionUri.Companion::invoke,
-                ::UserUri,
-                ::PlaylistUri
-            )
+            val constructors =
+                listOf(
+                    ::ArtistUri,
+                    PlayableUri.Companion::invoke,
+                    CollectionUri.Companion::invoke,
+                    ::UserUri,
+                    ::PlaylistUri,
+                )
             for (ctor in constructors) {
                 safeInitiate(inputUriModified, ctor)?.takeIf { it.uri == inputUriModified }?.also { return it }
             }
@@ -142,9 +165,7 @@ public sealed class SpotifyUri(input: String, public val type: String, allowColo
          *     SpotifyUri.isType<UserUri>("spotify:track:abc") // returns: false
          * ```
          * */
-        public inline fun <reified T : SpotifyUri> isType(input: String): Boolean {
-            return safeInitiate(input, ::invoke)?.let { it is T } ?: false
-        }
+        public inline fun <reified T : SpotifyUri> isType(input: String): Boolean = safeInitiate(input, ::invoke)?.let { it is T } ?: false
 
         /**
          * This function returns whether ot not the given input CAN be a given type.
@@ -155,9 +176,7 @@ public sealed class SpotifyUri(input: String, public val type: String, allowColo
          *     SpotifyUri.canBeType<UserUri>("spotify:track:abc") // returns: false
          * ```
          * */
-        public inline fun <reified T : SpotifyUri> canBeType(input: String): Boolean {
-            return isType<T>(input) || !input.contains(':')
-        }
+        public inline fun <reified T : SpotifyUri> canBeType(input: String): Boolean = isType<T>(input) || !input.contains(':')
     }
 }
 
@@ -172,8 +191,13 @@ public fun String.toSpotifyUri(): SpotifyUri = SpotifyUri(this)
 // TODO replace serialization with JSON specific code
 public object SpotifyUriSerializer : KSerializer<SpotifyUri> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("SpotifyUri", PrimitiveKind.STRING)
+
     override fun deserialize(decoder: Decoder): SpotifyUri = SpotifyUri(decoder.decodeString())
-    override fun serialize(encoder: Encoder, value: SpotifyUri): Unit = encoder.encodeString(value.uri)
+
+    override fun serialize(
+        encoder: Encoder,
+        value: SpotifyUri,
+    ): Unit = encoder.encodeString(value.uri)
 }
 
 /**
@@ -181,8 +205,11 @@ public object SpotifyUriSerializer : KSerializer<SpotifyUri> {
  * parsed from either a Spotify ID or taken from an endpoint.
  */
 @Serializable(with = CollectionUriSerializer::class)
-public sealed class CollectionUri(input: String, type: String, allowColon: Boolean = false) :
-    SpotifyUri(input, type, allowColon) {
+public sealed class CollectionUri(
+    input: String,
+    type: String,
+    allowColon: Boolean = false,
+) : SpotifyUri(input, type, allowColon) {
     public companion object {
         /**
          * Creates an abstract [CollectionUri] of given input. Prefers [PlaylistUri] if the input is ambiguous.
@@ -207,11 +234,13 @@ public fun String.toCollectionUri(): CollectionUri = CollectionUri(this)
 
 public object CollectionUriSerializer : KSerializer<CollectionUri> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("CollectionUri", PrimitiveKind.STRING)
-    override fun deserialize(decoder: Decoder): CollectionUri {
-        return CollectionUri(decoder.decodeString())
-    }
 
-    override fun serialize(encoder: Encoder, value: CollectionUri): Unit = encoder.encodeString(value.uri)
+    override fun deserialize(decoder: Decoder): CollectionUri = CollectionUri(decoder.decodeString())
+
+    override fun serialize(
+        encoder: Encoder,
+        value: CollectionUri,
+    ): Unit = encoder.encodeString(value.uri)
 }
 
 /**
@@ -219,8 +248,11 @@ public object CollectionUriSerializer : KSerializer<CollectionUri> {
  * parsed from either a Spotify ID or taken from an endpoint.
  */
 @Serializable(with = ImmutableCollectionUriSerializer::class)
-public sealed class ImmutableCollectionUri(input: String, type: String, allowColon: Boolean = false) :
-    CollectionUri(input, type, allowColon) {
+public sealed class ImmutableCollectionUri(
+    input: String,
+    type: String,
+    allowColon: Boolean = false,
+) : CollectionUri(input, type, allowColon) {
     public companion object {
         /**
          * Creates an abstract [ImmutableCollectionUri] of given input. Prefers [AlbumUri] if the input is ambiguous.
@@ -245,10 +277,13 @@ public fun String.toImmutableCollectionUri(): ImmutableCollectionUri = Immutable
 
 public object ImmutableCollectionUriSerializer : KSerializer<ImmutableCollectionUri> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("ImmutableCollection", PrimitiveKind.STRING)
-    override fun deserialize(decoder: Decoder): ImmutableCollectionUri =
-        ImmutableCollectionUri(decoder.decodeString())
 
-    override fun serialize(encoder: Encoder, value: ImmutableCollectionUri): Unit = encoder.encodeString(value.uri)
+    override fun deserialize(decoder: Decoder): ImmutableCollectionUri = ImmutableCollectionUri(decoder.decodeString())
+
+    override fun serialize(
+        encoder: Encoder,
+        value: ImmutableCollectionUri,
+    ): Unit = encoder.encodeString(value.uri)
 }
 
 /**
@@ -256,8 +291,11 @@ public object ImmutableCollectionUriSerializer : KSerializer<ImmutableCollection
  * parsed from either a Spotify ID or taken from an endpoint.
  */
 @Serializable(with = PlayableUriSerializer::class)
-public sealed class PlayableUri(input: String, type: String, allowColon: Boolean = false) :
-    SpotifyUri(input, type, allowColon) {
+public sealed class PlayableUri(
+    input: String,
+    type: String,
+    allowColon: Boolean = false,
+) : SpotifyUri(input, type, allowColon) {
     public companion object {
         /**
          * Creates an abstract [PlayableUri] of given input. Prefers [SpotifyTrackUri] if the input is ambiguous.
@@ -282,15 +320,24 @@ public fun String.toPlayableUri(): PlayableUri = PlayableUri(this)
 
 public object PlayableUriSerializer : KSerializer<PlayableUri> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("PlayableUri", PrimitiveKind.STRING)
+
     override fun deserialize(decoder: Decoder): PlayableUri = PlayableUri(decoder.decodeString())
-    override fun serialize(encoder: Encoder, value: PlayableUri): Unit = encoder.encodeString(value.uri)
+
+    override fun serialize(
+        encoder: Encoder,
+        value: PlayableUri,
+    ): Unit = encoder.encodeString(value.uri)
 }
 
 /**
  * Represents a Spotify **Album** URI (spotify:album:XXXXXXXXXX), parsed from either a Spotify ID or taken from an endpoint.
  */
 @Serializable(with = AlbumUriSerializer::class)
-public class AlbumUri(input: String) : ImmutableCollectionUri(input, "album"), ContextUri
+public class AlbumUri(
+    input: String,
+) : ImmutableCollectionUri(input, "album"),
+    ContextUri
+
 public object AlbumUriSerializer : KSerializer<AlbumUri> by SimpleUriSerializer("AlbumUri", ::AlbumUri)
 
 /**
@@ -302,7 +349,11 @@ public fun String.toAlbumUri(): AlbumUri = AlbumUri(this)
  * Represents a Spotify **Artist** URI (spotify:artist:XXXXXXXXXX), parsed from either a Spotify ID or taken from an endpoint.
  */
 @Serializable(with = ArtistUriSerializer::class)
-public class ArtistUri(input: String) : SpotifyUri(input, "artist"), ContextUri
+public class ArtistUri(
+    input: String,
+) : SpotifyUri(input, "artist"),
+    ContextUri
+
 public object ArtistUriSerializer : KSerializer<ArtistUri> by SimpleUriSerializer("ArtistUri", ::ArtistUri)
 
 /**
@@ -314,7 +365,10 @@ public fun String.toArtistUri(): ArtistUri = ArtistUri(this)
  * Represents a Spotify **User** URI (spotify:user:XXXXXXXXXX), parsed from either a Spotify ID or taken from an endpoint.
  */
 @Serializable(with = UserUriSerializer::class)
-public class UserUri(input: String) : SpotifyUri(input, "user")
+public class UserUri(
+    input: String,
+) : SpotifyUri(input, "user")
+
 public object UserUriSerializer : KSerializer<UserUri> by SimpleUriSerializer("UserUri", ::UserUri)
 
 /**
@@ -326,7 +380,11 @@ public fun String.toUserUri(): UserUri = UserUri(this)
  * Represents a Spotify **Playlist** URI (spotify:playlist:XXXXXXXXXX), parsed from either a Spotify ID or taken from an endpoint.
  */
 @Serializable(with = PlaylistUriSerializer::class)
-public class PlaylistUri(input: String) : CollectionUri(input, "playlist"), ContextUri
+public class PlaylistUri(
+    input: String,
+) : CollectionUri(input, "playlist"),
+    ContextUri
+
 public object PlaylistUriSerializer : KSerializer<PlaylistUri> by SimpleUriSerializer("PlaylistUri", ::PlaylistUri)
 
 /**
@@ -338,7 +396,10 @@ public fun String.toPlaylistUri(): PlaylistUri = PlaylistUri(this)
  * Represents a Spotify **Track** URI (spotify:track:XXXXXXXXXX), parsed from either a Spotify ID or taken from an endpoint.
  */
 @Serializable(with = SpotifyTrackUriSerializer::class)
-public class SpotifyTrackUri(input: String) : PlayableUri(input, "track")
+public class SpotifyTrackUri(
+    input: String,
+) : PlayableUri(input, "track")
+
 public object SpotifyTrackUriSerializer :
     KSerializer<SpotifyTrackUri> by SimpleUriSerializer("SpotifyTrackUri", ::SpotifyTrackUri)
 
@@ -351,7 +412,10 @@ public fun String.toTrackUri(): SpotifyTrackUri = SpotifyTrackUri(this)
  * Represents a Spotify **Local Track** URI (spotify:local:XXXXXXXXXX), parsed from either a Spotify ID or taken from an endpoint.
  */
 @Serializable(with = LocalTrackUriSerializer::class)
-public class LocalTrackUri(input: String) : PlayableUri(input, "local", allowColon = true)
+public class LocalTrackUri(
+    input: String,
+) : PlayableUri(input, "local", allowColon = true)
+
 public object LocalTrackUriSerializer :
     KSerializer<LocalTrackUri> by SimpleUriSerializer("LocalTrackUri", ::LocalTrackUri)
 
@@ -364,7 +428,10 @@ public fun String.toLocalTrackUri(): LocalTrackUri = LocalTrackUri(this)
  * Represents a Spotify **Episode** URI (spotify:episode:XXXXXXXXXX), parsed from either a Spotify ID or taken from an endpoint.
  */
 @Serializable(with = EpisodeUriSerializer::class)
-public class EpisodeUri(input: String) : PlayableUri(input, "episode")
+public class EpisodeUri(
+    input: String,
+) : PlayableUri(input, "episode")
+
 public object EpisodeUriSerializer : KSerializer<EpisodeUri> by SimpleUriSerializer("EpisodeUri", ::EpisodeUri)
 
 /**
@@ -377,7 +444,10 @@ public fun String.toEpisodeUri(): EpisodeUri = EpisodeUri(this)
  * is known to be a chapter. Generic parsing returns an [EpisodeUri] for the shared scheme.
  */
 @Serializable(with = ChapterUriSerializer::class)
-public class ChapterUri(input: String) : SpotifyUri(input, "episode")
+public class ChapterUri(
+    input: String,
+) : SpotifyUri(input, "episode")
+
 public object ChapterUriSerializer : KSerializer<ChapterUri> by SimpleUriSerializer("ChapterUri", ::ChapterUri)
 
 /** Convert a chapter ID or Spotify episode-scheme URI to a [ChapterUri]. */
@@ -387,7 +457,11 @@ public fun String.toChapterUri(): ChapterUri = ChapterUri(this)
  * Represents a Spotify **Show** URI (spotify:show:XXXXXXXXXX), parsed from either a Spotify ID or taken from an endpoint.
  */
 @Serializable(with = ShowUriSerializer::class)
-public class ShowUri(input: String) : ImmutableCollectionUri(input, "show"), ContextUri
+public class ShowUri(
+    input: String,
+) : ImmutableCollectionUri(input, "show"),
+    ContextUri
+
 public object ShowUriSerializer : KSerializer<ShowUri> by SimpleUriSerializer("ShowUri", ::ShowUri)
 
 /**
@@ -397,7 +471,10 @@ public fun String.toShowUri(): ShowUri = ShowUri(this)
 
 /** An audiobook ID or URI in the `spotify:audiobook:{id}` scheme. */
 @Serializable(with = AudiobookUriSerializer::class)
-public class AudiobookUri(input: String) : ImmutableCollectionUri(input, "audiobook")
+public class AudiobookUri(
+    input: String,
+) : ImmutableCollectionUri(input, "audiobook")
+
 public object AudiobookUriSerializer : KSerializer<AudiobookUri> by SimpleUriSerializer("AudiobookUri", { input ->
     // Spotify also returns show-scheme URIs for audiobook search results.
     AudiobookUri(if (input.startsWith("spotify:show:")) ShowUri(input).id else input)
@@ -413,7 +490,11 @@ private const val UserCollectionUriType = "UserCollectionUri"
  * It appears that this URI corresponds to the user's saved tracks collection in their library.
  */
 @Serializable(with = UserCollectionUriSerializer::class)
-public class UserCollectionUri(input: String) : CollectionUri(input, UserCollectionUriType), ContextUri
+public class UserCollectionUri(
+    input: String,
+) : CollectionUri(input, UserCollectionUriType),
+    ContextUri
+
 public object UserCollectionUriSerializer :
     KSerializer<UserCollectionUri> by SimpleUriSerializer("UserCollectionUri", ::UserCollectionUri)
 
@@ -439,7 +520,7 @@ public interface ContextUri : ISpotifyUri {
                 SpotifyUri.safeInitiate(input, ctor)?.also { return it }
             }
             throw SpotifyUriException(
-                "Illegal Spotify ID/URI: '$input' isn't convertible to a playlist, album, artist, show, or user collection URI"
+                "Illegal Spotify ID/URI: '$input' isn't convertible to a playlist, album, artist, show, or user collection URI",
             )
         }
     }
@@ -454,6 +535,11 @@ public fun String.toContextUri(): ContextUri = ContextUri(this)
 
 public object ContextUriSerializer : KSerializer<ContextUri> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("ContextUri", PrimitiveKind.STRING)
+
     override fun deserialize(decoder: Decoder): ContextUri = ContextUri(decoder.decodeString())
-    override fun serialize(encoder: Encoder, value: ContextUri): Unit = encoder.encodeString(value.uri)
+
+    override fun serialize(
+        encoder: Encoder,
+        value: ContextUri,
+    ): Unit = encoder.encodeString(value.uri)
 }

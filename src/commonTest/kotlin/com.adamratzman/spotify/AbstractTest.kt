@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
 package com.adamratzman.spotify
@@ -23,7 +23,7 @@ abstract class AbstractTest<T : GenericSpotifyApi> {
                     testName,
                     requestNumber,
                     request,
-                    response
+                    response,
                 )
                 requestNumber++
             }
@@ -33,8 +33,9 @@ abstract class AbstractTest<T : GenericSpotifyApi> {
         }
     }
 
-    fun isApiInitialized(): Boolean = assumeLiveTest(
-        apiInitialized,
-        "This test requires a Spotify user token (SPOTIFY_TOKEN_STRING or SPOTIFY_REFRESH_TOKEN)"
-    )
+    fun isApiInitialized(): Boolean =
+        assumeLiveTest(
+            apiInitialized,
+            "This test requires a Spotify user token (SPOTIFY_TOKEN_STRING or SPOTIFY_REFRESH_TOKEN)",
+        )
 }

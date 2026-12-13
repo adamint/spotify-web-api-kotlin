@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import com.adamratzman.spotify.utils.Market
@@ -30,8 +30,9 @@ public data class SimpleChapter(
     @SerialName("resume_point") val resumePoint: ResumePoint? = null,
     val restrictions: Restrictions? = null,
     override val type: String,
-    override val uri: ChapterUri
-) : CoreObject(), ShowItem {
+    override val uri: ChapterUri,
+) : CoreObject(),
+    ShowItem {
     /** Empty when Spotify omits the field, for example when filtering by market. */
     val availableMarkets: List<Market> get() = availableMarketsString.map { Market.valueOf(it) }
     val releaseDate: ReleaseDate? get() = releaseDateString?.let(::getReleaseDate)
@@ -61,7 +62,7 @@ public data class Chapter(
     val restrictions: Restrictions? = null,
     val type: String,
     override val uri: ChapterUri,
-    val audiobook: SimpleAudiobook
+    val audiobook: SimpleAudiobook,
 ) : CoreObject() {
     /** Empty when Spotify omits the field, for example when filtering by market. */
     val availableMarkets: List<Market> get() = availableMarketsString.map { Market.valueOf(it) }
@@ -71,7 +72,9 @@ public data class Chapter(
 }
 
 @Serializable
-internal data class ChapterList(val chapters: List<Chapter?>) : NeedsApi() {
+internal data class ChapterList(
+    val chapters: List<Chapter?>,
+) : NeedsApi() {
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> =
         chapters.filterNotNull().flatMap(Chapter::getMembersThatNeedApiInstantiation)
 }
