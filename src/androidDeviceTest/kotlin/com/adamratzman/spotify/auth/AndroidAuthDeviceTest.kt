@@ -137,14 +137,29 @@ class AndroidAuthDeviceTest {
     @Test
     fun invalidGrantIsRemovedAndRequiresReauthentication() = runBlocking {
         expireToken()
-        server.enqueue(MockResponse.Builder().code(400)
-            .body("""{"error":"invalid_grant","error_description":"revoked"}""").build())
+        rejectedGrantResponse()
         val failure = runCatching { withTimeout(10_000) { store().getSpotifyClientPkceApi() } }.exceptionOrNull()
         assertTrue("Expected reauthentication, got $failure", failure is ReAuthenticationNeededException)
         assertEquals("invalid_grant", (failure as ReAuthenticationNeededException).oauthErrorCode)
         assertEquals(400, failure.statusCode)
-        assertNull(store().spotifyRefreshToken)
-        assertNull(store().getSpotifyClientPkceApi())
+        val reopened = store()
+        assertNull(reopened.spotifyRefreshToken)
+        assertNull(reopened.credentialTypeStored)
+        assertNull(reopened.getSpotifyClientPkceApi())
+        assertTokenRequest("grant_type=refresh_token", "refresh_token=stored-grant")
+    }
+
+    @Test
+    fun rejectedGrantLeavesUsableAccessTokenWithoutPkceCredentials() = runBlocking {
+        store().spotifyToken = Token("stored-access", "Bearer", 3600, "stored-grant")
+        val client = checkNotNull(store().getSpotifyClientPkceApi())
+        rejectedGrantResponse()
+        val failure = runCatching { withTimeout(10_000) { client.refreshToken() } }.exceptionOrNull()
+        assertTrue("Expected reauthentication, got $failure", failure is ReAuthenticationNeededException)
+        val reopened = store()
+        assertNull(reopened.spotifyRefreshToken)
+        assertEquals(CredentialType.ImplicitGrant, reopened.credentialTypeStored)
+        assertEquals("stored-access", reopened.spotifyToken?.accessToken)
         assertTokenRequest("grant_type=refresh_token", "refresh_token=stored-grant")
     }
 
@@ -223,6 +238,11 @@ class AndroidAuthDeviceTest {
         .build()
 
     private fun tokenResponse() = server.enqueue(fixtureToken())
+
+    private fun rejectedGrantResponse() {
+        server.enqueue(MockResponse.Builder().code(400)
+            .body("""{"error":"invalid_grant","error_description":"revoked"}""").build())
+    }
 
     private fun assertTokenRequest(vararg fields: String) {
         val request = checkNotNull(server.takeRequest(10, TimeUnit.SECONDS))

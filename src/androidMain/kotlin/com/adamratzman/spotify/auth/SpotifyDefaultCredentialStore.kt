@@ -40,6 +40,7 @@ public class SpotifyDefaultCredentialStore(
     public companion object {
         private val pkceVerifierLock = Any()
         private const val pkceStateKey = "spotifyCurrentPkceState"
+        private const val credentialTypeKey = "spotifyCredentialType"
 
         /**
          * The key used with spotify scope string in [EncryptedSharedPreferences]
@@ -78,14 +79,14 @@ public class SpotifyDefaultCredentialStore(
     }
 
     public var credentialTypeStored: CredentialType?
-        get() = encryptedPreferences.getString("spotifyCredentialType", null)?.let(CredentialType::valueOf)
+        get() = encryptedPreferences.getString(credentialTypeKey, null)?.let(CredentialType::valueOf)
             ?: when {
                 spotifyRefreshToken != null -> CredentialType.Pkce
-                spotifyAccessToken != null -> CredentialType.ImplicitGrant
+                spotifyToken != null -> CredentialType.ImplicitGrant
                 else -> null
             }
         set(value) {
-            encryptedPreferences.edit().putString("spotifyCredentialType", value?.name).apply()
+            encryptedPreferences.edit().putString(credentialTypeKey, value?.name).apply()
         }
 
     private val masterKeyForEncryption =
@@ -273,7 +274,10 @@ public class SpotifyDefaultCredentialStore(
         if (grant != null && error.statusCode == 400 && error.oauthErrorCode == "invalid_grant" &&
             spotifyRefreshToken == grant
         ) {
-            spotifyRefreshToken = null
+            encryptedPreferences.edit()
+                .remove(SpotifyRefreshTokenKey)
+                .remove(credentialTypeKey)
+                .apply()
         }
     }
 
