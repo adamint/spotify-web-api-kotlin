@@ -5,7 +5,7 @@
 The `Executed samples` workflow stages the SDK in a local Maven repository. Kotlin/JVM and Java exercise typed
 HTTP calls, Kotlin/JS and Wasm search a paginated catalog and handle empty results and errors, and Android builds
 both debug and minified apps. The Kotlin/JS tests use Playwright-managed Chromium; the Wasm sample runs in Chrome.
-Multiplatform CI runs a staged Native playlist consumer on Windows x64 and the Intel iOS simulator.
+Multiplatform CI runs a staged Native playlist consumer on Windows x64 and the Apple silicon iOS simulator.
 
 See the [samples README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md) for
 the commands. These checks do not log in to Spotify or verify publication to Maven Central.
