@@ -71,7 +71,8 @@ playback controls need Premium. **Broadcasts** opens **Now playing (broadcasts)*
 position, and queue change. Enable **Device Broadcast Status** in Spotify Settings and start playback on this device.
 The sample registers its receiver at runtime because Android 8+ limits manifest-registered implicit broadcasts.
 **Force token refresh** on the profile screen saves the refreshed token and
-shows its expiry. **Sign out** only clears the local session. If you used the older profile-only sample, sign in again
+shows its expiry. Signing in again returns you to the profile and resets saved-track pagination. **Sign out** only
+clears the local session. If you used the older profile-only sample, sign in again
 to grant the additional scopes.
 See the [Android guide](../docs/guides/kotlin-development.md#android-pkce) for the manifest setup, including how to remove the unused
 legacy receiver in a PKCE-only app.
@@ -90,8 +91,8 @@ python3 samples/android-pkce/smoke.py
 The smoke starts its own fixture and adb bridge. It installs the R8-minified release as
 `com.adamratzman.spotify.samples.pkce.smoke`, navigates the screens, and checks the displayed results. It doesn't
 replace the signed-in debug app or use its port 8765 bridge.
-The script also sends the three Spotify broadcast actions with adb and checks their output in the UI. The Spotify
-app doesn't need to be installed for this check.
+The script also simulates the return from a successful sign-in, sends the three Spotify broadcast actions with adb,
+and checks the UI. It doesn't need the Spotify app or a Spotify account.
 
 ## Browser Wasm
 

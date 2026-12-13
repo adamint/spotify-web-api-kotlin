@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 SAMPLE = Path(__file__).resolve().parent
 ROOT = SAMPLE.parents[1]
 PACKAGE = "com.adamratzman.spotify.samples.pkce.smoke"
+MAIN_ACTIVITY = f"{PACKAGE}/com.adamratzman.spotify.samples.pkce.MainActivity"
 DUMP = "/sdcard/spotify-pkce-smoke.xml"
 DEVICE_PORT = 8766
 ADB = Path(os.environ["ANDROID_HOME"]) / "platform-tools/adb" if "ANDROID_HOME" in os.environ else "adb"
@@ -60,7 +61,7 @@ def expect(label):
 
 def exercise():
     adb("shell", "am", "force-stop", PACKAGE)
-    adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.adamratzman.spotify.samples.pkce.MainActivity")
+    adb("shell", "am", "start", "-W", "-n", MAIN_ACTIVITY)
     expect("Signed in as Offline Spotify Listener")
     tap("Force token refresh")
     expect("Token refreshed. Expires:")
@@ -68,6 +69,15 @@ def exercise():
     expect("Offline Sample Track 5")
     tap("Load more")
     expect("Offline Sample Track 6")
+    # Deliver the same navigation event as a successful PKCE callback, with a saved page already open.
+    adb("shell", "am", "start", "-W", "--activity-clear-top", "--activity-single-top", "-n", MAIN_ACTIVITY,
+        "-a", "com.adamratzman.spotify.samples.pkce.SIGN_IN_COMPLETED")
+    find_text("Signed in as Offline Spotify Listener")
+    tap("Saved")
+    first_page = find_text("Offline Sample Track 5").attrib["text"]
+    if "Offline Sample Track 6" in first_page:
+        raise AssertionError("Saved tracks still show the old session's second page")
+    print("PASS: successful sign-in returns from saved tracks to the profile", flush=True)
     tap("Top artists")
     expect("Offline Sample Artist")
     tap("Playlists")

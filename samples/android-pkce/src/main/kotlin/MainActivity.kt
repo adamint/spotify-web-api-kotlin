@@ -1,6 +1,7 @@
 // Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman
 package com.adamratzman.spotify.samples.pkce
 
+import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
 import android.widget.Button
@@ -77,10 +78,9 @@ class MainActivity : AppCompatActivity() {
             if (offline) profile() else startSpotifyClientPkceLoginActivity(CallbackActivity::class.java)
         }.isEnabled = offline || BuildConfig.SPOTIFY_CLIENT_ID.isNotEmpty()
         signOut = header.action("Sign out") {
+            resetSessionViews()
             store.clear()
             signOut.isEnabled = false
-            savedPage = null
-            savedNames.clear()
             open("Profile")
             output.text = "Signed out on this device."
         }.apply { isEnabled = false }
@@ -110,7 +110,8 @@ class MainActivity : AppCompatActivity() {
         open("Profile")
         output.text = if (offline) "Using the local fixture. No Spotify account required."
         else "Sign in with Spotify. Set spotifySampleClientId at build time."
-        if (offline || hasCredentials()) profile()
+        signOut.isEnabled = !offline && hasCredentials()
+        if (offline || signOut.isEnabled) profile()
     }
 
     override fun onStart() {
@@ -120,8 +121,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!offline && !signOut.isEnabled && hasCredentials()) profile()
         signOut.isEnabled = !offline && hasCredentials()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == SIGN_IN_COMPLETED) {
+            resetSessionViews()
+            signOut.isEnabled = !offline && hasCredentials()
+            profile()
+        }
     }
 
     override fun onStop() {
@@ -131,6 +140,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun hasCredentials() = BuildConfig.SPOTIFY_CLIENT_ID.isNotEmpty() &&
         (store.spotifyToken != null || store.spotifyRefreshToken != null)
+
+    private fun resetSessionViews() {
+        request?.cancel()
+        request = null
+        savedPage = null
+        savedNames.clear()
+    }
 
     private fun profile() {
         open("Profile") {
