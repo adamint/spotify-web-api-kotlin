@@ -668,6 +668,65 @@ class SpotifyApiContractRegressionTest {
         }
 
     @Test
+    fun refreshTokenAloneBuildsClientApi(): TestResult =
+        runTestOnDefaultDispatcher {
+            for (pkce in listOf(false, true)) {
+                val requests = mutableListOf<RecordedRequest>()
+                val basicAuth = mutableListOf<String?>()
+                withClient(handler = { request ->
+                    requests += request.record()
+                    basicAuth += request.headers[HttpHeaders.Authorization]
+                    respond("""{"access_token":"fresh-token","token_type":"Bearer","expires_in":3600}""")
+                }) {
+                    val authorization = SpotifyUserAuthorization(refreshTokenString = "stored+token&x=1")
+                    val api =
+                        if (pkce) {
+                            spotifyClientPkceApi("client-id", null, authorization).build()
+                        } else {
+                            spotifyClientApi("client-id", "client-secret", null, authorization).build()
+                        }
+                    assertEquals("fresh-token", api.token.accessToken)
+                    assertEquals("stored+token&x=1", api.token.refreshToken)
+                    assertEquals(pkce, api.usesPkceAuth)
+                    assertNotNull(api.spotifyApiOptions.refreshTokenProducer)
+                }
+                val request = requests.single()
+                assertEquals("/api/token", request.path)
+                val form = request.body!!.split("&").toSet()
+                assertTrue("grant_type=refresh_token" in form, request.body)
+                assertTrue("refresh_token=stored%2Btoken%26x%3D1" in form, request.body)
+                assertEquals(pkce, "client_id=client-id" in form, request.body)
+                assertEquals(pkce, basicAuth.single() == null)
+            }
+        }
+
+    @Test
+    fun tokenToStringRedactsSecrets() {
+        val text = Token("access-secret", "Bearer", 3600, "refresh-secret", "user-read-private").toString()
+        assertTrue("access-secret" !in text && "refresh-secret" !in text, text)
+        assertTrue("Bearer" in text && "user-read-private" in text, text)
+    }
+
+    @Test
+    fun failedCodeExchangeDoesNotExposeClientSecret(): TestResult =
+        runTestOnDefaultDispatcher {
+            withClient(handler = {
+                respond("""{"error":"invalid_grant","error_description":"Invalid authorization code"}""", HttpStatusCode.BadRequest)
+            }) {
+                val error =
+                    assertFailsWith<SpotifyException.AuthenticationException> {
+                        spotifyClientApi(
+                            "client-id",
+                            "very-secret",
+                            "http://127.0.0.1:8765/callback",
+                            SpotifyUserAuthorization(authorizationCode = "code"),
+                        ).build()
+                    }
+                assertTrue("very-secret" !in error.message.orEmpty(), error.message)
+            }
+        }
+
+    @Test
     fun pkceRefreshKeepsStoredTokenUnlessSpotifyRotatesIt(): TestResult =
         runTestOnDefaultDispatcher {
             for (rotated in listOf(false, true)) {

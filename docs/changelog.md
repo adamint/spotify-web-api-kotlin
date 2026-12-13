@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.1
+
+- `SpotifyClientApi` builders accept a refresh token on its own. `build()` exchanges it for an access token, using the client secret or PKCE.
+- URL-encode form fields in token requests. Before this, a redirect URI or token containing `&`, `=`, or `+` was sent corrupted.
+- Stop putting the client secret and authorization code in login exception messages, and redact tokens in `Token.toString()`.
+
 ## 5.0.0
 
 Changes since 4.1.3. See the [migration guide](guides/migration.md) before upgrading.

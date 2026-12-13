@@ -50,6 +50,12 @@ public data class Token
 
         public fun shouldRefresh(): Boolean = expiresAtOrNull?.let { getCurrentTimeMs() >= it } ?: false
 
+        // Tokens end up in logs and exception messages, so never print the secrets.
+        override fun toString(): String =
+            "Token(accessToken=<redacted>, tokenType=$tokenType, expiresIn=$expiresIn, " +
+                "refreshToken=${if (refreshToken == null) "null" else "<redacted>"}, scopeString=$scopeString, " +
+                "receivedAtMillis=$receivedAtMillis)"
+
         public companion object {
             public fun from(
                 accessToken: String?,

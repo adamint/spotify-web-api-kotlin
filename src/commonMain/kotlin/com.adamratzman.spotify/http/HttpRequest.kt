@@ -11,6 +11,7 @@ import com.adamratzman.spotify.models.ErrorResponse
 import com.adamratzman.spotify.models.SpotifyRatelimitedException
 import com.adamratzman.spotify.models.serialization.nonstrictJson
 import com.adamratzman.spotify.models.serialization.toObject
+import com.adamratzman.spotify.utils.encodeUrl
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.HttpRequestBuilder
@@ -87,7 +88,8 @@ public class HttpRequest constructor(
                     HttpRequestMethod.PUT, HttpRequestMethod.POST -> {
                         val contentString =
                             if (contentType == ContentType.Application.FormUrlEncoded) {
-                                bodyMap?.map { "${it.key}=${it.value}" }?.joinToString("&") ?: bodyString
+                                bodyMap?.map { "${it.key.toString().encodeUrl()}=${it.value.toString().encodeUrl()}" }?.joinToString("&")
+                                    ?: bodyString
                             } else {
                                 bodyString
                             }

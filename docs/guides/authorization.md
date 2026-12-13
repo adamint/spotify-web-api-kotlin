@@ -14,6 +14,14 @@ Spotify [refresh tokens expire six months after authorization](https://developer
 Refreshing the access token does not extend that window. If Spotify returns `400 invalid_grant`, the SDK throws
 `ReAuthenticationNeededException`. Discard the stored grant and start a new authorization flow.
 
+To resume a session from a stored refresh token alone, pass it as `refreshTokenString`. `build()` exchanges it
+for a new access token right away, so a rejected grant fails there instead of on the first request:
+
+```kotlin
+val api = spotifyClientApi(clientId, clientSecret, redirectUri, SpotifyUserAuthorization(refreshTokenString = stored)).build()
+// PKCE clients: spotifyClientPkceApi(clientId, redirectUri, SpotifyUserAuthorization(refreshTokenString = stored))
+```
+
 Spotify [removed Implicit Grant on November 27, 2025](https://developer.spotify.com/blog/2025-10-14-reminder-oauth-migration-27-nov-2025).
 If your app still requests `response_type=token` or reads `access_token` from the callback fragment, switch to PKCE.
 
