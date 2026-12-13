@@ -1,7 +1,7 @@
 // Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.utils
 
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 /**
  * The current time in milliseconds since UNIX epoch.

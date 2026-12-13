@@ -2,8 +2,8 @@
 package com.adamratzman.spotify.utils
 
 import io.ktor.http.encodeURLQueryComponent
-import kotlinx.datetime.Clock
-import kotlinx.datetime.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 internal actual fun String.encodeUrl() = encodeURLQueryComponent()
 

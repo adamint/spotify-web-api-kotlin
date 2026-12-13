@@ -48,6 +48,7 @@ public interface SpotifyImplicitLoginActivity {
      *
      * @param spotifyApi Valid, usable [SpotifyImplicitGrantApi] that you can use to make requests.
      */
+    @Suppress("DEPRECATION")
     public fun onSuccess(spotifyApi: SpotifyImplicitGrantApi)
 
     /**
@@ -109,6 +110,8 @@ public interface SpotifyImplicitLoginActivity {
                         onFailure(response.error ?: "Authentication returned no access token")
                     } else {
                         val token = Token(accessToken, response.type.name, response.expiresIn)
+
+                        @Suppress("DEPRECATION")
                         val api = SpotifyImplicitGrantApi(clientId, token, SpotifyApiOptions())
                         logToConsole("Built implicit grant api. Executing success handler..")
                         onSuccess(api)
