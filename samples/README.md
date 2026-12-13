@@ -65,17 +65,29 @@ adb logcat -d -s SpotifyPkceSample:I
 The callback should open `CallbackActivity` and log `Spotify sign-in did not complete`. This checks the merged
 manifest and callback delivery without authenticating. For real login, register `spotify-api-kotlin-sample://callback`
 in your Spotify app settings and rebuild with `-PspotifySampleClientId=<client-id>`, then tap **Sign in with Spotify**.
-After login, the app uses the stored PKCE session to load your Spotify profile. **Sign out** clears the sample's
-local session; it does not revoke access in your Spotify account.
+After login, try **Profile**, **Saved** (including **Load more**), **Top artists**, **Playlists**, and track **Search**.
+**Player** reads what's playing and lets you play, pause, or skip. Start playback on an active Spotify device first;
+playback controls need Premium. **Broadcasts** shows playback from the Spotify app on this Android device when
+**Device Broadcast Status** is enabled. **Force token refresh** on the profile screen saves the refreshed token and
+shows its expiry. **Sign out** only clears the local session. If you used the older profile-only sample, sign in again
+to grant the additional scopes.
 See the [Android guide](../docs/guides/kotlin-development.md#android-pkce) for the manifest setup, including how to remove the unused
 legacy receiver in a PKCE-only app.
 
-To exercise the profile screen without a Spotify account, run `python3 samples/serve.py` on your computer, then
-`adb reverse tcp:8765 tcp:8765`. In the debug app built **without** a client ID, tap **Load offline profile**.
-It should show `Signed in as Offline Spotify Listener`. Remove the bridge with `adb reverse --remove tcp:8765`.
+To try the screens without a Spotify account, run `python3 samples/serve.py`, then `adb reverse tcp:8765 tcp:8765`.
+The debug app built **without** a client ID opens the fixture profile. Remove the bridge with
+`adb reverse --remove tcp:8765` when done.
 
-CI also builds the unsigned, minified APK with `./gradlew -PincludeSamples=true :samples:android-pkce:assembleRelease`
-so dependency issues that only show up with R8 fail the sample check.
+On a booted API 36 emulator, run the SDK device tests and the release smoke from the repo root:
+
+```shell
+./gradlew connectedAndroidDeviceTest
+python3 samples/android-pkce/smoke.py
+```
+
+The smoke starts its own fixture and adb bridge. It installs the R8-minified release as
+`com.adamratzman.spotify.samples.pkce.smoke`, navigates the screens, and checks the displayed results. It doesn't
+replace the signed-in debug app or use its port 8765 bridge.
 
 ## Browser Wasm
 
