@@ -15,7 +15,7 @@ kotlinx-serialization = "1.13.0"
 ktor = "3.6.2"
 spark = "2.9.4"
 # 2.2.0 makes AuthorizationResponse.accessToken nullable for the legacy Android wrapper.
-spotify-android-auth = "2.1.2"
+spotify-android-auth = "5.0.0"
 spotless = "8.12.0"
 
 [libraries]
