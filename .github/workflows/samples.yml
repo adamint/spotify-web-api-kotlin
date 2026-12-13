@@ -66,3 +66,48 @@ jobs:
           path: |
             samples/js-browser/build/reports/tests/
             ${{ runner.temp }}/sample-server.log
+
+  ios-swiftui:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      SPOTIFY_API_PUBLISH_VERSION: 0.0.0-ci
+      SDK_REPOSITORY: ${{ github.workspace }}/build/staged-ios-maven
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+      - name: Set up Android SDK for SDK publication
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      - name: Install Android API 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Stage the SDK and build the sample XCFramework
+        run: |
+          ./gradlew --no-daemon "-Dmaven.repo.local=$SDK_REPOSITORY" \
+            publishKotlinMultiplatformPublicationToMavenLocal publishIosArm64PublicationToMavenLocal \
+            publishIosSimulatorArm64PublicationToMavenLocal publishIosX64PublicationToMavenLocal
+          ./gradlew --no-daemon -p samples/ios-swiftui "-PsdkRepository=$SDK_REPOSITORY" \
+            "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION" :shared:assembleSpotifySampleDebugXCFramework
+      - name: Run SwiftUI unit and UI tests without Spotify credentials
+        working-directory: samples/ios-swiftui
+        shell: bash
+        run: |
+          device_id=$(xcrun simctl list devices available -j | jq -er '
+            [.devices | to_entries[] | select(.key | contains(".iOS-")) |
+              {version: (.key | capture("\\.iOS-(?<version>[0-9]+(?:-[0-9]+)*)").version | split("-") | map(tonumber)),
+               phones: [.value[] | select(.name | startswith("iPhone"))]}] |
+            sort_by(.version) | reverse | map(select(.phones | length > 0)) | .[0].phones[0].udid')
+          python3 ../fixtures/ios.py -- xcodebuild test -project SpotifySample.xcodeproj -scheme SpotifySample \
+            -destination "platform=iOS Simulator,id=$device_id" -parallel-testing-enabled NO \
+            -derivedDataPath build/Xcode -resultBundlePath build/SpotifySampleTests.xcresult
+      - name: Retain iOS test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: swiftui-simulator-test-results
+          path: samples/ios-swiftui/build/SpotifySampleTests.xcresult

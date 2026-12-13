@@ -5,6 +5,8 @@
 The `Executed samples` workflow stages the SDK in a local Maven repository. Kotlin/JVM and Java exercise typed
 HTTP calls, Kotlin/JS and Wasm search a paginated catalog and handle empty results and errors, and Android builds
 both debug and minified apps. The Kotlin/JS tests use Playwright-managed Chromium; the Wasm sample runs in Chrome.
+The SwiftUI sample links a staged Kotlin XCFramework and runs XCTest and XCUITest against a loopback fixture
+on an iOS simulator.
 Multiplatform CI runs a staged Native playlist consumer on Windows x64 and the Apple silicon iOS simulator.
 
 See the [samples README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md) for
