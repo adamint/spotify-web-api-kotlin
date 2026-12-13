@@ -39,7 +39,17 @@ python3 samples/serve.py
 
 Open <http://127.0.0.1:8765> and search for `sample`. The app follows the next-page URL and loads details for
 the first artist. Try `no results` and `unavailable` to see the empty and error states, then search again.
-The server binds only to loopback and accepts only the dummy sample token. Stop it with Ctrl+C.
+The server binds only to loopback, and the fixture accepts only the dummy sample token. Stop it with Ctrl+C.
+
+To try a real login in either browser sample:
+
+1. Register `http://127.0.0.1:8765/callback` as a redirect URI in your Spotify app settings. Use `127.0.0.1`, not `localhost`.
+2. Build and serve the sample as shown here or in [Browser Wasm](#browser-wasm).
+3. Open `http://127.0.0.1:8765/?clientId=YOUR_CLIENT_ID` and click **Sign in with Spotify**. You don't need a client secret.
+
+The app uses PKCE to sign in and shows your display name and the first page of saved tracks.
+The token stays in this tab's session storage. When it expires, sign in again. **Sign out** clears the local token;
+it doesn't revoke access in your Spotify account. Catalog search still uses the local fixture, even when you're signed in.
 
 With the same server running, verify those interactions in headless Chromium:
 
@@ -93,6 +103,16 @@ sdk_repository="$PWD/build/staged-wasm-maven"
   "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION" wasmJsDevelopmentExecutableCompileSync
 npm exec --yes --package=@playwright/cli@0.1.25 -- bash samples/wasm-browser/run.sh
 ```
+
+For manual Wasm sign-in, run this after the build instead of the headless check:
+
+```shell
+bundle=samples/wasm-browser/build/compileSync/wasmJs/main/developmentExecutable/kotlin
+cp samples/wasm-browser/index.html "$bundle/index.html"
+python3 samples/serve.py --directory "$bundle"
+```
+
+Use the same redirect URI and `?clientId=` URL as the JS sample. Stop the other sample server first if it's running.
 
 ## Native
 
@@ -151,5 +171,6 @@ Samples are configured only with `-PincludeSamples=true`; normal SDK builds do n
 ## What this proves
 
 The offline runs cover staged artifacts, JVM and browser HTTP, pagination, typed responses, the Java continuation
-callback, JVM response caching, Android profile and PKCE callback delivery, and Native playlist writes. They do not prove
-live Spotify authentication, scopes, quota/tier access, playback, or release publication.
+callback, JVM response caching, Android profile and PKCE callback delivery, and Native playlist writes. Browser checks
+also cover PKCE callbacks with mocked Spotify responses. They do not prove live Spotify authentication, scopes,
+quota/tier access, playback, or release publication.

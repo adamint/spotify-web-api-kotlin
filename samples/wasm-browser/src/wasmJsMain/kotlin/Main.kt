@@ -8,9 +8,6 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
-@JsFun("() => location.origin")
-private external fun origin(): String
-
 @JsFun("(run) => { const button = document.getElementById('run-sample'); button.addEventListener('click', () => run(document.getElementById('artist-query').value)); button.disabled = false; }")
 private external fun onSearch(run: (String) -> Unit)
 
@@ -24,12 +21,13 @@ fun main() {
     ) { "PKCE challenge did not match the RFC 7636 test vector" }
 
     val scope = MainScope()
+    setupBrowserLogin(WasmLoginBrowser, scope)
     onSearch { value ->
         render("Loading...", "", true)
         scope.launch {
             try {
                 val summary = withTimeout(15_000) {
-                    if (value.isBlank()) null else browseCatalog("${origin()}/v1", value.trim())
+                    if (value.isBlank()) null else browseCatalog("${WasmLoginBrowser.origin}/v1", value.trim())
                 }
                 render(summary ?: "No artists found.", if (summary == null) "empty" else "passed", false)
             } catch (exception: TimeoutCancellationException) {

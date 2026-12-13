@@ -16,3 +16,4 @@ kill -0 "$server_pid"
 test "$(curl --silent --show-error -w '%{http_code}' -o /dev/null "$base/v1/artists/sample-artist")" = 401
 playwright-cli -s=spotify-staged-wasm open --browser=chrome "$base/"
 playwright-cli -s=spotify-staged-wasm --raw run-code --filename="$sample/verify.js" | grep -Fx true
+playwright-cli -s=spotify-staged-wasm --raw run-code --filename="$sample/../browser-auth/verify.js" | grep -Fx true

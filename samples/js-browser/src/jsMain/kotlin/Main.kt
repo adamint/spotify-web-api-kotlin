@@ -9,6 +9,7 @@ import kotlin.js.console
 
 fun main() {
     setupSample("${window.location.origin}/v1")
+    setupBrowserLogin(JsLoginBrowser, MainScope())
 }
 
 fun setupSample(apiBaseUrl: String) {

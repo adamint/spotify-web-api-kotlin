@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serve the browser sample and an explicitly offline, authorization-checked fixture."""
+"""Serve a browser sample and its offline catalog fixture on loopback."""
 
 import argparse
 import json
@@ -14,6 +14,17 @@ API_PATHS = {ARTIST_PATH, "/v1/search", "/v1/me"}
 
 
 class SampleHandler(SimpleHTTPRequestHandler):
+    def translate_path(self, path):
+        if urlsplit(path).path == "/callback":
+            path = "/index.html"
+        return super().translate_path(path)
+
+    def log_request(self, code="-", size="-"):
+        if urlsplit(getattr(self, "path", "")).path == "/callback":
+            self.log_message('"%s /callback" %s %s', self.command, str(code), str(size))
+        else:
+            super().log_request(code, size)
+
     def do_OPTIONS(self):
         if urlsplit(self.path).path not in API_PATHS:
             self.send_error(404)
