@@ -456,12 +456,15 @@ fun MavenPublication.setupPom(publicationName: String) {
 
 fun PublishingExtension.registerPublishing() {
     publications {
+        // The KMP plugin can register publications after this runs, so configure them lazily.
         withType<MavenPublication>().configureEach {
-            if (name == "android") setupPom(artifactId)
-        }
-        val kotlinMultiplatform by getting(MavenPublication::class) {
-            artifactId = "spotify-api-kotlin-core"
-            setupPom(artifactId)
+            when (name) {
+                "android" -> setupPom(artifactId)
+                "kotlinMultiplatform" -> {
+                    artifactId = "spotify-api-kotlin-core"
+                    setupPom(artifactId)
+                }
+            }
         }
     }
 }
