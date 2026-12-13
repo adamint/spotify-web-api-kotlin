@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import com.adamratzman.spotify.SpotifyAppApi
@@ -44,7 +44,6 @@ public data class SimplePlaylist(
     override val href: String,
     override val id: String,
     override val uri: SpotifyUri,
-
     val collaborative: Boolean,
     val images: List<SpotifyImage>? = null,
     val name: String,
@@ -57,7 +56,7 @@ public data class SimplePlaylist(
     @SerialName("items")
     @JsonNames("tracks")
     val tracks: PlaylistTrackInfo,
-    val type: String
+    val type: String,
 ) : CoreObject() {
     val snapshot: PlaylistSnapshot get() = PlaylistSnapshot(snapshotIdString)
     val items: PlaylistTrackInfo get() = tracks
@@ -68,8 +67,7 @@ public data class SimplePlaylist(
      *
      * @param market Provide this parameter if you want the list of returned items to be relevant to a particular country.
      */
-    public suspend fun toFullPlaylist(market: Market? = null): Playlist? =
-        api.playlists.getPlaylist(id, market)
+    public suspend fun toFullPlaylist(market: Market? = null): Playlist? = api.playlists.getPlaylist(id, market)
 
     /**
      * Converts this [SimplePlaylist] into a full [Playlist] object with the given
@@ -77,8 +75,7 @@ public data class SimplePlaylist(
      *
      * @param market Provide this parameter if you want the list of returned items to be relevant to a particular country.
      */
-    public fun toFullPlaylistRestAction(market: Market? = null): SpotifyRestAction<Playlist?> =
-        SpotifyRestAction { toFullPlaylist(market) }
+    public fun toFullPlaylistRestAction(market: Market? = null): SpotifyRestAction<Playlist?> = SpotifyRestAction { toFullPlaylist(market) }
 
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = listOf(this)
 }
@@ -103,7 +100,7 @@ public data class PlaylistTrack(
     @SerialName("item")
     @JsonNames("track")
     @Serializable(with = PlaylistPlayableSerializer::class) val track: Playable? = null,
-    @SerialName("video_thumbnail") val videoThumbnail: VideoThumbnail? = null
+    @SerialName("video_thumbnail") val videoThumbnail: VideoThumbnail? = null,
 ) {
     val item: Playable? get() = track
 }
@@ -142,7 +139,6 @@ public data class Playlist(
     override val href: String,
     override val id: String,
     override val uri: PlaylistUri,
-
     val collaborative: Boolean,
     val description: String? = null,
     val followers: Followers,
@@ -156,7 +152,7 @@ public data class Playlist(
     @SerialName("items")
     @JsonNames("tracks")
     val tracks: PagingObject<PlaylistTrack>? = null,
-    val type: String
+    val type: String,
 ) : CoreObject() {
     val snapshot: PlaylistSnapshot get() = PlaylistSnapshot(snapshotIdString)
     val items: PagingObject<PlaylistTrack>? get() = tracks
@@ -175,8 +171,10 @@ public data class Playlist(
 @Serializable
 public data class PlaylistTrackInfo(
     val href: String,
-    val total: Int? = null
+    val total: Int? = null,
 )
 
 @Serializable
-public data class VideoThumbnail(val url: String? = null)
+public data class VideoThumbnail(
+    val url: String? = null,
+)

@@ -1,11 +1,10 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.client
-
-import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyScope
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 import com.adamratzman.spotify.endpoints.pub.ShowApi
 import com.adamratzman.spotify.models.PagingObject
 import com.adamratzman.spotify.models.Show
@@ -24,7 +23,9 @@ import com.adamratzman.spotify.utils.encodeUrl
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/shows/)**
  */
-public class ClientShowApi(api: GenericSpotifyApi) : ShowApi(api) {
+public class ClientShowApi(
+    api: GenericSpotifyApi,
+) : ShowApi(api) {
     /**
      * Get Spotify catalog information for a single show identified by its unique Spotify ID. The [Market] associated with
      * the user account will be used.
@@ -37,9 +38,10 @@ public class ClientShowApi(api: GenericSpotifyApi) : ShowApi(api) {
      *
      * @return possibly-null Show. This behavior is *not the same* as in [getShows]
      */
-    public suspend fun getShow(id: String): Show? = catch {
-        fetchShow(id, market = null).toObject(Show.serializer(), api, json)
-    }
+    public suspend fun getShow(id: String): Show? =
+        catch {
+            fetchShow(id, market = null).toObject(Show.serializer(), api, json)
+        }
 
     /**
      * Get Spotify catalog information for multiple shows based on their Spotify IDs. The [Market] associated with
@@ -66,7 +68,7 @@ public class ClientShowApi(api: GenericSpotifyApi) : ShowApi(api) {
                 get(
                     endpointBuilder("/shows")
                         .with("ids", chunk.joinToString(",") { ShowUri(it).id.encodeUrl() })
-                        .toString()
+                        .toString(),
                 ).toObject(ShowList.serializer(), api, json).shows
             }
         }.flatten()
@@ -78,7 +80,7 @@ public class ClientShowApi(api: GenericSpotifyApi) : ShowApi(api) {
     public suspend fun getShowItems(
         id: String,
         limit: Int? = null,
-        offset: Int? = null
+        offset: Int? = null,
     ): PagingObject<ShowItem> = getShowItemsForMarket(id, limit, offset, null)
 
     /**
@@ -89,6 +91,6 @@ public class ClientShowApi(api: GenericSpotifyApi) : ShowApi(api) {
     public suspend fun getShowEpisodes(
         id: String,
         limit: Int? = null,
-        offset: Int? = null
+        offset: Int? = null,
     ): PagingObject<SimpleEpisode> = getShowItems(id, limit, offset).episodesOnly()
 }

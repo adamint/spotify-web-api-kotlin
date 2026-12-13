@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import com.adamratzman.spotify.utils.Market
@@ -7,7 +7,9 @@ import kotlinx.serialization.Serializable
 
 /** An author or narrator credited on an audiobook. */
 @Serializable
-public data class AudiobookContributor(val name: String)
+public data class AudiobookContributor(
+    val name: String,
+)
 
 /** Audiobook metadata returned by search, the user's library, and chapter details. */
 @Serializable
@@ -30,7 +32,7 @@ public data class SimpleAudiobook(
     val publisher: String? = null,
     @SerialName("total_chapters") val totalChapters: Int? = null,
     val type: String,
-    override val uri: AudiobookUri
+    override val uri: AudiobookUri,
 ) : CoreObject() {
     /** Empty when Spotify omits the field, for example when filtering by market. */
     val availableMarkets: List<Market> get() = availableMarketsString.map { Market.valueOf(it) }
@@ -60,7 +62,7 @@ public data class Audiobook(
     @SerialName("total_chapters") val totalChapters: Int? = null,
     val type: String,
     override val uri: AudiobookUri,
-    val chapters: PagingObject<SimpleChapter>
+    val chapters: PagingObject<SimpleChapter>,
 ) : CoreObject() {
     /** Empty when Spotify omits the field, for example when filtering by market. */
     val availableMarkets: List<Market> get() = availableMarketsString.map { Market.valueOf(it) }
@@ -69,6 +71,8 @@ public data class Audiobook(
 }
 
 @Serializable
-internal data class AudiobookList(val audiobooks: List<Audiobook?>) : NeedsApi() {
+internal data class AudiobookList(
+    val audiobooks: List<Audiobook?>,
+) : NeedsApi() {
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = audiobooks
 }

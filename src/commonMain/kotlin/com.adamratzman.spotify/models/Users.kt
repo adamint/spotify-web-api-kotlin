@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import com.adamratzman.spotify.SpotifyScope
@@ -9,7 +9,11 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
-import kotlinx.serialization.encoding.*
+import kotlinx.serialization.encoding.CompositeDecoder
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.encoding.decodeStructure
+import kotlinx.serialization.encoding.encodeStructure
 
 /**
  * Private information about a Spotify user. Each field may require a specific scope.
@@ -36,7 +40,6 @@ public data class SpotifyUserInformation(
     override val href: String,
     override val id: String,
     override val uri: UserUri,
-
     val country: String? = null,
     @SerialName("display_name") val displayName: String? = null,
     val email: String? = null,
@@ -45,7 +48,7 @@ public data class SpotifyUserInformation(
     val product: String? = null,
     @SerialName("explicit_content") val explicitContentSettings: ExplicitContentSettings? = null,
     val type: String,
-    @SerialName("account_id") val accountId: String? = null
+    @SerialName("account_id") val accountId: String? = null,
 ) : CoreObject() {
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = listOf(this)
 }
@@ -66,11 +69,10 @@ public data class SpotifyPublicUser(
     override val href: String,
     override val id: String,
     override val uri: UserUri,
-
     @SerialName("display_name") val displayName: String? = null,
     val followers: Followers = Followers(null, -1),
     val images: List<SpotifyImage> = listOf(),
-    val type: String
+    val type: String,
 ) : CoreObject() {
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = listOf(this)
 }
@@ -86,25 +88,29 @@ public data class SpotifyPublicUser(
 @Serializable(with = FollowersSerializer::class)
 public data class Followers(
     val href: String? = null,
-    @SerialName("total") val total: Int? = null
+    @SerialName("total") val total: Int? = null,
 )
 
 // custom serializer to convert total (which now is a double from spotify's response) to int, because it should be an int
 private object FollowersSerializer : KSerializer<Followers> {
-    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("Followers") {
-        element<String?>("href")
-        element<Int?>("total")
-    }
+    override val descriptor: SerialDescriptor =
+        buildClassSerialDescriptor("Followers") {
+            element<String?>("href")
+            element<Int?>("total")
+        }
 
-    override fun serialize(encoder: Encoder, value: Followers) {
+    override fun serialize(
+        encoder: Encoder,
+        value: Followers,
+    ) {
         encoder.encodeStructure(descriptor) {
             encodeNullableSerializableElement(descriptor, 0, String.serializer(), value.href)
             encodeNullableSerializableElement(descriptor, 1, Int.serializer(), value.total)
         }
     }
 
-    override fun deserialize(decoder: Decoder): Followers {
-        return decoder.decodeStructure(descriptor) {
+    override fun deserialize(decoder: Decoder): Followers =
+        decoder.decodeStructure(descriptor) {
             var href: String? = null
             var total: Int? = null
 
@@ -119,11 +125,10 @@ private object FollowersSerializer : KSerializer<Followers> {
 
             Followers(href, total)
         }
-    }
 }
 
 @Serializable
 public data class ExplicitContentSettings(
     @SerialName("filter_enabled") val filterEnabled: Boolean,
-    @SerialName("filter_locked") val filterLocked: Boolean
+    @SerialName("filter_locked") val filterLocked: Boolean,
 )

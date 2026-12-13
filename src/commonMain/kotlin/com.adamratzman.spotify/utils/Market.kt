@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.utils
 
 import com.adamratzman.spotify.SpotifyAppApi
@@ -60,7 +60,7 @@ public enum class Market(
      *
      * @see [Decoding table of ISO 3166-1 alpha-2 codes](http://en.wikipedia.org/wiki/ISO_3166-1_alpha-2.Decoding_table)
      */
-    public val assignment: Assignment
+    public val assignment: Assignment,
 ) {
     /**
      * [Ascension Island](http://en.wikipedia.org/wiki/Ascension_Island)
@@ -1777,7 +1777,8 @@ public enum class Market(
     /**
      * A special Market for endpoints to return content available in the user's own market
      */
-    FROM_TOKEN("from_token", "ZZZ", 999, Assignment.NOT_USED);
+    FROM_TOKEN("from_token", "ZZZ", 999, Assignment.NOT_USED),
+    ;
 
     /**
      * Code assignment state in [ISO 3166-1](http://en.wikipedia.org/wiki/ISO_3166-1).
@@ -1826,10 +1827,8 @@ public enum class Market(
          * Not used in ISO 3166-1 in deference to international property
          * organization names.
          */
-        NOT_USED
+        NOT_USED,
     }
 }
 
-internal fun Market.getSpotifyId(): String {
-    return if (this == Market.FROM_TOKEN) this.marketName else this.name
-}
+internal fun Market.getSpotifyId(): String = if (this == Market.FROM_TOKEN) this.marketName else this.name

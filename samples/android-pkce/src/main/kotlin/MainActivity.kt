@@ -1,4 +1,4 @@
-// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.samples.pkce
 
 import android.content.Intent
@@ -40,7 +40,7 @@ class MainActivity : AppCompatActivity() {
         SpotifyDefaultCredentialStore(
             BuildConfig.SPOTIFY_CLIENT_ID,
             BuildConfig.SPOTIFY_REDIRECT_URI_PKCE,
-            if (offline) OfflinePreferences(applicationContext) else applicationContext
+            if (offline) OfflinePreferences(applicationContext) else applicationContext,
         )
     }
     private lateinit var screen: LinearLayout
@@ -53,63 +53,77 @@ class MainActivity : AppCompatActivity() {
     private var savedPage: PagingObject<SavedTrack>? = null
     private val savedNames = mutableListOf<String>()
     private var request: Job? = null
-    private val receiver = object : AbstractSpotifyBroadcastReceiver() {
-        override fun onMetadataChanged(data: SpotifyMetadataChangedData) {
-            broadcastTrack = data
-            showBroadcast()
-        }
+    private val receiver =
+        object : AbstractSpotifyBroadcastReceiver() {
+            override fun onMetadataChanged(data: SpotifyMetadataChangedData) {
+                broadcastTrack = data
+                showBroadcast()
+            }
 
-        override fun onPlaybackStateChanged(data: SpotifyPlaybackStateChangedData) {
-            broadcastPlayback = data
-            showBroadcast()
-        }
+            override fun onPlaybackStateChanged(data: SpotifyPlaybackStateChangedData) {
+                broadcastPlayback = data
+                showBroadcast()
+            }
 
-        override fun onQueueChanged(data: SpotifyQueueChangedData) {
-            broadcastQueue = data
-            showBroadcast()
+            override fun onQueueChanged(data: SpotifyQueueChangedData) {
+                broadcastQueue = data
+                showBroadcast()
+            }
         }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = column()
         val header = row()
-        header.action(if (offline) "Offline profile" else "Sign in with Spotify") {
-            if (offline) profile() else startSpotifyClientPkceLoginActivity(CallbackActivity::class.java)
-        }.isEnabled = offline || BuildConfig.SPOTIFY_CLIENT_ID.isNotEmpty()
-        signOut = header.action("Sign out") {
-            resetSessionViews()
-            store.clear()
-            signOut.isEnabled = false
-            open("Profile")
-            output.text = "Signed out on this device."
-        }.apply { isEnabled = false }
+        header
+            .action(if (offline) "Offline profile" else "Sign in with Spotify") {
+                if (offline) profile() else startSpotifyClientPkceLoginActivity(CallbackActivity::class.java)
+            }.isEnabled = offline || BuildConfig.SPOTIFY_CLIENT_ID.isNotEmpty()
+        signOut =
+            header
+                .action("Sign out") {
+                    resetSessionViews()
+                    store.clear()
+                    signOut.isEnabled = false
+                    open("Profile")
+                    output.text = "Signed out on this device."
+                }.apply { isEnabled = false }
         root.addView(header)
-        root.addView(row().apply {
-            action("Profile", ::profile)
-            action("Saved", ::saved)
-            action("Top artists", ::topArtists)
-            action("Playlists", ::playlists)
-        })
-        root.addView(row().apply {
-            action("Search", ::search)
-            action("Player", ::player)
-            action("Broadcasts", ::broadcasts)
-        })
+        root.addView(
+            row().apply {
+                action("Profile", ::profile)
+                action("Saved", ::saved)
+                action("Top artists", ::topArtists)
+                action("Playlists", ::playlists)
+            },
+        )
+        root.addView(
+            row().apply {
+                action("Search", ::search)
+                action("Player", ::player)
+                action("Broadcasts", ::broadcasts)
+            },
+        )
         screen = column()
         root.addView(screen)
-        setContentView(ScrollView(this).apply {
-            addView(root)
-            ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
-                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-                val margin = (12 * resources.displayMetrics.density).toInt()
-                view.setPadding(bars.left + margin, bars.top, bars.right + margin, bars.bottom)
-                insets
-            }
-        })
+        setContentView(
+            ScrollView(this).apply {
+                addView(root)
+                ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+                    val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                    val margin = (12 * resources.displayMetrics.density).toInt()
+                    view.setPadding(bars.left + margin, bars.top, bars.right + margin, bars.bottom)
+                    insets
+                }
+            },
+        )
         open("Profile")
-        output.text = if (offline) "Using the local fixture. No Spotify account required."
-        else "Sign in with Spotify. Set spotifySampleClientId at build time."
+        output.text =
+            if (offline) {
+                "Using the local fixture. No Spotify account required."
+            } else {
+                "Sign in with Spotify. Set spotifySampleClientId at build time."
+            }
         signOut.isEnabled = !offline && hasCredentials()
         if (offline || signOut.isEnabled) profile()
     }
@@ -138,8 +152,9 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
     }
 
-    private fun hasCredentials() = BuildConfig.SPOTIFY_CLIENT_ID.isNotEmpty() &&
-        (store.spotifyToken != null || store.spotifyRefreshToken != null)
+    private fun hasCredentials() =
+        BuildConfig.SPOTIFY_CLIENT_ID.isNotEmpty() &&
+            (store.spotifyToken != null || store.spotifyRefreshToken != null)
 
     private fun resetSessionViews() {
         request?.cancel()
@@ -174,7 +189,10 @@ class MainActivity : AppCompatActivity() {
         savedTracks(firstPage = true, more)
     }
 
-    private fun savedTracks(firstPage: Boolean, more: Button) {
+    private fun savedTracks(
+        firstPage: Boolean,
+        more: Button,
+    ) {
         more.isEnabled = false
         load("Saved tracks") { api ->
             try {
@@ -191,24 +209,33 @@ class MainActivity : AppCompatActivity() {
     private fun topArtists() {
         open("Top artists")
         load("Top artists") { api ->
-            api.personalization.getTopArtists(limit = 10).items.mapNotNull { it.name }.asListText("No top artists yet.")
+            api.personalization
+                .getTopArtists(limit = 10)
+                .items
+                .mapNotNull { it.name }
+                .asListText("No top artists yet.")
         }
     }
 
     private fun playlists() {
         open("Playlists")
         load("Playlists") { api ->
-            api.playlists.getClientPlaylists(limit = 10).items.map { it.name }.asListText("No playlists.")
+            api.playlists
+                .getClientPlaylists(limit = 10)
+                .items
+                .map { it.name }
+                .asListText("No playlists.")
         }
     }
 
     private fun search() {
         open("Track search") {
-            val query = EditText(context).apply {
-                hint = "Track name"
-                inputType = InputType.TYPE_CLASS_TEXT
-                if (offline) setText("sample")
-            }
+            val query =
+                EditText(context).apply {
+                    hint = "Track name"
+                    inputType = InputType.TYPE_CLASS_TEXT
+                    if (offline) setText("sample")
+                }
             addView(query)
             action("Search tracks") {
                 val term = query.text.toString().trim()
@@ -217,7 +244,11 @@ class MainActivity : AppCompatActivity() {
                     return@action
                 }
                 load("Search") { api ->
-                    api.search.searchTrack(term, limit = 5).items.map { it.name }.asListText("No tracks found.")
+                    api.search
+                        .searchTrack(term, limit = 5)
+                        .items
+                        .map { it.name }
+                        .asListText("No tracks found.")
                 }
             }
         }
@@ -225,11 +256,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun player() {
         open("Now playing") {
-            addView(row().apply {
-                action("Play") { control("Play requested") { player.resume() } }
-                action("Pause") { control("Pause requested") { player.pause() } }
-                action("Next") { control("Next requested") { player.skipForward() } }
-            })
+            addView(
+                row().apply {
+                    action("Play") { control("Play requested") { player.resume() } }
+                    action("Pause") { control("Pause requested") { player.pause() } }
+                    action("Next") { control("Next requested") { player.skipForward() } }
+                },
+            )
             action("Reload now playing") { load("Player", playback = true) { it.nowPlaying() } }
         }
         load("Player", playback = true) { it.nowPlaying() }
@@ -242,7 +275,10 @@ class MainActivity : AppCompatActivity() {
         return "$name — ${if (current.isPlaying) "Playing" else "Paused"}"
     }
 
-    private fun control(label: String, action: suspend SpotifyClientApi.() -> Unit) {
+    private fun control(
+        label: String,
+        action: suspend SpotifyClientApi.() -> Unit,
+    ) {
         load(label, playback = true) { api ->
             api.action()
             "$label\n${api.nowPlaying()}"
@@ -251,68 +287,85 @@ class MainActivity : AppCompatActivity() {
 
     private fun broadcasts() {
         open("Now playing (broadcasts)") {
-            addView(TextView(context).apply {
-                text = "Enable Device Broadcast Status in Spotify Settings and play something on this device."
-            })
+            addView(
+                TextView(context).apply {
+                    text = "Enable Device Broadcast Status in Spotify Settings and play something on this device."
+                },
+            )
             broadcastOutput = TextView(context).also(::addView)
         }
         showBroadcast()
     }
 
     private fun showBroadcast() {
-        broadcastOutput?.text = listOf(
-            broadcastTrack?.let {
-                "${it.trackName} — ${it.artistName}\nAlbum: ${it.albumName}\nLength: ${it.trackLengthInSec} s"
-            } ?: "Waiting for Spotify broadcasts",
-            broadcastPlayback?.let {
-                "${if (it.playing) "Playing" else "Paused"} at ${it.positionInMs} ms"
-            } ?: "No playback state yet",
-            broadcastQueue?.let {
-                if (it.timeSentInMs > 0) {
-                    "Queue changed at ${DateFormat.getTimeInstance().format(Date(it.timeSentInMs))}"
-                } else {
-                    "Queue changed"
-                }
-            } ?: "No queue change yet"
-        ).joinToString("\n\n")
+        broadcastOutput?.text =
+            listOf(
+                broadcastTrack?.let {
+                    "${it.trackName} — ${it.artistName}\nAlbum: ${it.albumName}\nLength: ${it.trackLengthInSec} s"
+                } ?: "Waiting for Spotify broadcasts",
+                broadcastPlayback?.let {
+                    "${if (it.playing) "Playing" else "Paused"} at ${it.positionInMs} ms"
+                } ?: "No playback state yet",
+                broadcastQueue?.let {
+                    if (it.timeSentInMs > 0) {
+                        "Queue changed at ${DateFormat.getTimeInstance().format(Date(it.timeSentInMs))}"
+                    } else {
+                        "Queue changed"
+                    }
+                } ?: "No queue change yet",
+            ).joinToString("\n\n")
     }
 
-    private fun open(title: String, controls: LinearLayout.() -> Unit = {}) {
+    private fun open(
+        title: String,
+        controls: LinearLayout.() -> Unit = {},
+    ) {
         request?.cancel()
         broadcastOutput = null
         screen.removeAllViews()
-        screen.addView(TextView(this).apply { text = title; textSize = 22f })
+        screen.addView(
+            TextView(this).apply {
+                text = title
+                textSize = 22f
+            },
+        )
         screen.controls()
         output = TextView(this).apply { textSize = 16f }
         screen.addView(output)
     }
 
-    private fun load(label: String, playback: Boolean = false, action: suspend (SpotifyClientApi) -> String) {
+    private fun load(
+        label: String,
+        playback: Boolean = false,
+        action: suspend (SpotifyClientApi) -> String,
+    ) {
         request?.cancel()
         output.text = "Loading…"
         val resultView = output
-        request = lifecycleScope.launch {
-            resultView.text = try {
-                withTimeout(15_000) {
-                    val api = if (offline) store.offlineClient() else store.getSpotifyClientPkceApi()
-                    if (api == null) "Sign in with Spotify first." else action(api)
-                }
-            } catch (_: TimeoutCancellationException) {
-                "$label timed out. Try again."
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: ReAuthenticationNeededException) {
-                "Spotify needs you to sign in again."
-            } catch (error: BadRequestException) {
-                when {
-                    playback && error.statusCode == 404 -> "No active Spotify device. Start playback in Spotify."
-                    playback && error.statusCode == 403 -> "Playback control needs Spotify Premium and playback permission."
-                    else -> "$label failed (Spotify HTTP ${error.statusCode ?: "unknown"}). Try signing in again."
-                }
-            } catch (error: Exception) {
-                "$label failed (${error.javaClass.simpleName}). ${if (offline) "Check the fixture server." else "Try again."}"
+        request =
+            lifecycleScope.launch {
+                resultView.text =
+                    try {
+                        withTimeout(15_000) {
+                            val api = if (offline) store.offlineClient() else store.getSpotifyClientPkceApi()
+                            if (api == null) "Sign in with Spotify first." else action(api)
+                        }
+                    } catch (_: TimeoutCancellationException) {
+                        "$label timed out. Try again."
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: ReAuthenticationNeededException) {
+                        "Spotify needs you to sign in again."
+                    } catch (error: BadRequestException) {
+                        when {
+                            playback && error.statusCode == 404 -> "No active Spotify device. Start playback in Spotify."
+                            playback && error.statusCode == 403 -> "Playback control needs Spotify Premium and playback permission."
+                            else -> "$label failed (Spotify HTTP ${error.statusCode ?: "unknown"}). Try signing in again."
+                        }
+                    } catch (error: Exception) {
+                        "$label failed (${error.javaClass.simpleName}). ${if (offline) "Check the fixture server." else "Try again."}"
+                    }
             }
-        }
     }
 
     private fun List<String>.asListText(empty: String) = if (isEmpty()) empty else joinToString("\n")
@@ -321,14 +374,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun row() = LinearLayout(this)
 
-    private fun LinearLayout.action(label: String, click: () -> Unit): Button = Button(context).apply {
-        text = label
-        isAllCaps = false
-        setOnClickListener { click() }
-        if (orientation == LinearLayout.HORIZONTAL) {
-            addView(this, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        } else {
-            addView(this)
+    private fun LinearLayout.action(
+        label: String,
+        click: () -> Unit,
+    ): Button =
+        Button(context).apply {
+            text = label
+            isAllCaps = false
+            setOnClickListener { click() }
+            if (orientation == LinearLayout.HORIZONTAL) {
+                addView(this, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            } else {
+                addView(this)
+            }
         }
-    }
 }

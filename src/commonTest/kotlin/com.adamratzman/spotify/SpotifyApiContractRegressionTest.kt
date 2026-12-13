@@ -1,4 +1,4 @@
-// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
 package com.adamratzman.spotify
@@ -276,21 +276,37 @@ class SpotifyApiContractRegressionTest {
                     requests +=
                         FollowingCheckRequest(
                             path = request.url.encodedPath,
-                            query = request.url.parameters.entries().associate { it.key to it.value.single() },
+                            query =
+                                request.url.parameters
+                                    .entries()
+                                    .associate { it.key to it.value.single() },
                             authorization = request.headers[HttpHeaders.Authorization],
                         )
 
                     when (val uris = request.url.parameters["uris"]) {
-                        null ->
+                        null -> {
                             if (request.url.encodedPath == "/v1/playlists/playlist/followers/contains") {
                                 respond("[true]")
                             } else {
                                 error("Unexpected following endpoint without uris query: ${request.url.encodedPath}")
                             }
-                        "spotify:playlist:playlist" -> respond("[false]")
-                        "spotify:user:user-1,spotify:user:user-2" -> respond("[true,false]")
-                        "spotify:artist:artist-1,spotify:artist:artist-2" -> respond("[false,true]")
-                        else -> error("Unexpected following uris query: $uris")
+                        }
+
+                        "spotify:playlist:playlist" -> {
+                            respond("[false]")
+                        }
+
+                        "spotify:user:user-1,spotify:user:user-2" -> {
+                            respond("[true,false]")
+                        }
+
+                        "spotify:artist:artist-1,spotify:artist:artist-2" -> {
+                            respond("[false,true]")
+                        }
+
+                        else -> {
+                            error("Unexpected following uris query: $uris")
+                        }
                     }
                 },
             ) { api ->
@@ -474,7 +490,10 @@ class SpotifyApiContractRegressionTest {
                 handler = { request ->
                     requests += request.record()
                     if (request.method == HttpMethod.Get) {
-                        val count = request.url.parameters["uris"]!!.split(",").size
+                        val count =
+                            request.url.parameters["uris"]!!
+                                .split(",")
+                                .size
                         respond((1..count).joinToString(prefix = "[", postfix = "]") { "true" })
                     } else {
                         respond("")
@@ -508,7 +527,14 @@ class SpotifyApiContractRegressionTest {
             assertEquals(9, requests.count { it.method == HttpMethod.Get })
             assertEquals(6, requests.count { it.method == HttpMethod.Put })
             assertEquals(6, requests.count { it.method == HttpMethod.Delete })
-            assertTrue(requests.all { it.query.getValue("uris").split(",").size <= 40 })
+            assertTrue(
+                requests.all {
+                    it.query
+                        .getValue("uris")
+                        .split(",")
+                        .size <= 40
+                },
+            )
         }
 
     @Test
@@ -527,9 +553,10 @@ class SpotifyApiContractRegressionTest {
                         respond(searchFixture)
                     }
                 }) { api ->
-                    val error = assertFailsWith<SpotifyException.BadRequestException> {
-                        api.search.searchTrack("query")
-                    }
+                    val error =
+                        assertFailsWith<SpotifyException.BadRequestException> {
+                            api.search.searchTrack("query")
+                        }
                     assertEquals(429, error.statusCode)
                     assertEquals("QUOTA_EXCEEDED", error.reason)
                 }
@@ -552,9 +579,10 @@ class SpotifyApiContractRegressionTest {
                     respond(searchFixture)
                 }
             }) { api ->
-                val error = assertFailsWith<SpotifyException.BadRequestException> {
-                    api.search.searchTrack("query")
-                }
+                val error =
+                    assertFailsWith<SpotifyException.BadRequestException> {
+                        api.search.searchTrack("query")
+                    }
                 assertEquals(429, error.statusCode)
             }
             assertEquals(1, requests)
@@ -574,9 +602,10 @@ class SpotifyApiContractRegressionTest {
                     respond(searchFixture)
                 }
             }) { api ->
-                val error = assertFailsWith<SpotifyException.BadRequestException> {
-                    api.search.searchTrack("query")
-                }
+                val error =
+                    assertFailsWith<SpotifyException.BadRequestException> {
+                        api.search.searchTrack("query")
+                    }
                 assertEquals(429, error.statusCode)
             }
             assertEquals(1, requests)
@@ -598,9 +627,10 @@ class SpotifyApiContractRegressionTest {
                         respond(searchFixture)
                     }
                 }) { api ->
-                    val error = assertFailsWith<SpotifyException.BadRequestException> {
-                        api.search.searchTrack("query")
-                    }
+                    val error =
+                        assertFailsWith<SpotifyException.BadRequestException> {
+                            api.search.searchTrack("query")
+                        }
                     assertEquals(429, error.statusCode)
                 }
                 assertEquals(1, requests)
@@ -610,12 +640,13 @@ class SpotifyApiContractRegressionTest {
     @Test
     fun storedRefreshTokenEnablesDefaultClientRefresh(): TestResult =
         runTestOnDefaultDispatcher {
-            val api = spotifyClientApi(
-                clientId = "client-id",
-                clientSecret = "client-secret",
-                redirectUri = null,
-                authorization = SpotifyUserAuthorization(tokenString = "access-token", refreshTokenString = "refresh-token"),
-            ).build()
+            val api =
+                spotifyClientApi(
+                    clientId = "client-id",
+                    clientSecret = "client-secret",
+                    redirectUri = null,
+                    authorization = SpotifyUserAuthorization(tokenString = "access-token", refreshTokenString = "refresh-token"),
+                ).build()
 
             assertEquals("refresh-token", api.token.refreshToken)
             assertNotNull(api.spotifyApiOptions.refreshTokenProducer)
@@ -624,11 +655,12 @@ class SpotifyApiContractRegressionTest {
     @Test
     fun storedRefreshTokenEnablesDefaultPkceRefreshWithoutClientSecret(): TestResult =
         runTestOnDefaultDispatcher {
-            val api = spotifyClientPkceApi(
-                clientId = "client-id",
-                redirectUri = null,
-                authorization = SpotifyUserAuthorization(tokenString = "access-token", refreshTokenString = "refresh-token"),
-            ).build()
+            val api =
+                spotifyClientPkceApi(
+                    clientId = "client-id",
+                    redirectUri = null,
+                    authorization = SpotifyUserAuthorization(tokenString = "access-token", refreshTokenString = "refresh-token"),
+                ).build()
 
             assertTrue(api.usesPkceAuth)
             assertEquals("refresh-token", api.token.refreshToken)

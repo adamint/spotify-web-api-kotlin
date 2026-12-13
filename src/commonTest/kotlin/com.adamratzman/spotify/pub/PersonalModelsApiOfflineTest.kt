@@ -1,7 +1,19 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.pub
 
-import com.adamratzman.spotify.models.*
+import com.adamratzman.spotify.models.Album
+import com.adamratzman.spotify.models.Artist
+import com.adamratzman.spotify.models.CurrentlyPlayingContext
+import com.adamratzman.spotify.models.Device
+import com.adamratzman.spotify.models.DisallowablePlaybackAction
+import com.adamratzman.spotify.models.Episode
+import com.adamratzman.spotify.models.LocalTrack
+import com.adamratzman.spotify.models.PlaybackAction
+import com.adamratzman.spotify.models.PlaybackActions
+import com.adamratzman.spotify.models.Show
+import com.adamratzman.spotify.models.SimpleEpisode
+import com.adamratzman.spotify.models.SimpleShow
+import com.adamratzman.spotify.models.SpotifyUserInformation
 import com.adamratzman.spotify.models.serialization.nonstrictJson
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.JsonPrimitive
@@ -25,9 +37,10 @@ class PersonalModelsApiOfflineTest {
         val album = nonstrictJson.decodeFromString<Album>("""{$fields}""")
         assertTrue(album.genres.isEmpty())
         assertNull(album.label)
-        val restored = nonstrictJson.decodeFromString<Album>(
-            """{$fields,"label":"Test label","available_markets":["US"]}"""
-        )
+        val restored =
+            nonstrictJson.decodeFromString<Album>(
+                """{$fields,"label":"Test label","available_markets":["US"]}""",
+            )
         assertEquals("Test label", restored.label)
         assertEquals(listOf("US"), restored.availableMarkets.map { it.name })
     }
@@ -50,22 +63,31 @@ class PersonalModelsApiOfflineTest {
 
     @Test
     fun playbackStateKeepsSmartShufflePlayingTypeAndActions() {
-        val state = roundTrip<CurrentlyPlayingContext>(
-            """{"timestamp":1,"is_playing":true,"shuffle_state":true,"repeat_state":"off",
+        val state =
+            roundTrip<CurrentlyPlayingContext>(
+                """{"timestamp":1,"is_playing":true,"shuffle_state":true,"repeat_state":"off",
             "smart_shuffle":true,"currently_playing_type":"episode","actions":{"disallows":{"pausing":true}},
             "device":{"is_active":true,"is_private_session":false,"is_restricted":false,
-            "name":"Speaker","type":"speaker","volume_percent":30}}"""
-        )
+            "name":"Speaker","type":"speaker","volume_percent":30}}""",
+            )
         assertEquals(JsonPrimitive(true), state["smart_shuffle"])
         assertEquals(JsonPrimitive("episode"), state["currently_playing_type"])
-        assertEquals(JsonPrimitive(true), state["actions"]?.jsonObject?.get("disallows")?.jsonObject?.get("pausing"))
+        assertEquals(
+            JsonPrimitive(true),
+            state["actions"]
+                ?.jsonObject
+                ?.get("disallows")
+                ?.jsonObject
+                ?.get("pausing"),
+        )
     }
 
     @Test
     fun playbackActionsKeepUnknownKeysWithoutBreakingTheTypedActions() {
-        val actions = nonstrictJson.decodeFromString<PlaybackActions>(
-            """{"disallows":{"pausing":true,"future_action":false}}"""
-        )
+        val actions =
+            nonstrictJson.decodeFromString<PlaybackActions>(
+                """{"disallows":{"pausing":true,"future_action":false}}""",
+            )
         assertEquals(false, actions.disallowsString["future_action"])
         assertEquals(listOf(DisallowablePlaybackAction(PlaybackAction.Pausing, true)), actions.disallows)
         assertTrue(nonstrictJson.decodeFromString<PlaybackActions>("{}").disallows.isEmpty())
@@ -96,10 +118,11 @@ class PersonalModelsApiOfflineTest {
 
     @Test
     fun localTrackAndItsAlbumAndArtistCanOmitTheirNames() {
-        val local = nonstrictJson.decodeFromString<LocalTrack>(
-            """{"album":{"type":"album","name":null},"artists":[{"type":"artist"}],
-            "name":null,"type":"track","uri":"spotify:local:Artist:Album:Title:123"}"""
-        )
+        val local =
+            nonstrictJson.decodeFromString<LocalTrack>(
+                """{"album":{"type":"album","name":null},"artists":[{"type":"artist"}],
+            "name":null,"type":"track","uri":"spotify:local:Artist:Album:Title:123"}""",
+            )
         assertNull(local.name)
         assertNull(local.album.name)
         assertNull(local.artists.single().name)
@@ -116,8 +139,7 @@ class PersonalModelsApiOfflineTest {
     private inline fun <reified T> roundTrip(body: String) =
         nonstrictJson.encodeToJsonElement(nonstrictJson.decodeFromString<T>(body)).jsonObject
 
-    private fun core(type: String) =
-        """"external_urls":{},"href":"test","id":"id","name":"Name","type":"$type","uri":"spotify:$type:id""""
+    private fun core(type: String) = """"external_urls":{},"href":"test","id":"id","name":"Name","type":"$type","uri":"spotify:$type:id""""
 
     private val page = """{"href":"test","items":[],"limit":1,"offset":0}"""
     private val show = """${core("show")},"copyrights":[],"explicit":false,"images":[],"languages":[],"media_type":"audio""""

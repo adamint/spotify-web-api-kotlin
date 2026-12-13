@@ -1,4 +1,4 @@
-// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.samples.pkce
 
 import android.content.Intent
@@ -14,12 +14,15 @@ class CallbackActivity : AbstractSpotifyPkceLoginActivity() {
     override val scopes = sampleScopes
 
     override fun onSuccess(api: SpotifyClientApi) {
-        startActivity(Intent(this, MainActivity::class.java).apply {
-            action = SIGN_IN_COMPLETED
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        })
+        startActivity(
+            Intent(this, MainActivity::class.java).apply {
+                action = SIGN_IN_COMPLETED
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            },
+        )
         showResult("Spotify sign-in completed")
     }
+
     override fun onFailure(exception: Exception) = showResult("Spotify sign-in did not complete")
 
     private fun showResult(message: String) {
@@ -30,12 +33,13 @@ class CallbackActivity : AbstractSpotifyPkceLoginActivity() {
 
 internal const val SIGN_IN_COMPLETED = "com.adamratzman.spotify.samples.pkce.SIGN_IN_COMPLETED"
 
-internal val sampleScopes = listOf(
-    SpotifyScope.UserReadPrivate,
-    SpotifyScope.UserLibraryRead,
-    SpotifyScope.UserTopRead,
-    SpotifyScope.PlaylistReadPrivate,
-    SpotifyScope.PlaylistReadCollaborative,
-    SpotifyScope.UserReadCurrentlyPlaying,
-    SpotifyScope.UserModifyPlaybackState
-)
+internal val sampleScopes =
+    listOf(
+        SpotifyScope.UserReadPrivate,
+        SpotifyScope.UserLibraryRead,
+        SpotifyScope.UserTopRead,
+        SpotifyScope.PlaylistReadPrivate,
+        SpotifyScope.PlaylistReadCollaborative,
+        SpotifyScope.UserReadCurrentlyPlaying,
+        SpotifyScope.UserModifyPlaybackState,
+    )

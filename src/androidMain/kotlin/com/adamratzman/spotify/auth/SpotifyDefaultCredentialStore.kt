@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.auth
 
 import android.annotation.SuppressLint
@@ -35,7 +35,7 @@ import com.adamratzman.spotify.utils.logToConsole
 public class SpotifyDefaultCredentialStore(
     private val clientId: String,
     private val redirectUri: String,
-    applicationContext: Context
+    applicationContext: Context,
 ) {
     public companion object {
         private val pkceVerifierLock = Any()
@@ -73,18 +73,19 @@ public class SpotifyDefaultCredentialStore(
          */
         @Deprecated(
             "Spotify removed Implicit Grant. Handle navigation in AbstractSpotifyPkceLoginActivity.onSuccess.",
-            level = DeprecationLevel.ERROR
+            level = DeprecationLevel.ERROR,
         )
         public var activityBackOnImplicitAuth: Class<out Activity>? = null
     }
 
     public var credentialTypeStored: CredentialType?
-        get() = encryptedPreferences.getString(credentialTypeKey, null)?.let(CredentialType::valueOf)
-            ?: when {
-                spotifyRefreshToken != null -> CredentialType.Pkce
-                spotifyToken != null -> CredentialType.ImplicitGrant
-                else -> null
-            }
+        get() =
+            encryptedPreferences.getString(credentialTypeKey, null)?.let(CredentialType::valueOf)
+                ?: when {
+                    spotifyRefreshToken != null -> CredentialType.Pkce
+                    spotifyToken != null -> CredentialType.ImplicitGrant
+                    else -> null
+                }
         set(value) {
             encryptedPreferences.edit().putString(credentialTypeKey, value?.name).apply()
         }
@@ -95,14 +96,14 @@ public class SpotifyDefaultCredentialStore(
     /**
      * The [EncryptedSharedPreferences] that this API saves to/retrieves from.
      */
-    public val encryptedPreferences: SharedPreferences = EncryptedSharedPreferences.create(
-        applicationContext,
-        "spotify-api-encrypted-preferences",
-        masterKeyForEncryption,
-        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-    )
-
+    public val encryptedPreferences: SharedPreferences =
+        EncryptedSharedPreferences.create(
+            applicationContext,
+            "spotify-api-encrypted-preferences",
+            masterKeyForEncryption,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+        )
 
     /**
      * Get/set the access token expiry in epoch milliseconds, or null if unknown.
@@ -148,35 +149,43 @@ public class SpotifyDefaultCredentialStore(
         get() = encryptedPreferences.getString(SpotifyCurrentPkceCodeVerifierKey, null)
         set(value) {
             synchronized(pkceVerifierLock) {
-                encryptedPreferences.edit()
+                encryptedPreferences
+                    .edit()
                     .putString(SpotifyCurrentPkceCodeVerifierKey, value)
                     .remove(pkceStateKey)
                     .apply()
             }
         }
 
-    internal fun saveSpotifyPkceAttempt(verifier: String, state: String) {
+    internal fun saveSpotifyPkceAttempt(
+        verifier: String,
+        state: String,
+    ) {
         synchronized(pkceVerifierLock) {
-            encryptedPreferences.edit()
+            encryptedPreferences
+                .edit()
                 .putString(SpotifyCurrentPkceCodeVerifierKey, verifier)
                 .putString(pkceStateKey, state)
                 .apply()
         }
     }
 
-    internal fun consumeSpotifyPkceCodeVerifier(callbackState: String?): String? = synchronized(pkceVerifierLock) {
-        val verifier = currentSpotifyPkceCodeVerifier ?: return@synchronized null
-        val expectedState = encryptedPreferences.getString(pkceStateKey, null) ?: return@synchronized null
-        if (callbackState != expectedState) return@synchronized null
-        val cleared = encryptedPreferences.edit()
-            .remove(SpotifyCurrentPkceCodeVerifierKey)
-            .remove(pkceStateKey)
-            .commit()
-        check(cleared) {
-            "Could not clear the Spotify PKCE verifier. Start Spotify login again."
+    internal fun consumeSpotifyPkceCodeVerifier(callbackState: String?): String? =
+        synchronized(pkceVerifierLock) {
+            val verifier = currentSpotifyPkceCodeVerifier ?: return@synchronized null
+            val expectedState = encryptedPreferences.getString(pkceStateKey, null) ?: return@synchronized null
+            if (callbackState != expectedState) return@synchronized null
+            val cleared =
+                encryptedPreferences
+                    .edit()
+                    .remove(SpotifyCurrentPkceCodeVerifierKey)
+                    .remove(pkceStateKey)
+                    .commit()
+            check(cleared) {
+                "Could not clear the Spotify PKCE verifier. Start Spotify login again."
+            }
+            verifier
         }
-        verifier
-    }
 
     /**
      * Get/set the Spotify [Token] obtained from [spotifyToken].
@@ -187,11 +196,12 @@ public class SpotifyDefaultCredentialStore(
             val tokenExpiresAt = spotifyTokenExpiresAt
             val accessToken = spotifyAccessToken ?: return null
             if (tokenExpiresAt != null && tokenExpiresAt <= System.currentTimeMillis()) return null
-            return Token.restore(
-                accessToken,
-                expiresAtMillis = tokenExpiresAt,
-                refreshToken = spotifyRefreshToken
-            ).apply { scopeString = spotifyScopeString }
+            return Token
+                .restore(
+                    accessToken,
+                    expiresAtMillis = tokenExpiresAt,
+                    refreshToken = spotifyRefreshToken,
+                ).apply { scopeString = spotifyScopeString }
         }
         set(token) {
             if (token == null) {
@@ -219,7 +229,7 @@ public class SpotifyDefaultCredentialStore(
      */
     @Deprecated(
         "For PKCE credentials, use getSpotifyClientPkceApi. To wrap only the stored access token, use spotifyToken with SpotifyClientApi.",
-        level = DeprecationLevel.WARNING
+        level = DeprecationLevel.WARNING,
     )
     public fun getSpotifyImplicitGrantApi(block: ((SpotifyApiOptions).() -> Unit)? = null): SpotifyImplicitGrantApi? {
         val token = spotifyToken ?: return null
@@ -232,23 +242,25 @@ public class SpotifyDefaultCredentialStore(
      * @param block Applied configuration to the [SpotifyClientApi]
      */
     public suspend fun getSpotifyClientPkceApi(block: ((SpotifyApiOptions).() -> Unit)? = null): SpotifyClientApi? {
-        val token = spotifyToken ?: run {
-            val grant = spotifyRefreshToken ?: return null
-            val newToken = try {
-                refreshSpotifyClientToken(clientId, null, grant, true)
-            } catch (e: ReAuthenticationNeededException) {
-                discardRejectedRefreshGrant(grant, e)
-                throw e
+        val token =
+            spotifyToken ?: run {
+                val grant = spotifyRefreshToken ?: return null
+                val newToken =
+                    try {
+                        refreshSpotifyClientToken(clientId, null, grant, true)
+                    } catch (e: ReAuthenticationNeededException) {
+                        discardRejectedRefreshGrant(grant, e)
+                        throw e
+                    }
+                spotifyToken = newToken
+                newToken
             }
-            spotifyToken = newToken
-            newToken
-        }
 
         return spotifyClientPkceApi(
             clientId,
             redirectUri,
             SpotifyUserAuthorization(token = token),
-            block ?: {}
+            block ?: {},
         ).build().apply {
             spotifyApiOptions.refreshTokenProducer?.let { previousProducer ->
                 spotifyApiOptions.refreshTokenProducer = { api ->
@@ -270,11 +282,15 @@ public class SpotifyDefaultCredentialStore(
         }
     }
 
-    private fun discardRejectedRefreshGrant(grant: String?, error: ReAuthenticationNeededException) {
+    private fun discardRejectedRefreshGrant(
+        grant: String?,
+        error: ReAuthenticationNeededException,
+    ) {
         if (grant != null && error.statusCode == 400 && error.oauthErrorCode == "invalid_grant" &&
             spotifyRefreshToken == grant
         ) {
-            encryptedPreferences.edit()
+            encryptedPreferences
+                .edit()
                 .remove(SpotifyRefreshTokenKey)
                 .remove(credentialTypeKey)
                 .apply()
@@ -294,31 +310,28 @@ public class SpotifyDefaultCredentialStore(
      * Returns whether the [Token] stored in this Credential Store is refreshable (whether there is a refresh token associated
      * with it).
      */
-    public fun canApiBeRefreshed(): Boolean {
-        return spotifyRefreshToken != null
-    }
+    public fun canApiBeRefreshed(): Boolean = spotifyRefreshToken != null
 
     /**
      * Clear the [SharedPreferences] instance corresponding to the Spotify credentials.
      */
     @SuppressLint("ApplySharedPref")
-    public fun clear(): Boolean = try {
-        encryptedPreferences.edit().clear().commit()
-    } catch (e: Exception) {
-        // This might crash, encrypted preferences is still alpha...
-        false
-    }
+    public fun clear(): Boolean =
+        try {
+            encryptedPreferences.edit().clear().commit()
+        } catch (e: Exception) {
+            // This might crash, encrypted preferences is still alpha...
+            false
+        }
 }
 
 public enum class CredentialType {
     ImplicitGrant,
-    Pkce
+    Pkce,
 }
 
 @RequiresApi(Build.VERSION_CODES.M)
 public fun Application.getDefaultCredentialStore(
     clientId: String,
-    redirectUri: String
-): SpotifyDefaultCredentialStore {
-    return SpotifyDefaultCredentialStore(clientId, redirectUri, applicationContext)
-}
+    redirectUri: String,
+): SpotifyDefaultCredentialStore = SpotifyDefaultCredentialStore(clientId, redirectUri, applicationContext)

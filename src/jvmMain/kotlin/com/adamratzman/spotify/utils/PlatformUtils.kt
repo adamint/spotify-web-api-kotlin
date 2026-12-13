@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.utils
 
 import kotlinx.coroutines.runBlocking
@@ -15,6 +15,4 @@ public actual typealias ConcurrentHashMap<K, V> = java.util.concurrent.Concurren
 
 public actual fun <K, V> ConcurrentHashMap<K, V>.asList(): List<Pair<K, V>> = toList()
 
-public actual fun <T> runBlockingOnJvmAndNative(block: suspend () -> T): T {
-    return runBlocking { block() }
-}
+public actual fun <T> runBlockingOnJvmAndNative(block: suspend () -> T): T = runBlocking { block() }
