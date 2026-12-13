@@ -30,7 +30,7 @@ The full multiplatform build needs Google Maven and platform toolchains. For And
 licenses, and set `ANDROID_HOME`. Run the focused Android PKCE tests without Spotify credentials:
 
 ```shell
-./gradlew testDebugUnitTest --tests '*Pkce*'
+./gradlew testAndroidHostTest --tests '*Pkce*'
 ```
 
 ## Live tests
@@ -52,7 +52,7 @@ To specifically run player tests, you must include the `SPOTIFY_ENABLE_PLAYER_TE
 Some tests may fail if the Spotify app has not granted all required scopes. Use a test account and grant only the
 scopes those tests need.
 
-Use the wrapper for focused targets, for example `./gradlew jvmTest` or `./gradlew macosX64Test`.
+Use the wrapper for focused targets, for example `./gradlew jvmTest` or `./gradlew iosSimulatorArm64Test`.
 
 To log HTTP requests locally, set `SPOTIFY_LOG_HTTP=true`. Don't share logs containing credentials.
 

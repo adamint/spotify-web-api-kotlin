@@ -13,7 +13,8 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     `maven-publish`
     signing
-    alias(libs.plugins.android.library)
+    alias(libs.plugins.android.kmp.library)
+    alias(libs.plugins.android.application) apply false
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.spotless)
     alias(libs.plugins.dokka)
@@ -31,34 +32,6 @@ group = "com.adamratzman"
 version = libraryVersion
 
 
-android {
-    namespace = "com.adamratzman.spotify"
-    compileSdk = 36
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    packaging {
-        resources.excludes.add("META-INF/*.md") // needed to prevent android compilation errors
-    }
-    defaultConfig {
-        minSdk = 23
-        setCompileSdkVersion(36)
-        testInstrumentationRunner = "android.support.test.runner.AndroidJUnitRunner"
-    }
-
-    buildTypes {
-        getByName("release") {
-            isMinifyEnabled = false
-        }
-    }
-    testOptions {
-        this.unitTests.isReturnDefaultValues = true
-    }
-    sourceSets["main"].setRoot("src/androidMain")
-    sourceSets["test"].setRoot("src/androidUnitTest")
-}
-
 // invoked in kotlin closure, needs to be registered before
 val dokkaJar: TaskProvider<Jar> by tasks.registering(Jar::class) {
     group = JavaBasePlugin.DOCUMENTATION_GROUP
@@ -75,14 +48,16 @@ kotlin {
     explicitApiWarning()
     jvmToolchain(17)
 
-    androidTarget {
+    android {
+        namespace = "com.adamratzman.spotify"
+        compileSdk = 36
+        minSdk = 23
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
-
-        mavenPublication { setupPom(artifactId) }
-
-        publishLibraryVariants("debug", "release")
-
-        publishLibraryVariantsGroupedByFlavor = true
+        androidResources.enable = true
+        packaging.resources.excludes.add("META-INF/*.md")
+        withHostTest {
+            isReturnDefaultValues = true
+        }
     }
 
     jvm {
@@ -117,10 +92,6 @@ kotlin {
         browser()
         // Tests run on Node; the new browser test DSL doesn't support wasmJs yet.
         nodejs()
-        mavenPublication { setupPom(artifactId) }
-    }
-
-    macosX64 {
         mavenPublication { setupPom(artifactId) }
     }
 
@@ -270,7 +241,7 @@ kotlin {
             }
         }
 
-        val androidUnitTest by getting {
+        val androidHostTest by getting {
             dependsOn(commonJvmLikeTest)
         }
 
@@ -298,13 +269,8 @@ kotlin {
             dependsOn(nativeMain)
             dependsOn(desktopMain)
         }
-        macosMain {
-            dependsOn(appleMain)
-            dependsOn(desktopMain)
-        }
         linuxX64Main.get().dependsOn(linuxMain.get())
         mingwX64Main.get().dependsOn(mingwMain.get())
-        macosX64Main.get().dependsOn(macosMain.get())
 
         val desktopTest by creating { dependsOn(commonNonJvmTargetsTest) }
         linuxTest {
@@ -315,13 +281,8 @@ kotlin {
             dependsOn(nativeTest)
             dependsOn(desktopTest)
         }
-        macosTest {
-            dependsOn(appleTest)
-            dependsOn(desktopTest)
-        }
         linuxX64Test.get().dependsOn(linuxTest.get())
         mingwX64Test.get().dependsOn(mingwTest.get())
-        macosX64Test.get().dependsOn(macosTest.get())
 
         // darwin targets
 
@@ -376,7 +337,7 @@ extensions.getByType(YarnRootExtension::class.java).apply {
 dependencies {
     constraints {
         add("androidMainImplementation", libs.okhttp.android.compat) {
-            because("OkHttp 5.5.x requires compileSdk 37; AGP 8.13.2 supports API 36.")
+            because("OkHttp 5.5.x requires compileSdk 37; the SDK and its Android sample compile against API 36.")
         }
     }
 }
@@ -495,6 +456,9 @@ fun MavenPublication.setupPom(publicationName: String) {
 
 fun PublishingExtension.registerPublishing() {
     publications {
+        withType<MavenPublication>().configureEach {
+            if (name == "android") setupPom(artifactId)
+        }
         val kotlinMultiplatform by getting(MavenPublication::class) {
             artifactId = "spotify-api-kotlin-core"
             setupPom(artifactId)

@@ -60,7 +60,8 @@ The Android artifact supports API 23 and later. For API 23–25, see Android's
    activity with `android:exported="true"`, `android:launchMode="singleTop"`, an AppCompat theme, and a browsable
    `VIEW` intent filter matching your URI. Add a direct AppCompat dependency.
 3. Remove `com.spotify.sdk.android.auth.browser.RedirectUriReceiverActivity` with `tools:node="remove"` in your manifest
-   so the legacy SDK doesn't claim the callback or require its own redirect placeholders. Use the
+   if you don't use the legacy SDK's login activity. Spotify Android Auth 5.0.0 still declares that receiver;
+   this SDK's PKCE flow uses your own callback activity instead. Use the
    [sample manifest](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/android-pkce/src/main/AndroidManifest.xml)
    as a reference.
 4. Start login with `startSpotifyClientPkceLoginActivity(YourLoginActivity::class.java)`. Handle both `onSuccess` and

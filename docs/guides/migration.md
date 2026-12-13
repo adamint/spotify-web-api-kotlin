@@ -21,10 +21,17 @@ If your `AbstractSpotifyPkceLoginActivity` subclass overrides `onNewIntent(inten
 `onNewIntent(intent: Intent)` instead. Call `super.onNewIntent(intent)` so the SDK receives the callback.
 See the [Android guide](kotlin-development.md#android-pkce).
 
+## Native targets in 5.0.0
+
+The SDK no longer publishes `macosX64` because
+[Kotlin 2.5.0 rejects that target](https://kotlinlang.org/docs/whatsnew25.html#support-for-xcode-27-and-changes-to-native-target-support).
+The `iosX64` simulator target is still available, alongside `iosArm64`, `iosSimulatorArm64`, `linuxX64`, and `mingwX64`.
+
 ## Moving off Implicit Grant in 5.0.0
 
 Spotify stopped accepting Implicit Grant on November 27, 2025. In 5.0.0 the old flow entry points remain in
-the library for binary compatibility, but new Kotlin code can't call them.
+the library for binary compatibility, but new Kotlin code can't call them. The legacy Android wrapper still
+uses Spotify Android Auth, now at 5.0.0. The SDK's PKCE helpers don't use that wrapper.
 
 - Replace `getSpotifyAuthorizationUrl(..., isImplicitGrantFlow = true)` with `getSpotifyPkceAuthorizationUrl`.
   If you were already using confidential Authorization Code, drop `isImplicitGrantFlow` from the call.

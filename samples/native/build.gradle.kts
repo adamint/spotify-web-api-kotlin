@@ -8,7 +8,6 @@ kotlin {
     iosSimulatorArm64()
     iosX64()
     linuxX64()
-    macosX64()
     mingwX64()
 
     sourceSets.nativeTest.dependencies {
