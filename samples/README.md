@@ -112,8 +112,41 @@ python3 samples/native/run_with_fixture.py \
   "-PsdkRepository=$sdk_repository" "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION"
 ```
 
-CI stages and runs the same consumer on Windows x64 and the Intel iOS simulator. A skipped test fails the
+CI stages and runs the same consumer on Windows x64 and the Apple silicon iOS simulator. A skipped test fails the
 sample check if it never sends the expected requests.
+
+## iOS SwiftUI
+
+On a Mac with Xcode and an iOS 17 or newer simulator installed, stage the SDK and build the sample's XCFramework
+from the repository root. SDK publication also needs the Android SDK configured as described above.
+
+```shell
+sdk_repository="$PWD/build/staged-ios-maven"
+./gradlew "-Dmaven.repo.local=$sdk_repository" \
+  publishKotlinMultiplatformPublicationToMavenLocal publishIosArm64PublicationToMavenLocal \
+  publishIosSimulatorArm64PublicationToMavenLocal publishIosX64PublicationToMavenLocal
+./gradlew -p samples/ios-swiftui :shared:assembleSpotifySampleDebugXCFramework
+```
+
+The sample defaults to that repository and the SDK's `0.0.0.SNAPSHOT` version. To use another staging directory or
+version, set `-Dmaven.repo.local` and `SPOTIFY_API_PUBLISH_VERSION` when publishing, then pass `-PsdkRepository`
+and `-PsdkVersion` to the sample build. Rebuild the XCFramework after changing the Kotlin facade or staged SDK.
+
+Open `samples/ios-swiftui/SpotifySample.xcodeproj` and run the **SpotifySample** scheme on a simulator.
+For real login, copy `samples/ios-swiftui/Local.xcconfig.example` to `samples/ios-swiftui/Local.xcconfig` and
+set `SPOTIFY_CLIENT_ID`. Register `spotify-api-kotlin-sample://callback` in the Spotify app settings. No client
+secret is needed. After login the app shows your display name and up to 20 saved tracks. **Sign out** clears
+the screen; the sample doesn't store your Spotify tokens or revoke account access.
+
+No client ID is needed to run the app's signed-out screen or the XCTest fixture mode. The tests call the Kotlin
+facade to build the PKCE URL and validate fixture callback URLs, without opening a browser or contacting Spotify:
+
+```shell
+xcrun simctl list devices available
+xcodebuild test -project samples/ios-swiftui/SpotifySample.xcodeproj -scheme SpotifySample \
+  -destination 'platform=iOS Simulator,id=<simulator-udid>' -parallel-testing-enabled NO \
+  -derivedDataPath samples/ios-swiftui/build/Xcode
+```
 
 ## Use the staged SDK in the other samples
 
@@ -146,10 +179,12 @@ The fast build's test-compilation task dropped from 1.513s to 0.522s with the 19
 Both compilation profiles used `--rerun-tasks --no-build-cache --profile`. Fast CI now runs all offline API suites,
 so those timings are not a baseline for the current suite.
 
-Samples are configured only with `-PincludeSamples=true`; normal SDK builds do not configure them.
+Normal SDK builds do not configure the samples. The integrated samples need `-PincludeSamples=true`;
+the Wasm, Native, and iOS SwiftUI samples have their own Gradle builds.
 
 ## What this proves
 
 The offline runs cover staged artifacts, JVM and browser HTTP, pagination, typed responses, the Java continuation
-callback, JVM response caching, Android profile and PKCE callback delivery, and Native playlist writes. They do not prove
-live Spotify authentication, scopes, quota/tier access, playback, or release publication.
+callback, JVM response caching, Android profile and PKCE callback delivery, Native playlist writes, and SwiftUI
+PKCE URL construction and callback validation. They do not prove live Spotify authentication, scopes,
+quota/tier access, playback, or release publication.

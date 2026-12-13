@@ -95,3 +95,7 @@ python3 samples/serve.py
 Open <http://127.0.0.1:8765> and search for `sample`. The page loads the next results page and fetches the first
 artist's details. Both samples make real HTTP requests to local fixtures without a Spotify account. See the
 [samples README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md) for headless execution.
+
+On iOS, the [SwiftUI sample](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md#ios-swiftui)
+links the staged SDK through a Kotlin XCFramework. It opens Spotify PKCE sign-in with `ASWebAuthenticationSession`
+and shows the current user's first page of saved tracks. You can run the callback tests without a Spotify account.
