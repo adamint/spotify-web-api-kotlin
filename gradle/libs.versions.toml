@@ -7,7 +7,7 @@ dokka = "2.3.1"
 error-prone-annotations = "2.53.0"
 korlibs = "6.0.0"
 korlibs-crypto = "6.0.1"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
 # Keep the old Clock and Instant API until the platform implementations migrate to kotlin.time.
 kotlinx-datetime = "0.8.0-0.6.x-compat"
