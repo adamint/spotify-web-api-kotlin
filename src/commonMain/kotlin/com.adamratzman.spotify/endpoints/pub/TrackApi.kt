@@ -27,6 +27,8 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
      * Get Spotify catalog information for a single track identified by its unique Spotify ID.
      *
+     * Track `preview_url` is not available on the Personal tier. It can also be absent on the Business tier.
+     *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/tracks/get-track/)**
      *
      * @param track The id or uri for the track.
@@ -49,6 +51,7 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * Batch lookup is available again on the Personal tier since December 2026. On a batch 403 or 404,
      * the SDK fetches tracks individually.
+     * Track `preview_url` is not available on the Personal tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/tracks/get-several-tracks/)**
      *

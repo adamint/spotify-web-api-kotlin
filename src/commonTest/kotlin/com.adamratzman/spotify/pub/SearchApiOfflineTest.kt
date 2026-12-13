@@ -8,6 +8,7 @@ import com.adamratzman.spotify.endpoints.pub.SearchApi
 import com.adamratzman.spotify.http.HttpRequest
 import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.runTestOnDefaultDispatcher
+import com.adamratzman.spotify.spotifyAppApi
 import com.adamratzman.spotify.spotifyClientApi
 import com.adamratzman.spotify.utils.Market
 import io.ktor.client.HttpClient
@@ -105,12 +106,15 @@ class SearchApiOfflineTest {
     }
 
     @Test
-    fun searchRejectsEpisodeWithoutMarketBeforeAnyRequest(): TestResult = runTestOnDefaultDispatcher {
+    fun appSearchRejectsEpisodeWithoutMarketBeforeAnyRequest(): TestResult = runTestOnDefaultDispatcher {
         var requests = 0
         withClient(handler = {
             requests++
             respond("{}", HttpStatusCode.OK)
-        }) { api ->
+        }) {
+            val api = spotifyAppApi {
+                authorization { token = Token("test-token", "Bearer", 3600) }
+            }.build()
             assertFailsWith<IllegalArgumentException> {
                 api.search.search("Miles", SearchApi.SearchType.Episode)
             }

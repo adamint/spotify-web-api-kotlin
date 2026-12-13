@@ -44,7 +44,7 @@ These endpoints are absent from the [Personal OpenAPI schema](https://developer.
 | February 2026 | `GET /browse/categories`, `GET /browse/categories/{id}` | `getCategoryList`, `getCategory` |
 | February 2026 | `GET /users/{id}` | `users.getProfile` |
 | February 2026 | `GET /users/{id}/playlists` | `getUserPlaylists`. If you only need the signed-in user's playlists, use `getClientPlaylists`. |
-| February 2026 | `GET /playlists/{id}/followers/contains` (other users) | `areFollowingPlaylist`, `isFollowingPlaylist(playlist, user)`. You can still check the signed-in user with `isFollowingPlaylist(playlistId)`. |
+| February 2026 | `GET /playlists/{id}/followers/contains` | This legacy Business route only checks the signed-in user. Use `isFollowingPlaylist(playlistId)` on either tier. |
 | November 2024 | `GET /audio-features`, `GET /audio-features/{id}` | `getAudioFeatures` |
 | November 2024 | `GET /audio-analysis/{id}` | `getAudioAnalysis` |
 | November 2024 | `GET /recommendations`, `GET /recommendations/available-genre-seeds` | `getRecommendations`, `getTrackRecommendations`, `getAvailableGenreSeeds` |
