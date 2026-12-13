@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:Suppress("DEPRECATION_ERROR") // Preserve the legacy interface and its default implementations.
 
 package com.adamratzman.spotify.auth.implicit
@@ -62,7 +62,7 @@ public interface SpotifyImplicitLoginActivity {
      */
     @Deprecated(
         "Spotify removed Implicit Grant. Handle navigation in AbstractSpotifyPkceLoginActivity.onSuccess.",
-        level = DeprecationLevel.ERROR
+        level = DeprecationLevel.ERROR,
     )
     public fun redirectAfterOnSuccessAuthentication() {
         if (useDefaultRedirectHandler && activityBackOnImplicitAuth != null) {
@@ -77,10 +77,12 @@ public interface SpotifyImplicitLoginActivity {
      */
     @Deprecated("Spotify removed Implicit Grant. Use startSpotifyClientPkceLoginActivity instead.", level = DeprecationLevel.ERROR)
     public fun triggerLoginActivity() {
-        val authorizationRequest = AuthorizationRequest.Builder(clientId, AuthorizationResponse.Type.TOKEN, redirectUri)
-            .setScopes(getRequestingScopes().map { it.uri }.toTypedArray())
-            .setState(state.toString())
-            .build()
+        val authorizationRequest =
+            AuthorizationRequest
+                .Builder(clientId, AuthorizationResponse.Type.TOKEN, redirectUri)
+                .setScopes(getRequestingScopes().map { it.uri }.toTypedArray())
+                .setState(state.toString())
+                .build()
         logToConsole("Triggering spotify-auth login for url ${authorizationRequest.toUri().path}")
         AuthorizationClient.openLoginActivity(activity, state, authorizationRequest)
     }
@@ -88,8 +90,15 @@ public interface SpotifyImplicitLoginActivity {
     /**
      * Processes the result of [LoginActivity], invokes callbacks, then finishes.
      */
-    @Deprecated("Spotify removed Implicit Grant. Handle the callback with AbstractSpotifyPkceLoginActivity.", level = DeprecationLevel.ERROR)
-    public fun processActivityResult(requestCode: Int, resultCode: Int, intent: Intent?) {
+    @Deprecated(
+        "Spotify removed Implicit Grant. Handle the callback with AbstractSpotifyPkceLoginActivity.",
+        level = DeprecationLevel.ERROR,
+    )
+    public fun processActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        intent: Intent?,
+    ) {
         if (requestCode == state) {
             val response = AuthorizationClient.getResponse(resultCode, intent)
             logToConsole("Got implicit auth response of ${response.type}")
@@ -106,6 +115,7 @@ public interface SpotifyImplicitLoginActivity {
                         redirectAfterOnSuccessAuthentication()
                     }
                 }
+
                 else -> {
                     logToConsole("Got ${response.type} in authorization... executing error handler")
                     dispatchImplicitLoginFailure(response.type, response.error, ::onFailure)
@@ -119,15 +129,16 @@ public interface SpotifyImplicitLoginActivity {
 internal fun dispatchImplicitLoginFailure(
     responseType: AuthorizationResponse.Type,
     error: String?,
-    onFailure: (String) -> Unit
+    onFailure: (String) -> Unit,
 ) {
-    val message = when (responseType) {
-        AuthorizationResponse.Type.ERROR -> error ?: "Generic authentication error"
-        AuthorizationResponse.Type.EMPTY -> error ?: "Authentication empty"
-        AuthorizationResponse.Type.CANCELLED -> error ?: "Authentication cancelled"
-        AuthorizationResponse.Type.CODE -> "Authorization code responses are not supported in the implicit flow"
-        AuthorizationResponse.Type.UNKNOWN -> "Unknown response from implicit authentication"
-        AuthorizationResponse.Type.TOKEN -> return
-    }
+    val message =
+        when (responseType) {
+            AuthorizationResponse.Type.ERROR -> error ?: "Generic authentication error"
+            AuthorizationResponse.Type.EMPTY -> error ?: "Authentication empty"
+            AuthorizationResponse.Type.CANCELLED -> error ?: "Authentication cancelled"
+            AuthorizationResponse.Type.CODE -> "Authorization code responses are not supported in the implicit flow"
+            AuthorizationResponse.Type.UNKNOWN -> "Unknown response from implicit authentication"
+            AuthorizationResponse.Type.TOKEN -> return
+        }
     onFailure(message)
 }

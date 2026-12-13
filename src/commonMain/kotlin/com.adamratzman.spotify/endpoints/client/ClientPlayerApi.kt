@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.client
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -43,7 +43,9 @@ import kotlinx.serialization.json.put
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/player/)**
  */
-public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
+public class ClientPlayerApi(
+    api: GenericSpotifyApi,
+) : SpotifyEndpoint(api) {
     /**
      * Get information about a user’s available devices.
      *
@@ -57,7 +59,7 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         return get(endpointBuilder("/me/player/devices").toString()).toInnerObject(
             ListSerializer(Device.serializer()),
             "devices",
-            json
+            json,
         )
     }
 
@@ -75,22 +77,24 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * Users can view the country that is associated with their account in the account settings. Required for [SpotifyAppApi], but **you may use [Market.FROM_TOKEN] to get the user market**
      */
     public suspend fun getCurrentContext(
-        additionalTypes: List<CurrentlyPlayingType> = listOf(
-            CurrentlyPlayingType.Track,
-            CurrentlyPlayingType.Episode
-        ),
-        market: Market? = null
+        additionalTypes: List<CurrentlyPlayingType> =
+            listOf(
+                CurrentlyPlayingType.Track,
+                CurrentlyPlayingType.Episode,
+            ),
+        market: Market? = null,
     ): CurrentlyPlayingContext? {
         requireScopes(SpotifyScope.UserReadPlaybackState)
 
-        val obj = catch {
-            getNullable(
-                endpointBuilder("/me/player")
-                    .with("additional_types", additionalTypes.joinToString(",") { it.identifier })
-                    .with("market", market?.getSpotifyId())
-                    .toString()
-            )?.toObject(CurrentlyPlayingContext.serializer(), api, json)
-        }
+        val obj =
+            catch {
+                getNullable(
+                    endpointBuilder("/me/player")
+                        .with("additional_types", additionalTypes.joinToString(",") { it.identifier })
+                        .with("market", market?.getSpotifyId())
+                        .toString(),
+                )?.toObject(CurrentlyPlayingContext.serializer(), api, json)
+            }
         return if (obj?.timestamp == null) null else obj
     }
 
@@ -106,7 +110,7 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun getUserQueue(): CurrentUserQueue {
         requireScopes(SpotifyScope.UserReadPlaybackState)
         return get(
-            endpointBuilder("/me/player/queue").toString()
+            endpointBuilder("/me/player/queue").toString(),
         ).toObject(CurrentUserQueue.serializer(), api = api, json = json)
     }
 
@@ -125,7 +129,7 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun getRecentlyPlayed(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         before: String? = null,
-        after: String? = null
+        after: String? = null,
     ): CursorBasedPagingObject<PlayHistory> = getRecentlyPlayed(limit, before, after, market = null)
 
     /**
@@ -136,14 +140,17 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         before: String? = null,
         after: String? = null,
-        market: Market?
+        market: Market?,
     ): CursorBasedPagingObject<PlayHistory> {
         requireScopes(SpotifyScope.UserReadRecentlyPlayed)
 
         return get(
             endpointBuilder("/me/player/recently-played")
-                .with("limit", limit).with("before", before).with("after", after)
-                .with("market", market?.getSpotifyId()).toString()
+                .with("limit", limit)
+                .with("before", before)
+                .with("after", after)
+                .with("market", market?.getSpotifyId())
+                .toString(),
         ).toCursorBasedPagingObject(PlayHistory::class, PlayHistory.serializer(), api = api, json = json)
     }
 
@@ -161,11 +168,12 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * Users can view the country that is associated with their account in the account settings. Required for [SpotifyAppApi], but **you may use [Market.FROM_TOKEN] to get the user market**
      */
     public suspend fun getCurrentlyPlaying(
-        additionalTypes: List<CurrentlyPlayingType> = listOf(
-            CurrentlyPlayingType.Track,
-            CurrentlyPlayingType.Episode
-        ),
-        market: Market? = null
+        additionalTypes: List<CurrentlyPlayingType> =
+            listOf(
+                CurrentlyPlayingType.Track,
+                CurrentlyPlayingType.Episode,
+            ),
+        market: Market? = null,
     ): CurrentlyPlayingObject? {
         requireScopes(SpotifyScope.UserReadPlaybackState, SpotifyScope.UserReadCurrentlyPlaying, anyOf = true)
 
@@ -176,7 +184,7 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
                         endpointBuilder("/me/player/currently-playing")
                             .with("additional_types", additionalTypes.joinToString(",") { it.identifier })
                             .with("market", market?.getSpotifyId())
-                            .toString()
+                            .toString(),
                     )
                 }?.toObject(CurrentlyPlayingObject.serializer(), api, json)
             if (obj?.timestamp == null) null else obj
@@ -212,14 +220,19 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * that is greater than the length of the track will cause the player to start playing the next song.
      * @param deviceId The device to play on
      */
-    public suspend fun seek(positionMs: Long, deviceId: String? = null) {
+    public suspend fun seek(
+        positionMs: Long,
+        deviceId: String? = null,
+    ) {
         requireScopes(SpotifyScope.UserModifyPlaybackState)
         require(positionMs >= 0) { "Position must not be negative!" }
         put(
-            endpointBuilder("/me/player/seek").with("position_ms", positionMs).with(
-                "device_id",
-                deviceId
-            ).toString()
+            endpointBuilder("/me/player/seek")
+                .with("position_ms", positionMs)
+                .with(
+                    "device_id",
+                    deviceId,
+                ).toString(),
         )
     }
 
@@ -233,13 +246,18 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param state mode to describe how to repeat in the current context
      * @param deviceId The device to play on
      */
-    public suspend fun setRepeatMode(state: PlayerRepeatState, deviceId: String? = null) {
+    public suspend fun setRepeatMode(
+        state: PlayerRepeatState,
+        deviceId: String? = null,
+    ) {
         requireScopes(SpotifyScope.UserModifyPlaybackState)
         put(
-            endpointBuilder("/me/player/repeat").with("state", state.toString().lowercase()).with(
-                "device_id",
-                deviceId
-            ).toString()
+            endpointBuilder("/me/player/repeat")
+                .with("state", state.toString().lowercase())
+                .with(
+                    "device_id",
+                    deviceId,
+                ).toString(),
         )
     }
 
@@ -253,14 +271,19 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param volumePercent The volume to set. Must be a value from 0 to 100 inclusive.
      * @param deviceId The device to play on
      */
-    public suspend fun setVolume(volumePercent: Int, deviceId: String? = null) {
+    public suspend fun setVolume(
+        volumePercent: Int,
+        deviceId: String? = null,
+    ) {
         requireScopes(SpotifyScope.UserModifyPlaybackState)
         require(volumePercent in 0..100) { "Volume must be within 0 to 100 inclusive. Provided: $volumePercent" }
         put(
-            endpointBuilder("/me/player/volume").with("volume_percent", volumePercent).with(
-                "device_id",
-                deviceId
-            ).toString()
+            endpointBuilder("/me/player/volume")
+                .with("volume_percent", volumePercent)
+                .with(
+                    "device_id",
+                    deviceId,
+                ).toString(),
         )
     }
 
@@ -339,11 +362,23 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         trackIdsToPlay: List<String>? = null,
         localTrackIdsToPlay: List<String>? = null,
         episodeIdsToPlay: List<String>? = null,
-        deviceId: String? = null
-    ): Unit = startPlayback(
-        artistId, playlistId, albumId, showId, offsetLocalTrackId, offsetTrackId, offsetEpisodeId,
-        offsetIndex, trackIdsToPlay, localTrackIdsToPlay, episodeIdsToPlay, deviceId, positionMs = null
-    )
+        deviceId: String? = null,
+    ): Unit =
+        startPlayback(
+            artistId,
+            playlistId,
+            albumId,
+            showId,
+            offsetLocalTrackId,
+            offsetTrackId,
+            offsetEpisodeId,
+            offsetIndex,
+            trackIdsToPlay,
+            localTrackIdsToPlay,
+            episodeIdsToPlay,
+            deviceId,
+            positionMs = null,
+        )
 
     /** Start playback by ID, optionally starting [positionMs] milliseconds into the item. */
     public suspend fun startPlayback(
@@ -363,7 +398,7 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         localTrackIdsToPlay: List<String>? = null,
         episodeIdsToPlay: List<String>? = null,
         deviceId: String? = null,
-        positionMs: Long?
+        positionMs: Long?,
     ) {
         requireScopes(SpotifyScope.UserModifyPlaybackState)
 
@@ -389,7 +424,7 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
             offsetPlayableUri,
             playableUrisToPlay,
             deviceId,
-            positionMs
+            positionMs,
         )
     }
 
@@ -417,7 +452,7 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         offsetIndex: Int? = null,
         offsetPlayableUri: PlayableUri? = null,
         playableUrisToPlay: List<PlayableUri>? = null,
-        deviceId: String? = null
+        deviceId: String? = null,
     ): Unit = startPlayback(contextUri, offsetIndex, offsetPlayableUri, playableUrisToPlay, deviceId, positionMs = null)
 
     /** Start playback by URI, optionally starting [positionMs] milliseconds into the item. */
@@ -427,28 +462,34 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         offsetPlayableUri: PlayableUri? = null,
         playableUrisToPlay: List<PlayableUri>? = null,
         deviceId: String? = null,
-        positionMs: Long?
+        positionMs: Long?,
     ) {
         requireScopes(SpotifyScope.UserModifyPlaybackState)
         require(offsetIndex == null || offsetPlayableUri == null) { "Specify either offsetIndex or offsetPlayableUri." }
         require(offsetIndex == null || offsetIndex >= 0) { "Playback offset index must be non-negative." }
         require(
             (offsetIndex == null && offsetPlayableUri == null) ||
-                contextUri?.uri?.let { it.startsWith("spotify:album:") || it.startsWith("spotify:playlist:") } == true
+                contextUri?.uri?.let { it.startsWith("spotify:album:") || it.startsWith("spotify:playlist:") } == true,
         ) { "Playback offset requires an album or playlist context." }
         require(positionMs == null || positionMs >= 0) { "Playback position must be non-negative." }
 
         val url = endpointBuilder("/me/player/play").with("device_id", deviceId).toString()
         val body = jsonMap()
         when {
-            contextUri != null -> body += buildJsonObject { put("context_uri", contextUri.uri) }
-            playableUrisToPlay?.isNotEmpty() == true -> body += buildJsonObject {
-                put(
-                    "uris",
-                    JsonArray(
-                        playableUrisToPlay.map { it.uri }.map(::JsonPrimitive)
-                    )
-                )
+            contextUri != null -> {
+                body += buildJsonObject { put("context_uri", contextUri.uri) }
+            }
+
+            playableUrisToPlay?.isNotEmpty() == true -> {
+                body +=
+                    buildJsonObject {
+                        put(
+                            "uris",
+                            JsonArray(
+                                playableUrisToPlay.map { it.uri }.map(::JsonPrimitive),
+                            ),
+                        )
+                    }
             }
         }
         if (offsetIndex != null) {
@@ -476,8 +517,10 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun resume(deviceId: String? = null): Unit = startPlayback(deviceId = deviceId)
 
     /** Resume playback at [positionMs] milliseconds. Requires Spotify Premium. */
-    public suspend fun resume(deviceId: String? = null, positionMs: Long): Unit =
-        startPlayback(contextUri = null, deviceId = deviceId, positionMs = positionMs)
+    public suspend fun resume(
+        deviceId: String? = null,
+        positionMs: Long,
+    ): Unit = startPlayback(contextUri = null, deviceId = deviceId, positionMs = positionMs)
 
     /**
      * Toggle shuffle on or off for user’s playback.
@@ -489,7 +532,10 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param deviceId The device to play on
      * @param shuffle Whether to enable shuffling of playback
      */
-    public suspend fun toggleShuffle(shuffle: Boolean, deviceId: String? = null): String {
+    public suspend fun toggleShuffle(
+        shuffle: Boolean,
+        deviceId: String? = null,
+    ): String {
         requireScopes(SpotifyScope.UserModifyPlaybackState)
 
         return put(endpointBuilder("/me/player/shuffle").with("state", shuffle).with("device_id", deviceId).toString())
@@ -505,7 +551,10 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param deviceId The device to play on
      * @param play Whether to immediately start playback on the transferred device
      */
-    public suspend fun transferPlayback(deviceId: String, play: Boolean? = null) {
+    public suspend fun transferPlayback(
+        deviceId: String,
+        play: Boolean? = null,
+    ) {
         requireScopes(SpotifyScope.UserModifyPlaybackState)
         //    require(deviceId.size <= 1) { "Although an array is accepted, only a single device_id is currently supported. Supplying more than one will  400 Bad Request" }
         val json = jsonMap()
@@ -528,7 +577,10 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param uri The uri of the item to add to the queue. Must be a track or an episode uri.
      * @param deviceId The device to play on.
      */
-    public suspend fun addItemToEndOfQueue(uri: PlayableUri, deviceId: String? = null) {
+    public suspend fun addItemToEndOfQueue(
+        uri: PlayableUri,
+        deviceId: String? = null,
+    ) {
         requireScopes(SpotifyScope.UserModifyPlaybackState)
         require(uri.uri.startsWith("spotify:track:") || uri.uri.startsWith("spotify:episode:")) {
             "Spotify's queue accepts only track or episode URIs."
@@ -542,7 +594,9 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/player/set-repeat-mode-on-users-playback/)**
      */
-    public enum class PlayerRepeatState(public val identifier: String) : ResultEnum {
+    public enum class PlayerRepeatState(
+        public val identifier: String,
+    ) : ResultEnum {
         /**
          * Repeat the current track
          */
@@ -556,7 +610,8 @@ public class ClientPlayerApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         /**
          * Will turn repeat off
          */
-        Off("off");
+        Off("off"),
+        ;
 
         override fun retrieveIdentifier(): String = identifier
     }

@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
 package com.adamratzman.spotify.priv
@@ -20,31 +20,40 @@ class ClientEpisodeApiTest : AbstractTest<SpotifyClientApi>() {
     private val showId = "6z4NLXyHPga1UmSJsPK7G1"
 
     @Test
-    fun testGetEpisode(): TestResult = runTestOnDefaultDispatcher {
-        buildApi<SpotifyClientApi>(::testGetEpisode.name)
-        if (!isApiInitialized()) return@runTestOnDefaultDispatcher
+    fun testGetEpisode(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi<SpotifyClientApi>(::testGetEpisode.name)
+            if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
-        assertNull(api.episodes.getEpisode("nonexistant episode"))
-        val id = availableEpisodeIds().first()
-        val episode = assertNotNull(api.episodes.getEpisode(id))
-        assertEquals(id, episode.id)
-        assertEquals(showId, episode.show.id)
-    }
+            assertNull(api.episodes.getEpisode("nonexistant episode"))
+            val id = availableEpisodeIds().first()
+            val episode = assertNotNull(api.episodes.getEpisode(id))
+            assertEquals(id, episode.id)
+            assertEquals(showId, episode.show.id)
+        }
 
     @Test
-    fun testGetEpisodes(): TestResult = runTestOnDefaultDispatcher {
-        buildApi<SpotifyClientApi>(::testGetEpisodes.name)
-        if (!isApiInitialized()) return@runTestOnDefaultDispatcher
+    fun testGetEpisodes(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi<SpotifyClientApi>(::testGetEpisodes.name)
+            if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
-        val ids = availableEpisodeIds().take(2)
-        assertEquals(2, ids.size)
-        assertEquals(400, assertFailsWith<BadRequestException> {
-            api.episodes.getEpisodes(ids.first(), "j")
-        }.statusCode)
+            val ids = availableEpisodeIds().take(2)
+            assertEquals(2, ids.size)
+            assertEquals(
+                400,
+                assertFailsWith<BadRequestException> {
+                    api.episodes.getEpisodes(ids.first(), "j")
+                }.statusCode,
+            )
 
-        assertEquals(ids, api.episodes.getEpisodes(*ids.toTypedArray()).map { it?.id })
-    }
+            assertEquals(ids, api.episodes.getEpisodes(*ids.toTypedArray()).map { it?.id })
+        }
 
     private suspend fun availableEpisodeIds(): List<String> =
-        api.shows.getShowItems(showId).items.filterIsInstance<SimpleEpisode>().map { it.id }
+        api.shows
+            .getShowItems(showId)
+            .items
+            .filterIsInstance<SimpleEpisode>()
+            .map { it.id }
 }

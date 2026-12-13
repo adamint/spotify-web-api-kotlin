@@ -1,10 +1,16 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.utils
 
 public expect class ConcurrentHashMap<K, V>() {
     public operator fun get(key: K): V?
-    public fun put(key: K, value: V): V?
+
+    public fun put(
+        key: K,
+        value: V,
+    ): V?
+
     public fun remove(key: K): V?
+
     public fun clear()
 
     public val size: Int

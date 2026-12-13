@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import com.adamratzman.spotify.SpotifyRestAction
@@ -43,7 +43,6 @@ public data class SimpleTrack(
     override val href: String,
     override val id: String,
     override val uri: SpotifyUri,
-
     val artists: List<SimpleArtist>,
     @SerialName("disc_number") val discNumber: Int,
     @SerialName("duration_ms") val durationMs: Int,
@@ -56,7 +55,7 @@ public data class SimpleTrack(
     val type: String,
     @SerialName("is_local") val isLocal: Boolean? = null,
     val popularity: Double? = null,
-    val restrictions: Restrictions? = null
+    val restrictions: Restrictions? = null,
 ) : RelinkingAvailableResponse() {
     val availableMarkets: List<Market> get() = availableMarketsString.map { Market.valueOf(it) }
 
@@ -78,8 +77,7 @@ public data class SimpleTrack(
      *
      * @param market Provide this parameter if you want the list of returned items to be relevant to a particular country.
      */
-    public fun toFullTrackRestAction(market: Market? = null): SpotifyRestAction<Track?> =
-        SpotifyRestAction { toFullTrack(market) }
+    public fun toFullTrackRestAction(market: Market? = null): SpotifyRestAction<Track?> = SpotifyRestAction { toFullTrack(market) }
 
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = artists + linkedTrack + this
 }
@@ -130,7 +128,6 @@ public data class Track(
     override val href: String,
     override val id: String,
     override val uri: PlayableUri,
-
     val album: SimpleAlbum,
     val artists: List<SimpleArtist>,
     @SerialName("is_playable") val isPlayable: Boolean = true,
@@ -145,10 +142,10 @@ public data class Track(
     override val type: String,
     @SerialName("is_local") val isLocal: Boolean? = null,
     val restrictions: Restrictions? = null,
-
     val episode: Boolean? = null,
-    val track: Boolean? = null
-) : RelinkingAvailableResponse(), Playable {
+    val track: Boolean? = null,
+) : RelinkingAvailableResponse(),
+    Playable {
     val availableMarkets: List<Market> get() = availableMarketsString.map { Market.valueOf(it) }
 
     val externalIds: List<ExternalId> get() = externalIdsString.map { ExternalId(it.key, it.value) }
@@ -172,10 +169,8 @@ public data class LinkedTrack(
     override val href: String,
     override val id: String,
     override val uri: PlayableUri,
-
-    val type: String
+    val type: String,
 ) : CoreObject() {
-
     /**
      * Retrieves the full [Track] object associated with this [LinkedTrack] with the given market
      *
@@ -189,15 +184,14 @@ public data class LinkedTrack(
      *
      * @param market Provide this parameter if you want the list of returned items to be relevant to a particular country.
      */
-    public fun toFullTrackRestAction(market: Market? = null): SpotifyRestAction<Track?> =
-        SpotifyRestAction { toFullTrack(market) }
+    public fun toFullTrackRestAction(market: Market? = null): SpotifyRestAction<Track?> = SpotifyRestAction { toFullTrack(market) }
 
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = listOf(this)
 }
 
 @Serializable
 internal data class AudioFeaturesResponse(
-    @SerialName("audio_features") val audioFeatures: List<AudioFeatures?>
+    @SerialName("audio_features") val audioFeatures: List<AudioFeatures?>,
 )
 
 /**
@@ -232,7 +226,7 @@ public data class AudioAnalysis(
     val sections: List<AudioSection>,
     val segments: List<AudioSegment>,
     val tatums: List<TimeInterval>,
-    val track: TrackAnalysis
+    val track: TrackAnalysis,
 )
 
 /**
@@ -254,7 +248,7 @@ public data class AudioAnalysisMeta(
     @SerialName("status_code") val statusCode: Int? = null,
     val timestamp: Long,
     @SerialName("analysis_time") val analysisTime: Float,
-    @SerialName("input_process") val inputProcess: String
+    @SerialName("input_process") val inputProcess: String,
 )
 
 /**
@@ -299,7 +293,7 @@ public data class AudioSection(
     val mode: Int? = null,
     @SerialName("mode_confidence") val modeConfidence: Float? = null,
     @SerialName("time_signature") val timeSignature: Int,
-    @SerialName("time_signature_confidence") val timeSignatureConfidence: Float
+    @SerialName("time_signature_confidence") val timeSignatureConfidence: Float,
 )
 
 /**
@@ -333,7 +327,7 @@ public data class AudioSegment(
     @SerialName("loudness_max") val loudnessMax: Float,
     @SerialName("loudness_end") val loudnessEnd: Float? = null,
     val pitches: List<Float>,
-    val timbre: List<Float>
+    val timbre: List<Float>,
 )
 
 /**
@@ -366,7 +360,7 @@ public data class TrackAnalysis(
     val synchstring: String,
     @SerialName("synch_version") val synchVersion: Float,
     val rhythmstring: String,
-    @SerialName("rhythm_version") val rhythmVersion: Float
+    @SerialName("rhythm_version") val rhythmVersion: Float,
 )
 
 /**
@@ -436,7 +430,7 @@ public data class AudioFeatures(
     @SerialName("track_href") val trackHref: String,
     val type: String,
     val uri: PlayableUri,
-    val valence: Float
+    val valence: Float,
 )
 
 /**
@@ -447,7 +441,13 @@ public data class AudioFeatures(
  * @param confidence The confidence, from 0.0 to 1.0, of the reliability of the interval
  */
 @Serializable
-public data class TimeInterval(val start: Float, val duration: Float, val confidence: Float)
+public data class TimeInterval(
+    val start: Float,
+    val duration: Float,
+    val confidence: Float,
+)
 
 @Serializable
-internal data class TrackList(val tracks: List<Track?>)
+internal data class TrackList(
+    val tracks: List<Track?>,
+)

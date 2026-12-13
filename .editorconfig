@@ -1,0 +1,9 @@
+root = true
+
+[{SpotifyDefaultCredentialStore.kt,AbstractSpotifyBroadcastReceiver.kt,SpotifyUris.kt,ClientPlayerApiTest.kt}]
+# Keep existing constant names, including public API, in this formatting-only rollout.
+ktlint_standard_property-naming = disabled
+
+[AbstractSpotifyApp*ImplicitLoginActivity.kt]
+# Preserve the declared supertype order of the public Android activities.
+ktlint_standard_class-signature = disabled

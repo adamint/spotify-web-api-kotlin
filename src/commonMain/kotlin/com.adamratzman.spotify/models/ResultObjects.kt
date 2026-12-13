@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -70,7 +70,10 @@ public abstract class RelinkingAvailableResponse : CoreObject() {
  * Key/value pair mapping a name to an arbitrary url
  */
 @Serializable
-public class ExternalUrl(public val name: String, public val url: String)
+public class ExternalUrl(
+    public val name: String,
+    public val url: String,
+)
 
 /**
  * An external id linked to the result object
@@ -81,7 +84,10 @@ public class ExternalUrl(public val name: String, public val url: String)
 - "upc" - Universal Product Code
  * @param id An external identifier for the object.
  */
-public class ExternalId(public val key: String, public val id: String)
+public class ExternalId(
+    public val key: String,
+    public val id: String,
+)
 
 /**
  * Provide access to the underlying [SpotifyApi]
@@ -110,7 +116,10 @@ public interface ResultEnum {
  * @param exception The associated Kotlin exception for this error
  */
 @Serializable
-public data class ErrorResponse(val error: ErrorObject, @Transient val exception: Exception? = null)
+public data class ErrorResponse(
+    val error: ErrorObject,
+    @Transient val exception: Exception? = null,
+)
 
 /**
  * An endpoint exception from Spotify
@@ -119,7 +128,11 @@ public data class ErrorResponse(val error: ErrorObject, @Transient val exception
  * @param message A short description of the cause of the error.
  */
 @Serializable
-public data class ErrorObject(val status: Int, val message: String, val reason: String? = null)
+public data class ErrorObject(
+    val status: Int,
+    val message: String,
+    val reason: String? = null,
+)
 
 /**
  * An exception during the authentication process
@@ -130,7 +143,7 @@ public data class ErrorObject(val status: Int, val message: String, val reason: 
 @Serializable
 public data class AuthenticationError(
     val error: String,
-    @SerialName("error_description") val description: String? = null
+    @SerialName("error_description") val description: String? = null,
 )
 
 /**
@@ -138,5 +151,8 @@ public data class AuthenticationError(
  *
  * @param time the time, in seconds, until the next request can be sent
  */
-public class SpotifyRatelimitedException(time: Long) :
-    SpotifyException.UnNullableException("Calls to the Spotify API have been ratelimited for $time seconds until ${getCurrentTimeMs() + time * 1000}ms")
+public class SpotifyRatelimitedException(
+    time: Long,
+) : SpotifyException.UnNullableException(
+        "Calls to the Spotify API have been ratelimited for $time seconds until ${getCurrentTimeMs() + time * 1000}ms",
+    )

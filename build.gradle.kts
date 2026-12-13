@@ -370,8 +370,9 @@ tasks {
     spotless {
         kotlin {
             target("**/*.kt")
-            licenseHeader("/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman */")
-            ktlint()
+            targetExclude("**/build/**", "**/generated/**", "**/.gradle/**", "**/.kotlin/**")
+            licenseHeader("/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman */")
+            ktlint("1.8.0")
         }
     }
 

@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify
 
 import com.adamratzman.spotify.utils.TimeUnit
@@ -21,7 +21,9 @@ import kotlin.jvm.JvmOverloads
 /**
  * Provides a uniform interface to retrieve, whether synchronously or asynchronously, [T] from Spotify
  */
-public open class SpotifyRestAction<T> internal constructor(public val supplier: suspend () -> T) {
+public open class SpotifyRestAction<T> internal constructor(
+    public val supplier: suspend () -> T,
+) {
     private var hasRunBacking: Boolean = false
     private var hasCompletedBacking: Boolean = false
 
@@ -40,20 +42,22 @@ public open class SpotifyRestAction<T> internal constructor(public val supplier:
     /**
      * Invoke [supplier] and synchronously retrieve [T]. This is only available on JVM/Native and will fail on JS.
      */
-    public fun complete(): T = runBlockingOnJvmAndNative {
-        suspendComplete()
-    }
+    public fun complete(): T =
+        runBlockingOnJvmAndNative {
+            suspendComplete()
+        }
 
     /**
      * Suspend the coroutine, invoke [SpotifyRestAction.supplier] asynchronously/queued and resume with result [T]
      * */
-    public suspend fun suspendQueue(): T = suspendCoroutine { continuation ->
-        queue({ throwable ->
-            continuation.resumeWithException(throwable)
-        }) { result ->
-            continuation.resume(result)
+    public suspend fun suspendQueue(): T =
+        suspendCoroutine { continuation ->
+            queue({ throwable ->
+                continuation.resumeWithException(throwable)
+            }) { result ->
+                continuation.resume(result)
+            }
         }
-    }
 
     /**
      * Switch to given [context][context], invoke [SpotifyRestAction.supplier] and synchronously retrieve [T]
@@ -62,16 +66,17 @@ public open class SpotifyRestAction<T> internal constructor(public val supplier:
      * */
     @Suppress("UNCHECKED_CAST")
     @JvmOverloads
-    public suspend fun suspendComplete(context: CoroutineContext = Dispatchers.Default): T = withContext(context) {
-        hasRunBacking = true
-        return@withContext try {
-            supplier().also { hasCompletedBacking = true }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Throwable) {
-            throw e
+    public suspend fun suspendComplete(context: CoroutineContext = Dispatchers.Default): T =
+        withContext(context) {
+            hasRunBacking = true
+            return@withContext try {
+                supplier().also { hasCompletedBacking = true }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                throw e
+            }
         }
-    }
 
     /**
      * Invoke [supplier] asynchronously and consume [consumer] with the [T] value returned
@@ -81,7 +86,10 @@ public open class SpotifyRestAction<T> internal constructor(public val supplier:
      */
     @OptIn(DelicateCoroutinesApi::class)
     @JvmOverloads
-    public fun queue(failure: ((Throwable) -> Unit) = { throw it }, consumer: ((T) -> Unit) = {}) {
+    public fun queue(
+        failure: ((Throwable) -> Unit) = { throw it },
+        consumer: ((T) -> Unit) = {},
+    ) {
         hasRunBacking = true
         GlobalScope.launch {
             try {
@@ -109,7 +117,7 @@ public open class SpotifyRestAction<T> internal constructor(public val supplier:
         timeUnit: TimeUnit = TimeUnit.Seconds,
         scope: CoroutineScope = GlobalScope,
         failure: (Throwable) -> Unit = { throw it },
-        consumer: (T) -> Unit
+        consumer: (T) -> Unit,
     ) {
         val runAt = getCurrentTimeMs() + timeUnit.toMillis(quantity.toLong())
         scope.launch {

@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -49,7 +49,7 @@ import kotlin.reflect.KClass
 
 public enum class PagingTraversalType {
     BACKWARDS,
-    FORWARDS;
+    FORWARDS,
 }
 
 /**
@@ -65,27 +65,34 @@ public class NullablePagingObject<T : Any>(
     override val next: String? = null,
     override val offset: Int,
     override val previous: String? = null,
-    override val total: Int = 0
+    override val total: Int = 0,
 ) : AbstractPagingObject<T, NullablePagingObject<T>>() {
     public fun toPagingObject(): PagingObject<T> {
-        val pagingObject = PagingObject(
-            href,
-            items.filterNotNull(),
-            limit,
-            next,
-            offset,
-            previous,
-            total
-        )
+        val pagingObject =
+            PagingObject(
+                href,
+                items.filterNotNull(),
+                limit,
+                next,
+                offset,
+                previous,
+                total,
+            )
         pagingObject.instantiateLateinitsForPagingObject(itemClass, api)
 
         return pagingObject
     }
 
     override fun iterator(): Iterator<T?> = items.iterator()
+
     override fun listIterator(): ListIterator<T?> = items.listIterator()
+
     override fun listIterator(index: Int): ListIterator<T?> = items.listIterator(index)
-    override fun subList(fromIndex: Int, toIndex: Int): List<T?> = items.subList(fromIndex, toIndex)
+
+    override fun subList(
+        fromIndex: Int,
+        toIndex: Int,
+    ): List<T?> = items.subList(fromIndex, toIndex)
 }
 
 /**
@@ -101,18 +108,22 @@ public data class PagingObject<T : Any>(
     override val next: String? = null,
     override val offset: Int,
     override val previous: String? = null,
-    override val total: Int = 0
+    override val total: Int = 0,
 ) : AbstractPagingObject<T, PagingObject<T>>() {
     override fun get(index: Int): T = super.get(index)!!
 
     override fun iterator(): Iterator<T> = items.iterator()
-    override fun listIterator(): ListIterator<T> = items.listIterator()
-    override fun listIterator(index: Int): ListIterator<T> = items.listIterator(index)
-    override fun subList(fromIndex: Int, toIndex: Int): List<T> = items.subList(fromIndex, toIndex)
 
-    override suspend fun take(n: Int): List<T> {
-        return super.take(n).filterNotNull()
-    }
+    override fun listIterator(): ListIterator<T> = items.listIterator()
+
+    override fun listIterator(index: Int): ListIterator<T> = items.listIterator(index)
+
+    override fun subList(
+        fromIndex: Int,
+        toIndex: Int,
+    ): List<T> = items.subList(fromIndex, toIndex)
+
+    override suspend fun take(n: Int): List<T> = super.take(n).filterNotNull()
 }
 
 /**
@@ -140,83 +151,120 @@ public abstract class AbstractPagingObject<T : Any, Z : AbstractPagingObject<T, 
         return (if (type == FORWARDS) next else previous)?.let { api.defaultEndpoint.get(it) }?.let { json ->
             pageDecoder?.let { return it(json) }
             when (itemClass) {
-                SimpleTrack::class -> json.toNonNullablePagingObject(
-                    SimpleTrack.serializer(),
-                    null,
-                    api,
-                    api.spotifyApiOptions.json,
-                    true
-                )
-                SpotifyCategory::class -> json.toNonNullablePagingObject(
-                    SpotifyCategory.serializer(),
-                    null,
-                    api,
-                    api.spotifyApiOptions.json,
-                    true
-                )
-                SimpleAlbum::class -> json.toNonNullablePagingObject(
-                    SimpleAlbum.serializer(),
-                    null,
-                    api,
-                    api.spotifyApiOptions.json,
-                    true
-                )
-                SimplePlaylist::class -> json.toNonNullablePagingObject(
-                    SimplePlaylist.serializer(),
-                    null,
-                    api,
-                    api.spotifyApiOptions.json,
-                    true
-                )
-                SavedTrack::class -> json.toNonNullablePagingObject(
-                    SavedTrack.serializer(),
-                    null,
-                    api,
-                    api.spotifyApiOptions.json,
-                    true
-                )
-                SavedEpisode::class ->
+                SimpleTrack::class -> {
+                    json.toNonNullablePagingObject(
+                        SimpleTrack.serializer(),
+                        null,
+                        api,
+                        api.spotifyApiOptions.json,
+                        true,
+                    )
+                }
+
+                SpotifyCategory::class -> {
+                    json.toNonNullablePagingObject(
+                        SpotifyCategory.serializer(),
+                        null,
+                        api,
+                        api.spotifyApiOptions.json,
+                        true,
+                    )
+                }
+
+                SimpleAlbum::class -> {
+                    json.toNonNullablePagingObject(
+                        SimpleAlbum.serializer(),
+                        null,
+                        api,
+                        api.spotifyApiOptions.json,
+                        true,
+                    )
+                }
+
+                SimplePlaylist::class -> {
+                    json.toNonNullablePagingObject(
+                        SimplePlaylist.serializer(),
+                        null,
+                        api,
+                        api.spotifyApiOptions.json,
+                        true,
+                    )
+                }
+
+                SavedTrack::class -> {
+                    json.toNonNullablePagingObject(
+                        SavedTrack.serializer(),
+                        null,
+                        api,
+                        api.spotifyApiOptions.json,
+                        true,
+                    )
+                }
+
+                SavedEpisode::class -> {
                     json.toNonNullablePagingObject(SavedEpisode.serializer(), api = api, json = api.spotifyApiOptions.json)
-                SavedAlbum::class -> json.toNonNullablePagingObject(
-                    SavedAlbum.serializer(),
-                    null,
-                    api,
-                    api.spotifyApiOptions.json,
-                    true
-                )
-                Artist::class -> json.toNonNullablePagingObject(
-                    Artist.serializer(),
-                    null,
-                    api,
-                    api.spotifyApiOptions.json,
-                    true
-                )
-                Track::class -> json.toNonNullablePagingObject(
-                    Track.serializer(),
-                    null,
-                    api,
-                    api.spotifyApiOptions.json,
-                    true
-                )
-                PlaylistTrack::class -> json.toNonNullablePagingObject(
-                    PlaylistTrack.serializer(),
-                    null,
-                    api,
-                    api.spotifyApiOptions.json,
-                    true
-                )
+                }
+
+                SavedAlbum::class -> {
+                    json.toNonNullablePagingObject(
+                        SavedAlbum.serializer(),
+                        null,
+                        api,
+                        api.spotifyApiOptions.json,
+                        true,
+                    )
+                }
+
+                Artist::class -> {
+                    json.toNonNullablePagingObject(
+                        Artist.serializer(),
+                        null,
+                        api,
+                        api.spotifyApiOptions.json,
+                        true,
+                    )
+                }
+
+                Track::class -> {
+                    json.toNonNullablePagingObject(
+                        Track.serializer(),
+                        null,
+                        api,
+                        api.spotifyApiOptions.json,
+                        true,
+                    )
+                }
+
+                PlaylistTrack::class -> {
+                    json.toNonNullablePagingObject(
+                        PlaylistTrack.serializer(),
+                        null,
+                        api,
+                        api.spotifyApiOptions.json,
+                        true,
+                    )
+                }
+
                 SimpleAudiobook::class -> {
                     val configuration = api.spotifyApiOptions.json
-                    val innerName = json.parseJson {
-                        "audiobooks".takeIf { it in configuration.parseToJsonElement(this).jsonObject }
-                    }
+                    val innerName =
+                        json.parseJson {
+                            "audiobooks".takeIf { it in configuration.parseToJsonElement(this).jsonObject }
+                        }
                     json.toNonNullablePagingObject(SimpleAudiobook.serializer(), innerName, api, configuration)
                 }
-                SimpleChapter::class ->
+
+                SimpleChapter::class -> {
                     json.toNonNullablePagingObject(SimpleChapter.serializer(), api = api, json = api.spotifyApiOptions.json)
-                ShowItem::class ->
+                }
+
+                ShowItem::class -> {
                     json.toNonNullablePagingObject(ShowItem.serializer(), api = api, json = api.spotifyApiOptions.json)
-                else -> throw IllegalArgumentException("Unknown type ($itemClass) in $href response")
+                }
+
+                else -> {
+                    throw IllegalArgumentException("Unknown type ($itemClass) in $href response")
+                }
             } as? Z
         }
     }
@@ -291,7 +339,7 @@ public data class CursorBasedPagingObject<T : Any>(
     @SerialName("cursors") public val cursor: Cursor? = null,
     override val total: Int = 0,
     override val offset: Int = 0,
-    override val previous: String? = null
+    override val previous: String? = null,
 ) : PagingObjectBase<T, CursorBasedPagingObject<T>>() {
     /**
      * Synchronously retrieve the next [total] paging objects associated with this [CursorBasedPagingObject], including this [CursorBasedPagingObject].
@@ -316,21 +364,29 @@ public data class CursorBasedPagingObject<T : Any>(
     public suspend fun getCursorBasedPagingObject(url: String): CursorBasedPagingObject<T>? {
         val json = api.defaultEndpoint.get(url)
         return when (itemClass) {
-            PlayHistory::class -> json.toCursorBasedPagingObject(
-                PlayHistory::class,
-                PlayHistory.serializer(),
-                null,
-                api,
-                api.spotifyApiOptions.json
-            )
-            Artist::class -> json.toCursorBasedPagingObject(
-                Artist::class,
-                Artist.serializer(),
-                null,
-                api,
-                api.spotifyApiOptions.json
-            )
-            else -> throw IllegalArgumentException("Unknown type in $href")
+            PlayHistory::class -> {
+                json.toCursorBasedPagingObject(
+                    PlayHistory::class,
+                    PlayHistory.serializer(),
+                    null,
+                    api,
+                    api.spotifyApiOptions.json,
+                )
+            }
+
+            Artist::class -> {
+                json.toCursorBasedPagingObject(
+                    Artist::class,
+                    Artist.serializer(),
+                    null,
+                    api,
+                    api.spotifyApiOptions.json,
+                )
+            }
+
+            else -> {
+                throw IllegalArgumentException("Unknown type in $href")
+            }
         } as? CursorBasedPagingObject<T>
     }
 
@@ -358,14 +414,19 @@ public data class CursorBasedPagingObject<T : Any>(
     }
 
     override fun get(index: Int): T = super.get(index)!!
-    override fun iterator(): Iterator<T> = items.iterator()
-    override fun listIterator(): ListIterator<T> = items.listIterator()
-    override fun listIterator(index: Int): ListIterator<T> = items.listIterator(index)
-    override fun subList(fromIndex: Int, toIndex: Int): List<T> = items.subList(fromIndex, toIndex)
 
-    override suspend fun take(n: Int): List<T> {
-        return super.take(n).filterNotNull()
-    }
+    override fun iterator(): Iterator<T> = items.iterator()
+
+    override fun listIterator(): ListIterator<T> = items.listIterator()
+
+    override fun listIterator(index: Int): ListIterator<T> = items.listIterator(index)
+
+    override fun subList(
+        fromIndex: Int,
+        toIndex: Int,
+    ): List<T> = items.subList(fromIndex, toIndex)
+
+    override suspend fun take(n: Int): List<T> = super.take(n).filterNotNull()
 }
 
 /**
@@ -375,7 +436,10 @@ public data class CursorBasedPagingObject<T : Any>(
  * @param after The cursor to use as key to find the next page of items.
  */
 @Serializable
-public data class Cursor(val before: String? = null, val after: String? = null)
+public data class Cursor(
+    val before: String? = null,
+    val after: String? = null,
+)
 
 /**
  * @property href A link to the Web API endpoint returning the full result of the request.
@@ -387,7 +451,9 @@ public data class Cursor(val before: String? = null, val after: String? = null)
  * @property offset The offset of the items returned (as set in the query or by default).
  */
 @Serializable
-public abstract class PagingObjectBase<T : Any, Z : PagingObjectBase<T, Z>> : List<T?>, NeedsApi() {
+public abstract class PagingObjectBase<T : Any, Z : PagingObjectBase<T, Z>> :
+    NeedsApi(),
+    List<T?> {
     public abstract val href: String
     public abstract val items: List<T?>
     public abstract val limit: Int
@@ -397,13 +463,12 @@ public abstract class PagingObjectBase<T : Any, Z : PagingObjectBase<T, Z>> : Li
     public abstract val total: Int
 
     @Suppress("UNCHECKED_CAST")
-    override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> {
-        return if (items.getOrNull(0) !is NeedsApi) {
+    override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> =
+        if (items.getOrNull(0) !is NeedsApi) {
             listOf(this)
         } else {
             (items as List<NeedsApi>) + listOf(this)
         }
-    }
 
     @Transient
     internal var itemClass: KClass<T>? = null
@@ -471,8 +536,7 @@ public abstract class PagingObjectBase<T : Any, Z : PagingObjectBase<T, Z>> : Li
      * @param total The total amount of [PagingObjectBase] to request, including the [PagingObjectBase] associated with the current request.
      * @since 3.0.0
      */
-    public suspend fun getWithNextItems(total: Int): List<T?> =
-        getWithNextTotalPagingObjects(total).map { it.items }.flatten()
+    public suspend fun getWithNextItems(total: Int): List<T?> = getWithNextTotalPagingObjects(total).map { it.items }.flatten()
 
     /**
      * Retrieve the items associated with the next [total] paging objects associated with this rest action, including the current one.
@@ -480,33 +544,34 @@ public abstract class PagingObjectBase<T : Any, Z : PagingObjectBase<T, Z>> : Li
      * @param total The total amount of [PagingObjectBase] to request, including the [PagingObjectBase] associated with the current request.
      * @since 3.0.0
      */
-    public fun getWithNextItemsRestAction(total: Int): SpotifyRestAction<List<T?>> =
-        SpotifyRestAction { getWithNextItems(total) }
+    public fun getWithNextItemsRestAction(total: Int): SpotifyRestAction<List<T?>> = SpotifyRestAction { getWithNextItems(total) }
 
     /**
      * Flow from current page backwards.
      * */
-    public fun flowBackward(): Flow<Z> = flow<Z> {
-        if (previous == null) return@flow
-        var next = getPrevious()
-        while (next != null) {
-            emit(next)
-            next = next.getPrevious()
-        }
-    }.flowOn(Dispatchers.Default)
+    public fun flowBackward(): Flow<Z> =
+        flow<Z> {
+            if (previous == null) return@flow
+            var next = getPrevious()
+            while (next != null) {
+                emit(next)
+                next = next.getPrevious()
+            }
+        }.flowOn(Dispatchers.Default)
 
     /**
      * Flow from current page forwards.
      * */
     @ExperimentalCoroutinesApi
-    public fun flowForward(): Flow<Z> = flow<Z> {
-        if (next == null) return@flow
-        var next = getNext()
-        while (next != null) {
-            emit(next)
-            next = next.getNext()
-        }
-    }.flowOn(Dispatchers.Default)
+    public fun flowForward(): Flow<Z> =
+        flow<Z> {
+            if (next == null) return@flow
+            var next = getNext()
+            while (next != null) {
+                emit(next)
+                next = next.getNext()
+            }
+        }.flowOn(Dispatchers.Default)
 
     @ExperimentalCoroutinesApi
     public fun flowStartOrdered(): Flow<Z> =
@@ -525,9 +590,10 @@ public abstract class PagingObjectBase<T : Any, Z : PagingObjectBase<T, Z>> : Li
      * */
     @FlowPreview
     @ExperimentalCoroutinesApi
-    public fun flowOrdered(context: CoroutineContext = Dispatchers.Default): Flow<T?> = flow {
-        emitAll(flowPagingObjectsOrdered().flatMapConcat { it.asFlow() })
-    }.flowOn(context)
+    public fun flowOrdered(context: CoroutineContext = Dispatchers.Default): Flow<T?> =
+        flow {
+            emitAll(flowPagingObjectsOrdered().flatMapConcat { it.asFlow() })
+        }.flowOn(context)
 
     /**
      * Flow the paging objects ordered. This can be less performant than [flowPagingObjects] if you are in the middle of the pages.
@@ -548,9 +614,10 @@ public abstract class PagingObjectBase<T : Any, Z : PagingObjectBase<T, Z>> : Li
      * */
     @FlowPreview
     @ExperimentalCoroutinesApi
-    public fun flow(context: CoroutineContext = Dispatchers.Default): Flow<T?> = flow {
-        emitAll(flowPagingObjects().flatMapConcat { it.asFlow() })
-    }.flowOn(context)
+    public fun flow(context: CoroutineContext = Dispatchers.Default): Flow<T?> =
+        flow {
+            emitAll(flowPagingObjects().flatMapConcat { it.asFlow() })
+        }.flowOn(context)
 
     /**
      * Flow the paging objects.
@@ -567,11 +634,17 @@ public abstract class PagingObjectBase<T : Any, Z : PagingObjectBase<T, Z>> : Li
         }.flowOn(context)
 
     override val size: Int get() = items.size
+
     override fun contains(element: T?): Boolean = items.contains(element)
+
     override fun containsAll(elements: Collection<T?>): Boolean = items.containsAll(elements)
+
     override fun indexOf(element: T?): Int = items.indexOf(element)
+
     override fun isEmpty(): Boolean = items.isEmpty()
+
     override fun lastIndexOf(element: T?): Int = items.lastIndexOf(element)
+
     override fun get(index: Int): T? = items[index]
 
     /**
@@ -585,41 +658,50 @@ public abstract class PagingObjectBase<T : Any, Z : PagingObjectBase<T, Z>> : Li
     }
 }
 
-internal fun Any.instantiateLateinitsIfPagingObjects(api: GenericSpotifyApi) = when (this) {
-    is FeaturedPlaylists -> {
-        this.playlists.itemClass = SimplePlaylist::class
-        listOf(this.playlists)
+internal fun Any.instantiateLateinitsIfPagingObjects(api: GenericSpotifyApi) =
+    when (this) {
+        is FeaturedPlaylists -> {
+            this.playlists.itemClass = SimplePlaylist::class
+            listOf(this.playlists)
+        }
+
+        is Show -> {
+            this.episodes.itemClass = SimpleEpisode::class
+            listOf(this.episodes)
+        }
+
+        is Audiobook -> {
+            this.chapters.itemClass = SimpleChapter::class
+            listOf(this.chapters)
+        }
+
+        is Album -> {
+            this.tracks.itemClass = SimpleTrack::class
+            listOf(this.tracks)
+        }
+
+        is Playlist -> {
+            this.tracks?.itemClass = PlaylistTrack::class
+            listOfNotNull(this.tracks)
+        }
+
+        is SpotifySearchResult -> {
+            this.albums?.itemClass = SimpleAlbum::class
+            this.artists?.itemClass = Artist::class
+            this.episodes?.itemClass = SimpleEpisode::class
+            this.playlists?.itemClass = SimplePlaylist::class
+            this.shows?.itemClass = SimpleShow::class
+            this.tracks?.itemClass = Track::class
+            this.audiobooks?.itemClass = SimpleAudiobook::class
+            listOfNotNull(albums, artists, episodes, playlists, shows, tracks, audiobooks)
+        }
+
+        else -> {
+            null
+        }
+    }?.let { objs ->
+        objs.forEach { obj ->
+            obj.api = api
+            obj.getMembersThatNeedApiInstantiation().instantiateAllNeedsApiObjects(api)
+        }
     }
-    is Show -> {
-        this.episodes.itemClass = SimpleEpisode::class
-        listOf(this.episodes)
-    }
-    is Audiobook -> {
-        this.chapters.itemClass = SimpleChapter::class
-        listOf(this.chapters)
-    }
-    is Album -> {
-        this.tracks.itemClass = SimpleTrack::class
-        listOf(this.tracks)
-    }
-    is Playlist -> {
-        this.tracks?.itemClass = PlaylistTrack::class
-        listOfNotNull(this.tracks)
-    }
-    is SpotifySearchResult -> {
-        this.albums?.itemClass = SimpleAlbum::class
-        this.artists?.itemClass = Artist::class
-        this.episodes?.itemClass = SimpleEpisode::class
-        this.playlists?.itemClass = SimplePlaylist::class
-        this.shows?.itemClass = SimpleShow::class
-        this.tracks?.itemClass = Track::class
-        this.audiobooks?.itemClass = SimpleAudiobook::class
-        listOfNotNull(albums, artists, episodes, playlists, shows, tracks, audiobooks)
-    }
-    else -> null
-}?.let { objs ->
-    objs.forEach { obj ->
-        obj.api = api
-        obj.getMembersThatNeedApiInstantiation().instantiateAllNeedsApiObjects(api)
-    }
-}

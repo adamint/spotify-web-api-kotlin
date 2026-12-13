@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import com.adamratzman.spotify.endpoints.client.ClientPlayerApi
@@ -22,7 +22,7 @@ public data class SpotifyContext(
     @SerialName("external_urls") private val externalUrlsString: Map<String, String>,
     val href: String,
     val uri: ContextUri,
-    @SerialName("type") val typeString: String
+    @SerialName("type") val typeString: String,
 ) {
     val type: SpotifyContextType get() = SpotifyContextType.entries.toTypedArray().match(typeString)!!
     val externalUrls: List<ExternalUrl> get() = getExternalUrls(externalUrlsString)
@@ -39,7 +39,7 @@ public data class SpotifyContext(
 public data class PlayHistory(
     val track: Track,
     @SerialName("played_at") val playedAt: String,
-    val context: SpotifyContext? = null
+    val context: SpotifyContext? = null,
 )
 
 /**
@@ -65,7 +65,7 @@ public data class Device(
     val name: String,
     @SerialName("type") val typeString: String,
     @SerialName("volume_percent") val volumePercent: Int? = null,
-    @SerialName("supports_volume") val supportsVolume: Boolean? = null
+    @SerialName("supports_volume") val supportsVolume: Boolean? = null,
 ) : IdentifiableNullable() {
     val type: DeviceType get() = DeviceType.entries.first { it.identifier.equals(typeString, true) }
 
@@ -77,7 +77,9 @@ public data class Device(
  *
  * @param identifier readable name
  */
-public enum class DeviceType(public val identifier: String) {
+public enum class DeviceType(
+    public val identifier: String,
+) {
     Computer("Computer"),
     Tablet("Tablet"),
     Smartphone("Smartphone"),
@@ -90,7 +92,7 @@ public enum class DeviceType(public val identifier: String) {
     CastVideo("CastVideo"),
     CastAudio("CastAudio"),
     Automobile("Automobile"),
-    Unknown("Unknown");
+    Unknown("Unknown"),
 }
 
 /**
@@ -123,13 +125,16 @@ public data class CurrentlyPlayingContext(
     val context: SpotifyContext? = null,
     @SerialName("smart_shuffle") val smartShuffle: Boolean? = null,
     @SerialName("currently_playing_type") private val currentlyPlayingTypeString: String? = null,
-    val actions: PlaybackActions? = null
+    val actions: PlaybackActions? = null,
 ) {
     val currentlyPlayingType: CurrentlyPlayingType
         get() = currentlyPlayingTypeString.toCurrentlyPlayingType()
 
     val repeatState: ClientPlayerApi.PlayerRepeatState
-        get() = ClientPlayerApi.PlayerRepeatState.entries.toTypedArray().match(repeatStateString)!!
+        get() =
+            ClientPlayerApi.PlayerRepeatState.entries
+                .toTypedArray()
+                .match(repeatStateString)!!
 }
 
 /**
@@ -154,7 +159,7 @@ public data class CurrentlyPlayingObject(
     @SerialName("item")
     val item: Playable? = null,
     @SerialName("currently_playing_type") private val currentlyPlayingTypeString: String,
-    val actions: PlaybackActions
+    val actions: PlaybackActions,
 ) {
     val currentlyPlayingType: CurrentlyPlayingType
         get() = currentlyPlayingTypeString.toCurrentlyPlayingType()
@@ -172,20 +177,21 @@ private fun String?.toCurrentlyPlayingType(): CurrentlyPlayingType =
  */
 @Serializable
 public data class PlaybackActions(
-    @SerialName("disallows") val disallowsString: Map<String, Boolean?> = emptyMap()
+    @SerialName("disallows") val disallowsString: Map<String, Boolean?> = emptyMap(),
 ) {
     val disallows: List<DisallowablePlaybackAction>
-        get() = disallowsString.mapNotNull { (key, disallowed) ->
-            PlaybackAction.entries.firstOrNull { it.retrieveIdentifier().equals(key, ignoreCase = true) }?.let {
-                DisallowablePlaybackAction(it, disallowed ?: false)
+        get() =
+            disallowsString.mapNotNull { (key, disallowed) ->
+                PlaybackAction.entries.firstOrNull { it.retrieveIdentifier().equals(key, ignoreCase = true) }?.let {
+                    DisallowablePlaybackAction(it, disallowed ?: false)
+                }
             }
-        }
 }
 
 @Serializable
 public data class CurrentUserQueue(
     @SerialName("currently_playing") val currentlyPlaying: Playable? = null,
-    @SerialName("queue") val queue: List<Playable>
+    @SerialName("queue") val queue: List<Playable>,
 )
 
 /**
@@ -195,12 +201,17 @@ public data class CurrentUserQueue(
  * @param disallowed Whether the action is not allowed.
  */
 @Serializable
-public data class DisallowablePlaybackAction(val action: PlaybackAction, val disallowed: Boolean)
+public data class DisallowablePlaybackAction(
+    val action: PlaybackAction,
+    val disallowed: Boolean,
+)
 
 /**
  * Action a user takes that will affect current playback
  */
-public enum class PlaybackAction(private val identifier: String) : ResultEnum {
+public enum class PlaybackAction(
+    private val identifier: String,
+) : ResultEnum {
     InterruptingPlayback("interrupting_playback"),
     Pausing("pausing"),
     Playing("playing"),
@@ -212,7 +223,8 @@ public enum class PlaybackAction(private val identifier: String) : ResultEnum {
     TogglingRepeatContext("toggling_repeat_context"),
     TogglingShuffle("toggling_shuffle"),
     TogglingRepeatTrack("toggling_repeat_track"),
-    TransferringPlayback("transferring_playback");
+    TransferringPlayback("transferring_playback"),
+    ;
 
     override fun retrieveIdentifier(): String = identifier
 }
@@ -220,20 +232,26 @@ public enum class PlaybackAction(private val identifier: String) : ResultEnum {
 /**
  * The object type of the currently playing item
  */
-public enum class CurrentlyPlayingType(public val identifier: String) : ResultEnum {
+public enum class CurrentlyPlayingType(
+    public val identifier: String,
+) : ResultEnum {
     Track("track"),
     Episode("episode"),
     Ad("ad"),
-    Unknown("unknown");
+    Unknown("unknown"),
+    ;
 
     override fun retrieveIdentifier(): String = identifier
 }
 
-public enum class SpotifyContextType(public val identifier: String) : ResultEnum {
+public enum class SpotifyContextType(
+    public val identifier: String,
+) : ResultEnum {
     Artist("artist"),
     Playlist("playlist"),
     Album("album"),
-    Show("show");
+    Show("show"),
+    ;
 
     override fun retrieveIdentifier(): String = identifier
 }
