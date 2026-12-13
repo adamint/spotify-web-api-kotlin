@@ -3,6 +3,7 @@ package com.adamratzman.spotify.utils
 
 import com.adamratzman.spotify.SpotifyRestAction
 import io.ktor.http.encodeURLQueryComponent
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.promise
 import kotlin.js.Date
@@ -21,6 +22,7 @@ public actual fun <K, V> ConcurrentHashMap<K, V>.asList(): List<Pair<K, V>> = to
 
 public actual fun <T> runBlockingOnJvmAndNative(block: suspend () -> T): T = throw IllegalStateException("JS does not have runBlocking")
 
+@OptIn(DelicateCoroutinesApi::class)
 public fun <T> SpotifyRestAction<T>.asPromise(): Promise<T> =
     GlobalScope.promise {
         supplier()

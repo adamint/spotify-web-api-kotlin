@@ -201,7 +201,7 @@ public abstract class SpotifyEndpoint(
 
         if (statusCode == HttpStatusCode.NotModified.value) {
             requireNotNull(cacheState?.eTag) { "304 status only allowed on Etag-able endpoints" }
-            return cacheState?.data
+            return cacheState.data
         } else if (statusCode == HttpStatusCode.NoContent.value) {
             return null
         }

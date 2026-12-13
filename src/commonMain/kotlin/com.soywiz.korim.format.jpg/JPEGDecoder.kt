@@ -881,9 +881,7 @@ public class JPEGDecoder {
         fileMarker = readUint16()
         while (fileMarker != 0xFFD9) { // EOI (End of image)
             when (fileMarker) {
-                0xFF00 -> {
-                    Unit
-                }
+                0xFF00 -> {}
 
                 0xFFE1 -> { // APP1 (Exif or other metadata)
                     if (data.size - offset < 2) invalidOp("Truncated JPEG APP1 length")
