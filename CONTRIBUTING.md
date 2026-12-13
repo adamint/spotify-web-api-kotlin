@@ -9,6 +9,9 @@ Run the wrapper with JDK 21 and install JDK 17 for the build toolchain:
 ./gradlew -PfastJvm=true fastTest
 ```
 
+For an intentional public API change, run `./gradlew updateKotlinAbi` in the full build and commit the reviewed
+`api/` diff with your change. See the [testing guide](docs/guides/testing.md) for the toolchain and check command.
+
 For full, Android, and live tests, see [TESTING.md](TESTING.md). For documentation changes, run:
 
 ```shell

@@ -17,19 +17,27 @@ jobs:
   fast-jvm:
     name: Credential-free JVM regressions
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out repo
         uses: actions/checkout@v7
-      - name: Set up Java 21
+      - name: Set up Java 21 and the Java 17 toolchain
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: |
+            17
+            21
       - name: Set up Gradle and cache
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Run offline JVM regressions
         run: ./gradlew --no-daemon -PfastJvm=true fastTest
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      - name: Install Android API 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Check Kotlin ABI
+        run: ./gradlew --no-daemon checkKotlinAbi
       - name: Set up Python
         uses: actions/setup-python@v7
         with:

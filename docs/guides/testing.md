@@ -23,6 +23,12 @@ platform-specific toolchains. Credentialed integration tests require a test Spot
 tests exercise. See [TESTING.md](https://github.com/adamint/spotify-web-api-kotlin/blob/main/TESTING.md#live-tests)
 for the local variables and GitHub environment. Keep credentials out of source control.
 
+`./gradlew checkKotlinAbi` compares the JVM, Android, and KLib APIs against the baseline in `api/`, starting with
+5.0.0. The full build's `check` also runs it; the `-PfastJvm=true` build does not. After an intentional public API
+change, run `./gradlew updateKotlinAbi` on an Apple silicon Mac with the Android SDK and Xcode set up, review the
+diff, and commit it with the API change. On hosts that can't build every target, Kotlin infers changes for the
+missing targets from the ones it can build.
+
 To build the authored docs site and generated API reference:
 
 ```shell
