@@ -60,7 +60,7 @@ public object PlayableSerializer :
                 }
 
                 is EpisodeUri -> {
-                    if ((element as? JsonObject)?.get("show") != null) {
+                    if (element["show"] != null) {
                         Episode.serializer()
                     } else {
                         PodcastEpisodeTrack.serializer()

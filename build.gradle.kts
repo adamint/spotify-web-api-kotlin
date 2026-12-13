@@ -34,7 +34,7 @@ version = libraryVersion
 
 
 // invoked in kotlin closure, needs to be registered before
-val dokkaJar: TaskProvider<Jar> by tasks.registering(Jar::class) {
+val dokkaJar = tasks.register<Jar>("dokkaJar") {
     group = JavaBasePlugin.DOCUMENTATION_GROUP
     description = "spotify-web-api-kotlin generated documentation"
     from(tasks.dokkaGeneratePublicationHtml.flatMap { it.outputDirectory })
@@ -156,15 +156,11 @@ kotlin {
             }
         }
 
-        val commonJvmLikeMain by creating {
+        val commonJvmLikeMain = create("commonJvmLikeMain") {
             dependsOn(commonMain.get())
-
-            dependencies {
-                implementation(libs.kotlinx.datetime)
-            }
         }
 
-        val commonJvmLikeTest by creating {
+        val commonJvmLikeTest = create("commonJvmLikeTest") {
             dependsOn(commonTest.get())
             dependencies {
                 implementation(kotlin("test-junit"))
@@ -173,7 +169,7 @@ kotlin {
             }
         }
 
-        val commonNonJvmTargetsTest by creating {
+        val commonNonJvmTargetsTest = create("commonNonJvmTargetsTest") {
             dependsOn(commonTest.get())
         }
 
@@ -196,8 +192,8 @@ kotlin {
             }
         }
 
-        val webMain by creating { dependsOn(commonMain.get()) }
-        val webTest by creating { dependsOn(commonTest.get()) }
+        val webMain = create("webMain") { dependsOn(commonMain.get()) }
+        val webTest = create("webTest") { dependsOn(commonTest.get()) }
 
         jsMain {
             dependsOn(webMain)
@@ -244,22 +240,21 @@ kotlin {
             }
         }
 
-        val androidHostTest by getting {
+        getByName("androidHostTest") {
             dependsOn(commonJvmLikeTest)
         }
 
-        val nativeMain by creating { dependsOn(commonMain.get()) }
-        val nativeTest by creating { dependsOn(commonTest.get()) }
-        val appleMain by creating { dependsOn(nativeMain) }
-        val appleTest by creating { dependsOn(nativeTest) }
+        val nativeMain = create("nativeMain") { dependsOn(commonMain.get()) }
+        val nativeTest = create("nativeTest") { dependsOn(commonTest.get()) }
+        val appleMain = create("appleMain") { dependsOn(nativeMain) }
+        val appleTest = create("appleTest") { dependsOn(nativeTest) }
 
         // desktop targets
         // as kotlin/native, they require special ktor versions
-        val desktopMain by creating {
+        val desktopMain = create("desktopMain") {
             dependsOn(commonMain.get())
 
             dependencies {
-                implementation(libs.kotlinx.datetime)
                 implementation(libs.ktor.client.curl)
             }
         }
@@ -275,7 +270,7 @@ kotlin {
         linuxX64Main.get().dependsOn(linuxMain.get())
         mingwX64Main.get().dependsOn(mingwMain.get())
 
-        val desktopTest by creating { dependsOn(commonNonJvmTargetsTest) }
+        val desktopTest = create("desktopTest") { dependsOn(commonNonJvmTargetsTest) }
         linuxTest {
             dependsOn(nativeTest)
             dependsOn(desktopTest)
@@ -289,16 +284,15 @@ kotlin {
 
         // darwin targets
 
-        val nativeDarwinMain by creating {
+        val nativeDarwinMain = create("nativeDarwinMain") {
             dependsOn(commonMain.get())
 
             dependencies {
-                implementation(libs.kotlinx.datetime)
                 implementation(libs.ktor.client.ios)
             }
         }
 
-        val nativeDarwinTest by creating { dependsOn(commonNonJvmTargetsTest) }
+        val nativeDarwinTest = create("nativeDarwinTest") { dependsOn(commonNonJvmTargetsTest) }
 
         iosMain {
             dependsOn(appleMain)
@@ -401,7 +395,7 @@ tasks {
         useJUnit()
     }
 
-    val packForXcode by creating(Sync::class) {
+    val packForXcode = create<Sync>("packForXcode") {
         group = "build"
         val mode = System.getenv("CONFIGURATION") ?: "DEBUG"
         val sdkName = System.getenv("SDK_NAME") ?: "iphonesimulator"

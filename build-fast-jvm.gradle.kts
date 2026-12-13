@@ -22,7 +22,6 @@ kotlin {
                 api(libs.korlibs.image)
                 api(libs.korlibs.io.vfs)
                 implementation(libs.korlibs.crypto)
-                implementation(libs.kotlinx.datetime)
                 implementation(libs.kotlinx.coroutines.core)
             }
         }
@@ -40,7 +39,7 @@ kotlin {
                 implementation(kotlin("test"))
             }
         }
-        val commonJvmLikeMain by creating {
+        val commonJvmLikeMain = create("commonJvmLikeMain") {
             dependsOn(commonMain.get())
         }
         jvmMain {

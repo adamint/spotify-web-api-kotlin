@@ -276,7 +276,7 @@ public abstract class AbstractPagingObject<T : Any, Z : AbstractPagingObject<T, 
         var nxt = next?.let { getNext() }
         while (pagingObjects.size < total && nxt != null) {
             pagingObjects.add(nxt)
-            nxt = nxt.next?.let { nxt?.getNext() }
+            nxt = nxt.next?.let { nxt.getNext() }
         }
 
         return pagingObjects.distinctBy { it.href }
@@ -287,7 +287,7 @@ public abstract class AbstractPagingObject<T : Any, Z : AbstractPagingObject<T, 
         var prev = previous?.let { getPrevious() }
         while (prev != null) {
             pagingObjects.add(prev)
-            prev = prev.previous?.let { prev?.getPrevious() }
+            prev = prev.previous?.let { prev.getPrevious() }
         }
         pagingObjects.reverse() // closer we are to current, the further we are from the start
 
@@ -296,7 +296,7 @@ public abstract class AbstractPagingObject<T : Any, Z : AbstractPagingObject<T, 
         var nxt = next?.let { getNext() }
         while (nxt != null) {
             pagingObjects.add(nxt)
-            nxt = nxt.next?.let { nxt?.getNext() }
+            nxt = nxt.next?.let { nxt.getNext() }
         }
 
         // we don't need to reverse here, as it's in order
@@ -407,7 +407,7 @@ public data class CursorBasedPagingObject<T : Any>(
         var nxt = getNext()
         while (pagingObjects.size < total && nxt != null) {
             pagingObjects.add(nxt)
-            nxt = nxt.next?.let { nxt?.getNext() }
+            nxt = nxt.next?.let { nxt.getNext() }
         }
 
         return pagingObjects.distinctBy { it.href }
