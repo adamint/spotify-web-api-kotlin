@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.0
+
+- Add `getSpotifyPkceCodeVerifier()` and `getSpotifyAuthorizationState()`. They generate PKCE verifiers and OAuth state from a secure random source on every platform.
+- `AbstractSpotifyPkceLoginActivity` now uses them by default. It used to build both from `kotlin.random.Random`, which isn't cryptographically secure, so the OAuth state could be guessed.
+- Fix query and form encoding on JS, Wasm, iOS, and native. `&`, `=`, and `+` weren't encoded, so searching for "R&B" sent "R". This also completes the 5.0.1 token-request fix on those platforms.
+- Fix `NullPointerException` on iOS and native for writes that Spotify answers with 204, like library saves, follows, and player commands. They now return an empty string.
+
 ## 5.0.1
 
 - `SpotifyClientApi` builders accept a refresh token on its own. `build()` exchanges it for an access token, using the client secret or PKCE.

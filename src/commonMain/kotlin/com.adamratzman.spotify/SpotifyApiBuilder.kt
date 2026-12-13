@@ -12,6 +12,7 @@ import com.adamratzman.spotify.utils.urlEncodeBase64String
 import io.ktor.client.plugins.ServerResponseException
 import io.ktor.utils.io.core.toByteArray
 import korlibs.crypto.SHA256
+import korlibs.crypto.SecureRandom
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 
@@ -95,6 +96,35 @@ public fun getSpotifyPkceAuthorizationUrl(
         codeChallenge = codeChallenge,
         state = state,
     )
+
+/**
+ * Generate a PKCE code verifier from a cryptographically secure random source.
+ *
+ * Keep the verifier private until the callback, then pass it to the token exchange. Send only
+ * [getSpotifyPkceCodeChallenge] of it to Spotify's authorization page.
+ *
+ * @param length Verifier length, from 43 to 128 characters. Longer is stronger.
+ */
+public fun getSpotifyPkceCodeVerifier(length: Int = 128): String {
+    require(length in 43..128) { "Code verifier must be between 43 and 128 characters long" }
+    return secureRandomUrlSafeString(length)
+}
+
+/**
+ * Generate an unguessable OAuth `state` value from a cryptographically secure random source.
+ *
+ * Store it with the pending login and reject any callback whose `state` doesn't match.
+ */
+public fun getSpotifyAuthorizationState(): String = secureRandomUrlSafeString(43)
+
+private const val URL_SAFE_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+// 64 characters, so masking each byte to 6 bits picks every character with equal probability.
+// Use nextBytes: korlibs-crypto 6.0.1's SecureRandom.nextInt(bound) always returns 0.
+private fun secureRandomUrlSafeString(length: Int): String {
+    val bytes = SecureRandom.nextBytes(length)
+    return buildString(length) { bytes.forEach { append(URL_SAFE_CHARACTERS[it.toInt() and 63]) } }
+}
 
 /**
  * Generate the SHA-256 PKCE challenge for a code verifier.

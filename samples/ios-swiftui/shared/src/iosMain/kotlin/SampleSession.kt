@@ -3,9 +3,6 @@ package com.adamratzman.spotify.samples.swiftui
 
 import com.adamratzman.spotify.SpotifyClientApi
 import com.adamratzman.spotify.SpotifyException
-import com.adamratzman.spotify.http.HttpRequest
-import com.adamratzman.spotify.http.HttpRequestMethod
-import com.adamratzman.spotify.http.HttpResponse
 import com.adamratzman.spotify.models.Episode
 import com.adamratzman.spotify.models.LocalTrack
 import com.adamratzman.spotify.models.PagingObject
@@ -13,8 +10,6 @@ import com.adamratzman.spotify.models.PodcastEpisodeTrack
 import com.adamratzman.spotify.models.SavedTrack
 import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.models.Track
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -54,7 +49,6 @@ public class SampleTrackPage internal constructor(
 public class SampleSession internal constructor(
     private val api: SpotifyClientApi,
     scopes: List<String>,
-    private val playbackResponses: PlayerCommandResponses,
 ) {
     private var grantedScopes = scopes
     public var needsSignIn: Boolean = false
@@ -134,20 +128,10 @@ public class SampleSession internal constructor(
     @Throws(SampleSignInException::class, CancellationException::class)
     public suspend fun playerCommand(command: SamplePlayerCommand): SamplePlayback =
         request("Couldn't change playback.", playback = true) {
-            playbackResponses.run(command) {
-                when (command) {
-                    SamplePlayerCommand.Play -> {
-                        api.player.resume()
-                    }
-
-                    SamplePlayerCommand.Pause -> {
-                        api.player.pause()
-                    }
-
-                    SamplePlayerCommand.Next -> {
-                        api.player.skipForward()
-                    }
-                }
+            when (command) {
+                SamplePlayerCommand.Play -> api.player.resume()
+                SamplePlayerCommand.Pause -> api.player.pause()
+                SamplePlayerCommand.Next -> api.player.skipForward()
             }
             nowPlaying()
         }
@@ -202,49 +186,10 @@ public class SampleSession internal constructor(
         }
 }
 
-public enum class SamplePlayerCommand(
-    internal val path: String,
-    internal val method: HttpRequestMethod,
-) {
-    Play("/me/player/play", HttpRequestMethod.PUT),
-    Pause("/me/player/pause", HttpRequestMethod.PUT),
-    Next("/me/player/next", HttpRequestMethod.POST),
-}
-
-internal class PlayerCommandResponses {
-    private val mutex = Mutex()
-    private var pending: SamplePlayerCommand? = null
-    private var acknowledged = false
-
-    fun observe(
-        request: HttpRequest,
-        response: HttpResponse,
-    ) {
-        val command = pending ?: return
-        if (response.responseCode == 204 && request.method == command.method &&
-            request.url.substringBefore('?').endsWith(command.path)
-        ) {
-            acknowledged = true
-        }
-    }
-
-    suspend fun run(
-        command: SamplePlayerCommand,
-        send: suspend () -> Unit,
-    ) = mutex.withLock {
-        pending = command
-        acknowledged = false
-        try {
-            send()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            // The Native SDK's non-null write path can throw after Spotify has accepted a 204.
-            if (!acknowledged || error is SpotifyException) throw error
-        } finally {
-            pending = null
-        }
-    }
+public enum class SamplePlayerCommand {
+    Play,
+    Pause,
+    Next,
 }
 
 private fun Track.toRow(): SampleRow = SampleRow(name, artists.mapNotNull { it.name }.joinToString(", "))

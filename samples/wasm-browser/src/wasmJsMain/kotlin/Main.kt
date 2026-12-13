@@ -32,9 +32,6 @@ private external fun storeSession(
     value: String?,
 )
 
-@JsFun("() => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('')")
-private external fun randomHexString(): String
-
 @JsFun("(url) => location.assign(url)")
 private external fun navigateTo(url: String)
 
@@ -97,8 +94,6 @@ private object WasmLoginBrowser : LoginBrowser {
         key: String,
         value: String?,
     ) = storeSession(key, value)
-
-    override fun randomHex() = randomHexString()
 
     override fun navigate(url: String) = navigateTo(url)
 

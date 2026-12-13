@@ -14,3 +14,19 @@ public fun String.urlEncodeBase64String(): String {
 }
 
 internal expect fun String.encodeUrl(): String
+
+private const val HEX_DIGITS = "0123456789ABCDEF"
+
+// RFC 3986: keep unreserved characters, percent-encode every other UTF-8 byte.
+internal fun String.percentEncodeUnreserved(): String =
+    buildString {
+        for (byte in this@percentEncodeUnreserved.encodeToByteArray()) {
+            val c = byte.toInt().toChar()
+            if (c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9' || c == '-' || c == '.' || c == '_' || c == '~') {
+                append(c)
+            } else {
+                val b = byte.toInt() and 0xFF
+                append('%').append(HEX_DIGITS[b shr 4]).append(HEX_DIGITS[b and 0x0F])
+            }
+        }
+    }

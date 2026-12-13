@@ -33,9 +33,12 @@ HTTP is allowed only for loopback IP literals, such as `http://127.0.0.1:8888/ca
 
 ## Authorization Code with PKCE
 
-Generate a cryptographically random code verifier and state for each login. Keep both until the callback:
+Generate a new code verifier and state for each login, and keep both until the callback.
+`getSpotifyPkceCodeVerifier()` and `getSpotifyAuthorizationState()` use a secure random source on every platform:
 
 ```kotlin
+val codeVerifier = getSpotifyPkceCodeVerifier()
+val state = getSpotifyAuthorizationState()
 val redirectUri = "http://127.0.0.1:8888/callback"
 val authorizationUrl = getSpotifyPkceAuthorizationUrl(
     SpotifyScope.UserReadPrivate,

@@ -90,23 +90,24 @@ public abstract class SpotifyEndpoint(
 
     internal suspend fun getNullable(url: String): String? = execute(url, retryOnNull = false)
 
+    // Spotify answers many writes with 204 and no body; return "" rather than a null typed as String.
     internal open suspend fun post(
         url: String,
         body: String? = null,
         contentType: String? = null,
-    ): String = execute(url, body, HttpRequestMethod.POST, contentType = contentType, retryOnNull = false)
+    ): String = execute<String?>(url, body, HttpRequestMethod.POST, contentType = contentType, retryOnNull = false).orEmpty()
 
     internal open suspend fun put(
         url: String,
         body: String? = null,
         contentType: String? = null,
-    ): String = execute(url, body, HttpRequestMethod.PUT, contentType = contentType, retryOnNull = false)
+    ): String = execute<String?>(url, body, HttpRequestMethod.PUT, contentType = contentType, retryOnNull = false).orEmpty()
 
     internal suspend fun delete(
         url: String,
         body: String? = null,
         contentType: String? = null,
-    ): String = execute(url, body, HttpRequestMethod.DELETE, contentType = contentType, retryOnNull = false)
+    ): String = execute<String?>(url, body, HttpRequestMethod.DELETE, contentType = contentType, retryOnNull = false).orEmpty()
 
     @Suppress("UNCHECKED_CAST")
     internal open suspend fun <ReturnType : String?> execute(
