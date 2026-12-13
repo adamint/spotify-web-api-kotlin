@@ -25,13 +25,15 @@ See the [Android guide](kotlin-development.md#android-pkce).
 
 The SDK no longer publishes `macosX64` because
 [Kotlin 2.5.0 rejects that target](https://kotlinlang.org/docs/whatsnew25.html#support-for-xcode-27-and-changes-to-native-target-support).
-The `iosX64` simulator target is still available, alongside `iosArm64`, `iosSimulatorArm64`, `linuxX64`, and `mingwX64`.
+The SDK does not publish `macosArm64` either. `iosX64` remains published and its tests compile, but Kotlin 2.5
+cannot run them. Use `iosSimulatorArm64` for simulator tests on Apple silicon.
 
 ## Moving off Implicit Grant in 5.0.0
 
-Spotify stopped accepting Implicit Grant on November 27, 2025. In 5.0.0 the old flow entry points remain in
-the library for binary compatibility, but new Kotlin code can't call them. The legacy Android wrapper still
-uses Spotify Android Auth, now at 5.0.0. The SDK's PKCE helpers don't use that wrapper.
+Spotify stopped accepting Implicit Grant on November 27, 2025. The `SpotifyImplicitGrantApi` type is deprecated.
+The legacy authorization URL overload and JS callback parser are deprecated at error level. The existing-token
+`spotifyImplicitGrantApi` builders are deprecated at warning level. The legacy Android wrapper still uses Spotify
+Android Auth, now at 5.0.0. The SDK's PKCE helpers don't use that wrapper.
 
 - Replace `getSpotifyAuthorizationUrl(..., isImplicitGrantFlow = true)` with `getSpotifyPkceAuthorizationUrl`.
   If you were already using confidential Authorization Code, drop `isImplicitGrantFlow` from the call.

@@ -1,8 +1,16 @@
 # Kotlin Spotify Web API
 
 A Kotlin Multiplatform client for the [Spotify Web API](https://developer.spotify.com/documentation/web-api/).
-Use it from Kotlin on JVM, Android, browser JS, or Native (iOS, Linux x64, and Windows x64).
-Wasm JS support starts in 5.0.0. Java apps use the JVM target.
+
+5.0.0 targets:
+
+- JVM (Kotlin and Java) and Android
+- Browser JS and Wasm JS
+- iOS: `iosArm64`, `iosSimulatorArm64`, and `iosX64`
+- Linux x64 (`linuxX64`) and Windows x64 (`mingwX64`)
+
+The SDK does not publish a macOS Native target. `iosX64` is still published, but Kotlin 2.5 can only
+compile its tests, not run them.
 
 ## Install
 
@@ -30,7 +38,8 @@ dependencies {
 Don't ship a client secret in a public client. Spotify removed Implicit Grant on November 27, 2025. Use PKCE
 instead. Use an HTTPS or custom-scheme redirect URI. For local HTTP redirects, use a loopback IP literal like
 `http://127.0.0.1:8888/callback`, not `localhost`. See the [authorization guide](docs/guides/authorization.md)
-for an example.
+for an example. Refresh tokens expire six months after authorization. If Spotify returns `invalid_grant`,
+send the user through authorization again.
 
 On a trusted backend, call `spotifyAppApi(clientId, clientSecret).build()` from a coroutine to get a catalog client.
 For example, `api.artists.getArtist(artistId)` returns a typed `Artist?`.
@@ -53,6 +62,8 @@ to `release` or `debug`, whichever fits your build.
 
 - [API reference](https://adamint.github.io/spotify-web-api-kotlin/)
 - [Guide](https://adamint.github.io/spotify-web-api-kotlin/guide/)
+- [Changelog](docs/changelog.md)
+- [Spotify API availability by Personal and Business tier](docs/api-availability.md)
 
 ## API notes
 
