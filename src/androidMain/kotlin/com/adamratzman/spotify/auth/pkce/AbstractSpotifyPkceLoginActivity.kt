@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import androidx.activity.addCallback
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
@@ -31,6 +32,8 @@ import kotlin.random.Random
 /**
  * This class hooks into spotify-web-api-kotlin to provide PKCE authorization for Android application. Paired with [SpotifyDefaultCredentialStore] to easily store credentials.
  * To use, you must extend this class and follow the instructions in the spotify-web-api-kotlin README.
+ *
+ * Back during the callback exchange finishes the activity without reporting success or failure.
  *
  * @property state The state to use to verify the login request. Use a unique value for each login.
  * @property clientId Your application's Spotify client id.
@@ -116,6 +119,7 @@ public abstract class AbstractSpotifyPkceLoginActivity : AppCompatActivity() {
             return
         }
 
+        onBackPressedDispatcher.addCallback(this) { finish() }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 exchange.state.collect { state ->
@@ -172,7 +176,7 @@ public abstract class AbstractSpotifyPkceLoginActivity : AppCompatActivity() {
             val verifier = withContext(Dispatchers.IO) { store.consumeSpotifyPkceCodeVerifier(callbackState) }
             authorization.pkceCodeVerifier =
                 checkNotNull(verifier) {
-                    "No pending Spotify PKCE verifier. Start Spotify login again."
+                    "No pending Spotify PKCE verifier matched the callback state. Start Spotify login again."
                 }
             builder.build().also { require(it.token.accessToken.isNotBlank()) { "API token was blank" } }
         }

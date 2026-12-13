@@ -40,6 +40,7 @@ public class SpotifyDefaultCredentialStore(
     public companion object {
         private val pkceVerifierLock = Any()
         private const val pkceStateKey = "spotifyCurrentPkceState"
+        private const val credentialTypeKey = "spotifyCredentialType"
 
         /**
          * The key used with spotify scope string in [EncryptedSharedPreferences]
@@ -77,7 +78,17 @@ public class SpotifyDefaultCredentialStore(
         public var activityBackOnImplicitAuth: Class<out Activity>? = null
     }
 
-    public var credentialTypeStored: CredentialType? = null
+    public var credentialTypeStored: CredentialType?
+        get() =
+            encryptedPreferences.getString(credentialTypeKey, null)?.let(CredentialType::valueOf)
+                ?: when {
+                    spotifyRefreshToken != null -> CredentialType.Pkce
+                    spotifyToken != null -> CredentialType.ImplicitGrant
+                    else -> null
+                }
+        set(value) {
+            encryptedPreferences.edit().putString(credentialTypeKey, value?.name).apply()
+        }
 
     // Keep the existing key and preference format so stored tokens remain readable.
     @Suppress("DEPRECATION")
@@ -166,7 +177,7 @@ public class SpotifyDefaultCredentialStore(
         synchronized(pkceVerifierLock) {
             val verifier = currentSpotifyPkceCodeVerifier ?: return@synchronized null
             val expectedState = encryptedPreferences.getString(pkceStateKey, null) ?: return@synchronized null
-            check(callbackState == expectedState) { "Spotify callback state did not match the pending login." }
+            if (callbackState != expectedState) return@synchronized null
             val cleared =
                 encryptedPreferences
                     .edit()
@@ -282,7 +293,11 @@ public class SpotifyDefaultCredentialStore(
         if (grant != null && error.statusCode == 400 && error.oauthErrorCode == "invalid_grant" &&
             spotifyRefreshToken == grant
         ) {
-            spotifyRefreshToken = null
+            encryptedPreferences
+                .edit()
+                .remove(SpotifyRefreshTokenKey)
+                .remove(credentialTypeKey)
+                .apply()
         }
     }
 
