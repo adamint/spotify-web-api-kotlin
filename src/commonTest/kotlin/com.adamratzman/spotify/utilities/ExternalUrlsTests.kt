@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.utilities
 
 import com.adamratzman.spotify.utils.getExternalUrls
@@ -23,10 +23,11 @@ class ExternalUrlsTests {
 
     @Test
     fun mapsUrlsWithoutSpotifyToOtherUrlsAndFullList() {
-        val externalUrls = linkedMapOf(
-            "example" to "https://example.com/item",
-            "another" to "https://another.example/item"
-        )
+        val externalUrls =
+            linkedMapOf(
+                "example" to "https://example.com/item",
+                "another" to "https://another.example/item",
+            )
 
         val result = getExternalUrls(externalUrls)
 

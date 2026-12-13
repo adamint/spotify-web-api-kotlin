@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.soywiz.korim.format.jpg
 
 import korlibs.image.bitmap.Bitmap32
@@ -36,23 +36,73 @@ import kotlin.math.ceil
 //   (partners.adobe.com/public/developer/en/ps/sdk/5116.DCT_Filter.pdf)
 
 public class JPEGDecoder {
-    private var dctZigZag = intArrayOf(
-        0,
-        1, 8,
-        16, 9, 2,
-        3, 10, 17, 24,
-        32, 25, 18, 11, 4,
-        5, 12, 19, 26, 33, 40,
-        48, 41, 34, 27, 20, 13, 6,
-        7, 14, 21, 28, 35, 42, 49, 56,
-        57, 50, 43, 36, 29, 22, 15,
-        23, 30, 37, 44, 51, 58,
-        59, 52, 45, 38, 31,
-        39, 46, 53, 60,
-        61, 54, 47,
-        55, 62,
-        63
-    )
+    private var dctZigZag =
+        intArrayOf(
+            0,
+            1,
+            8,
+            16,
+            9,
+            2,
+            3,
+            10,
+            17,
+            24,
+            32,
+            25,
+            18,
+            11,
+            4,
+            5,
+            12,
+            19,
+            26,
+            33,
+            40,
+            48,
+            41,
+            34,
+            27,
+            20,
+            13,
+            6,
+            7,
+            14,
+            21,
+            28,
+            35,
+            42,
+            49,
+            56,
+            57,
+            50,
+            43,
+            36,
+            29,
+            22,
+            15,
+            23,
+            30,
+            37,
+            44,
+            51,
+            58,
+            59,
+            52,
+            45,
+            38,
+            31,
+            39,
+            46,
+            53,
+            60,
+            61,
+            54,
+            47,
+            55,
+            62,
+            63,
+        )
 
     private var dctCos1 = 4017 // cos(pi/16)
     private var dctSin1 = 799 // sin(pi/16)
@@ -72,7 +122,7 @@ public class JPEGDecoder {
         yDensity: Int,
         thumbWidth: Int,
         thumbHeight: Int,
-        thumbData: UByteArrayInt
+        thumbData: UByteArrayInt,
     )
 
     @Suppress("unused")
@@ -80,7 +130,7 @@ public class JPEGDecoder {
         public val version: Int,
         public val flags0: Int,
         public val flags1: Int,
-        public val transformCode: Boolean
+        public val transformCode: Boolean,
     )
 
     private var width: Int = 0
@@ -93,14 +143,23 @@ public class JPEGDecoder {
 
     private fun mceil(v: Float): Int = ceil(v).toInt()
 
-    public data class HuffmanNode(var children: ArrayList<Any> = arrayListOf(), var index: Int = 0) {
-        public fun setChildAt(index: Int, value: Any) {
+    public data class HuffmanNode(
+        var children: ArrayList<Any> = arrayListOf(),
+        var index: Int = 0,
+    ) {
+        public fun setChildAt(
+            index: Int,
+            value: Any,
+        ) {
             while (children.size <= index) children.add(Unit) // Todo use other thing?
             children[index] = value
         }
     }
 
-    private fun buildHuffmanTable(codeLengths: UByteArrayInt, values: UByteArrayInt): List<Any> {
+    private fun buildHuffmanTable(
+        codeLengths: UByteArrayInt,
+        values: UByteArrayInt,
+    ): List<Any> {
         var k = 0
         val code = arrayListOf<HuffmanNode>()
         var length = 16
@@ -145,7 +204,7 @@ public class JPEGDecoder {
         spectralStart: Int,
         spectralEnd: Int,
         successivePrev: Int,
-        successive: Int
+        successive: Int,
     ): Int {
         @Suppress("NAME_SHADOWING")
         var resetInterval = resetInterval
@@ -212,7 +271,10 @@ public class JPEGDecoder {
             return n + (-1 shl length) + 1
         }
 
-        fun decodeBaseline(component: FrameComponent, zz: IntArray) {
+        fun decodeBaseline(
+            component: FrameComponent,
+            zz: IntArray,
+        ) {
             val t = decodeHuffman(component.huffmanTableDC)
             val diff = if (t == 0) 0 else receiveAndExtend(t)
             component.pred += diff
@@ -234,19 +296,29 @@ public class JPEGDecoder {
             }
         }
 
-        fun decodeDCFirst(component: FrameComponent, zz: IntArray) {
+        fun decodeDCFirst(
+            component: FrameComponent,
+            zz: IntArray,
+        ) {
             val t = decodeHuffman(component.huffmanTableDC)
             val diff = if (t == 0) 0 else (receiveAndExtend(t) shl successive)
             component.pred += diff
             zz[0] = component.pred
         }
 
-        fun decodeDCSuccessive(@Suppress("UNUSED_PARAMETER") component: FrameComponent, zz: IntArray) {
+        fun decodeDCSuccessive(
+            @Suppress("UNUSED_PARAMETER") component: FrameComponent,
+            zz: IntArray,
+        ) {
             zz[0] = zz[0] or (readBit() shl successive)
         }
 
         var eobrun = 0
-        fun decodeACFirst(component: FrameComponent, zz: IntArray) {
+
+        fun decodeACFirst(
+            component: FrameComponent,
+            zz: IntArray,
+        ) {
             if (eobrun > 0) {
                 eobrun--
                 return
@@ -276,7 +348,11 @@ public class JPEGDecoder {
 
         var successiveACState = 0
         var successiveACNextValue = 0
-        fun decodeACSuccessive(component: FrameComponent, zz: IntArray) {
+
+        fun decodeACSuccessive(
+            component: FrameComponent,
+            zz: IntArray,
+        ) {
             var k = spectralStart
 
             @Suppress("UnnecessaryVariable")
@@ -305,6 +381,7 @@ public class JPEGDecoder {
                         }
                         continue@loop
                     }
+
                     1, 2 -> { // skipping r zero items
                         if (zz[z] != 0) {
                             zz[z] += (readBit() shl successive) * direction
@@ -313,6 +390,7 @@ public class JPEGDecoder {
                             if (r == 0) successiveACState = if (successiveACState == 2) 3 else 0
                         }
                     }
+
                     3 -> { // set value for a zero item
                         if (zz[z] != 0) {
                             zz[z] += (readBit() shl successive) * direction
@@ -321,6 +399,7 @@ public class JPEGDecoder {
                             successiveACState = 0
                         }
                     }
+
                     4 -> { // eob
                         if (zz[z] != 0) {
                             zz[z] += (readBit() shl successive) * direction
@@ -342,7 +421,7 @@ public class JPEGDecoder {
             decode: (FrameComponent, IntArray) -> Unit,
             mcu: Int,
             row: Int,
-            col: Int
+            col: Int,
         ) {
             val mcuRow = (mcu / mcusPerLine) or 0
             val mcuCol = mcu % mcusPerLine
@@ -351,7 +430,11 @@ public class JPEGDecoder {
             decode(component, component.blocks[blockRow][blockCol])
         }
 
-        fun decodeBlock(component: FrameComponent, decode: (FrameComponent, IntArray) -> Unit, mcu: Int) {
+        fun decodeBlock(
+            component: FrameComponent,
+            decode: (FrameComponent, IntArray) -> Unit,
+            mcu: Int,
+        ) {
             val blockRow = (mcu / component.blocksPerLine) or 0
             val blockCol = mcu % component.blocksPerLine
             decode(component, component.blocks[blockRow][blockCol])
@@ -359,20 +442,26 @@ public class JPEGDecoder {
 
         val componentsLength = components.size
         var component: FrameComponent
-        val decodeFn = if (progressive) {
-            if (spectralStart == 0) {
-                if (successivePrev == 0) ::decodeDCFirst else ::decodeDCSuccessive
-            } else if (successivePrev == 0) ::decodeACFirst else ::decodeACSuccessive
-        } else {
-            ::decodeBaseline
-        }
+        val decodeFn =
+            if (progressive) {
+                if (spectralStart == 0) {
+                    if (successivePrev == 0) ::decodeDCFirst else ::decodeDCSuccessive
+                } else if (successivePrev == 0) {
+                    ::decodeACFirst
+                } else {
+                    ::decodeACSuccessive
+                }
+            } else {
+                ::decodeBaseline
+            }
 
         var mcu = 0
-        val mcuExpected = if (componentsLength == 1) {
-            components[0].blocksPerLine * components[0].blocksPerColumn
-        } else {
-            mcusPerLine * frame.mcusPerColumn
-        }
+        val mcuExpected =
+            if (componentsLength == 1) {
+                components[0].blocksPerLine * components[0].blocksPerColumn
+            } else {
+                mcusPerLine * frame.mcusPerColumn
+            }
         if (resetInterval == 0) {
             resetInterval = mcuExpected
         }
@@ -428,7 +517,7 @@ public class JPEGDecoder {
 
     private fun buildComponentData(
         @Suppress("UNUSED_PARAMETER") frame: Frame,
-        component: FrameComponent
+        component: FrameComponent,
     ): List<UByteArrayInt> {
         val lines = arrayListOf<UByteArrayInt>()
         val blocksPerLine = component.blocksPerLine
@@ -442,7 +531,11 @@ public class JPEGDecoder {
         //   "Practical Fast 1-D DCT Algorithms with 11 Multiplications",
         //   IEEE Intl. Conf. on Acoustics, Speech and Signal Processing, 1989,
         //   988-991.
-        fun quantizeAndInverse(zz: IntArray, dataOut: UByteArrayInt, dataIn: IntArray) {
+        fun quantizeAndInverse(
+            zz: IntArray,
+            dataOut: UByteArrayInt,
+            dataIn: IntArray,
+        ) {
             val qt = component.quantizationTable
 
             @Suppress("UnnecessaryVariable")
@@ -592,14 +685,22 @@ public class JPEGDecoder {
             // convert to 8-bit integers
             for (i in 0 until 64) {
                 val sample = 128 + ((p[i] + 8) shr 4)
-                dataOut[i] = if (sample < 0) 0 else if (sample > 0xFF) 0xFF else sample
+                dataOut[i] =
+                    if (sample < 0) {
+                        0
+                    } else if (sample > 0xFF) {
+                        0xFF
+                    } else {
+                        sample
+                    }
             }
         }
 
         for (blockRow in 0 until blocksPerColumn) {
             val scanLine = blockRow shl 3
-            for (i in 0 until 8)
+            for (i in 0 until 8) {
                 lines.add(UByteArrayInt(samplesPerLine))
+            }
             for (blockCol in 0 until blocksPerLine) {
                 quantizeAndInverse(component.blocks[blockRow][blockCol], r, rr)
 
@@ -607,23 +708,34 @@ public class JPEGDecoder {
                 val sample = blockCol shl 3
                 for (j in 0 until 8) {
                     val line = lines[scanLine + j]
-                    for (i in 0 until 8)
+                    for (i in 0 until 8) {
                         line[sample + i] = r[offset++]
+                    }
                 }
             }
         }
         return lines
     }
 
-    private fun clampTo8bit(a: Int): Int = if (a < 0) 0 else if (a > 255) 255 else a
+    private fun clampTo8bit(a: Int): Int =
+        if (a < 0) {
+            0
+        } else if (a > 255) {
+            255
+        } else {
+            a
+        }
     // private fun clampTo8bit(a: Float): Float = if (a < 0f) 0f else if (a > 255f) 255f else a
 
-    private fun UByteArrayInt.subarray(from: Int, to: Int) = UByteArrayInt(this.asByteArray().copyOfRange(from, to))
+    private fun UByteArrayInt.subarray(
+        from: Int,
+        to: Int,
+    ) = UByteArrayInt(this.asByteArray().copyOfRange(from, to))
 
     public class FrameComponent(
         public val h: Int,
         public val v: Int,
-        public var quantizationIdx: Int
+        public var quantizationIdx: Int,
     ) {
         public var huffmanTableDC: List<Any> = emptyList()
         public var huffmanTableAC: List<Any> = emptyList()
@@ -644,28 +756,38 @@ public class JPEGDecoder {
         public var components: ArrayList<FrameComponent>,
         public var componentsOrder: ArrayList<Int>,
         public var maxH: Int = 0,
-        public var maxV: Int = 0
+        public var maxV: Int = 0,
     ) {
         public var mcusPerLine: Int = 0
         public var mcusPerColumn: Int = 0
     }
 
-    private fun readExifOrientation(data: UByteArrayInt, start: Int, end: Int): Int? {
+    private fun readExifOrientation(
+        data: UByteArrayInt,
+        start: Int,
+        end: Int,
+    ): Int? {
         if (end - start < 14) return null // Exif signature and 8-byte TIFF header
         if (data[start] != 0x45 || data[start + 1] != 0x78 || data[start + 2] != 0x69 ||
             data[start + 3] != 0x66 || data[start + 4] != 0 || data[start + 5] != 0
-        ) return null
-
-        val tiff = start + 6
-        val littleEndian = when {
-            data[tiff] == 0x49 && data[tiff + 1] == 0x49 -> true
-            data[tiff] == 0x4D && data[tiff + 1] == 0x4D -> false
-            else -> return null
+        ) {
+            return null
         }
 
+        val tiff = start + 6
+        val littleEndian =
+            when {
+                data[tiff] == 0x49 && data[tiff + 1] == 0x49 -> true
+                data[tiff] == 0x4D && data[tiff + 1] == 0x4D -> false
+                else -> return null
+            }
+
         fun readUInt16(index: Int): Int =
-            if (littleEndian) data[index] or (data[index + 1] shl 8)
-            else (data[index] shl 8) or data[index + 1]
+            if (littleEndian) {
+                data[index] or (data[index + 1] shl 8)
+            } else {
+                (data[index] shl 8) or data[index + 1]
+            }
 
         fun readUInt32(index: Int): Long {
             val first = readUInt16(index).toLong()
@@ -726,8 +848,9 @@ public class JPEGDecoder {
                 val blocks = arrayListOf<ArrayList<IntArray>>()
                 for (i in 0 until blocksPerColumnForMcu) {
                     val row = arrayListOf<IntArray>()
-                    for (j in 0 until blocksPerLineForMcu)
+                    for (j in 0 until blocksPerLineForMcu) {
                         row.add(IntArray(64))
+                    }
                     blocks.add(row)
                 }
                 component.blocksPerLine = blocksPerLine
@@ -758,7 +881,10 @@ public class JPEGDecoder {
         fileMarker = readUint16()
         while (fileMarker != 0xFFD9) { // EOI (End of image)
             when (fileMarker) {
-                0xFF00 -> Unit
+                0xFF00 -> {
+                    Unit
+                }
+
                 0xFFE1 -> { // APP1 (Exif or other metadata)
                     if (data.size - offset < 2) invalidOp("Truncated JPEG APP1 length")
                     val payloadLength = readUint16() - 2
@@ -769,40 +895,45 @@ public class JPEGDecoder {
                     }
                     offset = end
                 }
+
                 // Other APP markers and COM (Comment)
                 0xFFE0, 0xFFE2, 0xFFE3, 0xFFE4, 0xFFE5, 0xFFE6, 0xFFE7, 0xFFE8,
-                0xFFE9, 0xFFEA, 0xFFEB, 0xFFEC, 0xFFED, 0xFFEE, 0xFFEF, 0xFFFE -> {
+                0xFFE9, 0xFFEA, 0xFFEB, 0xFFEC, 0xFFED, 0xFFEE, 0xFFEF, 0xFFFE,
+                -> {
                     val appData = readDataBlock()
 
                     if (fileMarker == 0xFFE0) {
                         if (appData[0] == 0x4A && appData[1] == 0x46 && appData[2] == 0x49 &&
                             appData[3] == 0x46 && appData[4] == 0
                         ) { // 'JFIF\x00'
-                            jfif = Jfif(
-                                versionMajor = appData[5],
-                                versionMinor = appData[6],
-                                densityUnits = appData[7],
-                                xDensity = (appData[8] shl 8) or appData[9],
-                                yDensity = (appData[10] shl 8) or appData[11],
-                                thumbWidth = appData[12],
-                                thumbHeight = appData[13],
-                                thumbData = appData.subarray(14, 14 + 3 * appData[12] * appData[13])
-                            )
+                            jfif =
+                                Jfif(
+                                    versionMajor = appData[5],
+                                    versionMinor = appData[6],
+                                    densityUnits = appData[7],
+                                    xDensity = (appData[8] shl 8) or appData[9],
+                                    yDensity = (appData[10] shl 8) or appData[11],
+                                    thumbWidth = appData[12],
+                                    thumbHeight = appData[13],
+                                    thumbData = appData.subarray(14, 14 + 3 * appData[12] * appData[13]),
+                                )
                         }
                     }
                     if (fileMarker == 0xFFEE) {
                         if (appData[0] == 0x41 && appData[1] == 0x64 && appData[2] == 0x6F &&
                             appData[3] == 0x62 && appData[4] == 0x65 && appData[5] == 0
                         ) { // 'Adobe\x00'
-                            adobe = Adobe(
-                                version = appData[6],
-                                flags0 = (appData[7] shl 8) or appData[8],
-                                flags1 = (appData[9] shl 8) or appData[10],
-                                transformCode = appData[11] != 0
-                            )
+                            adobe =
+                                Adobe(
+                                    version = appData[6],
+                                    flags0 = (appData[7] shl 8) or appData[8],
+                                    flags1 = (appData[9] shl 8) or appData[10],
+                                    transformCode = appData[11] != 0,
+                                )
                         }
                     }
                 }
+
                 0xFFDB -> { // DQT (Define Quantization Tables)
                     val quantizationTablesLength = readUint16()
                     val quantizationTablesEnd = quantizationTablesLength + offset - 2
@@ -810,25 +941,31 @@ public class JPEGDecoder {
                         val quantizationTableSpec = data[offset++]
                         val tableData = IntArray(64)
                         when (quantizationTableSpec shr 4) {
-                            0 -> for (j in 0 until 64) tableData[dctZigZag[j]] = data[offset++] // 8 bit values
-                            1 -> for (j in 0 until 64) tableData[dctZigZag[j]] = readUint16() // 16 bit
+                            0 -> for (j in 0 until 64) tableData[dctZigZag[j]] = data[offset++]
+
+                            // 8 bit values
+                            1 -> for (j in 0 until 64) tableData[dctZigZag[j]] = readUint16()
+
+                            // 16 bit
                             else -> invalidOp("DQT: invalid table spec")
                         }
                         quantizationTables[quantizationTableSpec and 15] = tableData
                     }
                 }
+
                 0xFFC0, 0xFFC1, 0xFFC2 -> {
                     // SOF0 (Start of Frame, Baseline DCT), SOF1 (Start of Frame, Extended DCT), SOF2 (Start of Frame, Progressive DCT)
                     readUint16() // skip data length
-                    frame = Frame(
-                        extended = (fileMarker == 0xFFC1),
-                        progressive = (fileMarker == 0xFFC2),
-                        precision = data[offset++],
-                        scanLines = readUint16(),
-                        samplesPerLine = readUint16(),
-                        components = ArrayList(),
-                        componentsOrder = arrayListOf()
-                    )
+                    frame =
+                        Frame(
+                            extended = (fileMarker == 0xFFC1),
+                            progressive = (fileMarker == 0xFFC2),
+                            precision = data[offset++],
+                            scanLines = readUint16(),
+                            samplesPerLine = readUint16(),
+                            components = ArrayList(),
+                            componentsOrder = arrayListOf(),
+                        )
                     val componentsCount = data[offset++]
                     var componentId: Int
                     // var maxH = 0
@@ -846,6 +983,7 @@ public class JPEGDecoder {
                     prepareComponents(frame)
                     frames.add(frame)
                 }
+
                 0xFFC4 -> { // DHT (Define Huffman Tables)
                     val huffmanLength = readUint16()
                     var i = 2
@@ -875,6 +1013,7 @@ public class JPEGDecoder {
                     readUint16() // skip data length
                     resetInterval = readUint16()
                 }
+
                 0xFFDA -> { // SOS (Start of Scan)
                     @Suppress("UNUSED_VARIABLE")
                     var scanLength = readUint16()
@@ -891,15 +1030,21 @@ public class JPEGDecoder {
                     val spectralStart = data[offset++]
                     val spectralEnd = data[offset++]
                     val successiveApproximation = data[offset++]
-                    val processed = decodeScan(
-                        data, offset,
-                        frame, components, resetInterval,
-                        spectralStart, spectralEnd,
-                        successiveApproximation shr 4,
-                        successiveApproximation and 15
-                    )
+                    val processed =
+                        decodeScan(
+                            data,
+                            offset,
+                            frame,
+                            components,
+                            resetInterval,
+                            spectralStart,
+                            spectralEnd,
+                            successiveApproximation shr 4,
+                            successiveApproximation and 15,
+                        )
                     offset += processed
                 }
+
                 else -> {
                     if (data[offset - 3] == 0xFF &&
                         data[offset - 2] >= 0xC0 && data[offset - 2] <= 0xFE
@@ -938,15 +1083,22 @@ public class JPEGDecoder {
                 Component(
                     lines = buildComponentData(frame, component),
                     scaleX = component.h.toFloat() / frame.maxH.toFloat(),
-                    scaleY = component.v.toFloat() / frame.maxV.toFloat()
-                )
+                    scaleY = component.v.toFloat() / frame.maxV.toFloat(),
+                ),
             )
         }
     }
 
-    public class Component(public val lines: List<UByteArrayInt>, public val scaleX: Float, public val scaleY: Float)
+    public class Component(
+        public val lines: List<UByteArrayInt>,
+        public val scaleX: Float,
+        public val scaleY: Float,
+    )
 
-    private fun getData(width: Int, height: Int): UByteArrayInt {
+    private fun getData(
+        width: Int,
+        height: Int,
+    ): UByteArrayInt {
         val scaleX = this.width / width
         val scaleY = this.height / height
 
@@ -964,6 +1116,7 @@ public class JPEGDecoder {
                     }
                 }
             }
+
             2 -> {
                 // PDF might compress two component data in custom colorspace
                 val component1 = this.components[0]
@@ -977,12 +1130,14 @@ public class JPEGDecoder {
                     }
                 }
             }
+
             3 -> {
                 // The adobe transform marker overrides any previous setting
-                val colorTransform = when {
-                    this.adobe?.transformCode == true -> true
-                    else -> this.colorTransform ?: true
-                }
+                val colorTransform =
+                    when {
+                        this.adobe?.transformCode == true -> true
+                        else -> this.colorTransform ?: true
+                    }
 
                 val component1 = this.components[0]
                 val component2 = this.components[1]
@@ -1011,14 +1166,16 @@ public class JPEGDecoder {
                     }
                 }
             }
+
             4 -> {
                 if (this.adobe == null) invalidOp("Unsupported color mode (4 components)")
                 // The default transform for four components is false
                 // The adobe transform marker overrides any previous setting
-                val colorTransform = when {
-                    this.adobe?.transformCode == true -> true
-                    else -> this.colorTransform ?: false
-                }
+                val colorTransform =
+                    when {
+                        this.adobe?.transformCode == true -> true
+                        else -> this.colorTransform ?: false
+                    }
                 val component1 = this.components[0]
                 val component2 = this.components[1]
                 val component3 = this.components[2]
@@ -1057,7 +1214,10 @@ public class JPEGDecoder {
                     }
                 }
             }
-            else -> invalidOp("Unsupported color mode")
+
+            else -> {
+                invalidOp("Unsupported color mode")
+            }
         }
         return data
     }
@@ -1079,6 +1239,7 @@ public class JPEGDecoder {
                     imageDataArray[j++] = 255
                 }
             }
+
             3 -> {
                 for (n in 0 until width * height) {
                     imageDataArray[j++] = data[i++]
@@ -1087,6 +1248,7 @@ public class JPEGDecoder {
                     imageDataArray[j++] = 255
                 }
             }
+
             4 -> {
                 for (n in 0 until width * height) {
                     val c = data[i++]
@@ -1100,12 +1262,23 @@ public class JPEGDecoder {
                     imageDataArray[j++] = 255
                 }
             }
-            else -> invalidOp("Unsupported color mode")
+
+            else -> {
+                invalidOp("Unsupported color mode")
+            }
         }
     }
 
-    public data class ImageInfo(val width: Int, val height: Int)
-    public class ImageData(public val width: Int, public val height: Int, public val data: UByteArrayInt)
+    public data class ImageInfo(
+        val width: Int,
+        val height: Int,
+    )
+
+    public class ImageData(
+        public val width: Int,
+        public val height: Int,
+        public val data: UByteArrayInt,
+    )
 
     private val swapsAxes: Boolean get() = exifOrientation in 5..8
 
@@ -1146,11 +1319,12 @@ public class JPEGDecoder {
             val decoder = JPEGDecoder()
             decoder.parse(arr)
 
-            val image = ImageData(
-                width = decoder.width,
-                height = decoder.height,
-                data = UByteArrayInt(decoder.width * decoder.height * 4)
-            )
+            val image =
+                ImageData(
+                    width = decoder.width,
+                    height = decoder.height,
+                    data = UByteArrayInt(decoder.width * decoder.height * 4),
+                )
 
             decoder.copyToImageData(image)
 

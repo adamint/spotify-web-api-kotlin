@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.pub
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -26,7 +26,9 @@ import kotlinx.serialization.builtins.ListSerializer
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/playlists/)**
  */
-public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
+public open class PlaylistApi(
+    api: GenericSpotifyApi,
+) : SpotifyEndpoint(api) {
     /**
      * Get a list of the playlists owned or followed by a Spotify user. Lookups for non-existant users return an empty
      * [PagingObject] (blame Spotify)
@@ -57,13 +59,16 @@ public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun getUserPlaylists(
         user: String,
         limit: Int? = api.spotifyApiOptions.defaultLimit,
-        offset: Int? = null
-    ): PagingObject<SimplePlaylist> = get(
-        endpointBuilder("/users/${UserUri(user).id.encodeUrl()}/playlists").with("limit", limit).with(
-            "offset",
-            offset
-        ).toString()
-    ).toNonNullablePagingObject(SimplePlaylist.serializer(), api = api, json = json)
+        offset: Int? = null,
+    ): PagingObject<SimplePlaylist> =
+        get(
+            endpointBuilder("/users/${UserUri(user).id.encodeUrl()}/playlists")
+                .with("limit", limit)
+                .with(
+                    "offset",
+                    offset,
+                ).toString(),
+        ).toNonNullablePagingObject(SimplePlaylist.serializer(), api = api, json = json)
 
     /**
      * Get a playlist owned by a Spotify user.
@@ -78,21 +83,25 @@ public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if the playlist is not found
      */
-    public suspend fun getPlaylist(playlist: String, market: Market? = null): Playlist? =
-        getPlaylist(playlist, market, includeEpisodes = false)
+    public suspend fun getPlaylist(
+        playlist: String,
+        market: Market? = null,
+    ): Playlist? = getPlaylist(playlist, market, includeEpisodes = false)
 
     /** Get playlist details. Set [includeEpisodes] to request support for episode items alongside tracks. */
     public suspend fun getPlaylist(
         playlist: String,
         market: Market? = null,
-        includeEpisodes: Boolean
-    ): Playlist? = catch {
-        get(
-            endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}")
-                .with("market", market?.getSpotifyId())
-                .with("additional_types", if (includeEpisodes) "track,episode" else null).toString()
-        ).toObject(Playlist.serializer(), api, json)
-    }
+        includeEpisodes: Boolean,
+    ): Playlist? =
+        catch {
+            get(
+                endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}")
+                    .with("market", market?.getSpotifyId())
+                    .with("additional_types", if (includeEpisodes) "track,episode" else null)
+                    .toString(),
+            ).toObject(Playlist.serializer(), api, json)
+        }
 
     /**
      * Get items from an accessible user-owned playlist.
@@ -112,7 +121,7 @@ public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         playlist: String,
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
-        market: Market? = null
+        market: Market? = null,
     ): PagingObject<PlaylistTrack> = getPlaylistItems(playlist, limit, offset, market, includeEpisodes = false)
 
     /** Get up to 100 playlist items per page. Set [includeEpisodes] to opt into episodes alongside tracks. */
@@ -121,23 +130,26 @@ public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
         market: Market? = null,
-        includeEpisodes: Boolean
-    ): PagingObject<PlaylistTrack> = get(
-        endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").with("limit", limit)
-            .with("offset", offset).with("market", market?.getSpotifyId())
-            .with("additional_types", if (includeEpisodes) "track,episode" else null).toString()
-    )
-        .toNonNullablePagingObject(PlaylistTrack.serializer(), null, api, json)
+        includeEpisodes: Boolean,
+    ): PagingObject<PlaylistTrack> =
+        get(
+            endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items")
+                .with("limit", limit)
+                .with("offset", offset)
+                .with("market", market?.getSpotifyId())
+                .with("additional_types", if (includeEpisodes) "track,episode" else null)
+                .toString(),
+        ).toNonNullablePagingObject(PlaylistTrack.serializer(), null, api, json)
 
     @Deprecated(
         "Spotify renamed playlist tracks to items. Use getPlaylistItems.",
-        ReplaceWith("getPlaylistItems(playlist, limit, offset, market)")
+        ReplaceWith("getPlaylistItems(playlist, limit, offset, market)"),
     )
     public suspend fun getPlaylistTracks(
         playlist: String,
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
-        market: Market? = null
+        market: Market? = null,
     ): PagingObject<PlaylistTrack> = getPlaylistItems(playlist, limit, offset, market)
 
     /**
@@ -154,5 +166,6 @@ public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      */
     public suspend fun getPlaylistCovers(playlist: String): List<SpotifyImage> =
         get(endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/images").toString())
-            .toList(ListSerializer(SpotifyImage.serializer()), api, json).toList()
+            .toList(ListSerializer(SpotifyImage.serializer()), api, json)
+            .toList()
 }

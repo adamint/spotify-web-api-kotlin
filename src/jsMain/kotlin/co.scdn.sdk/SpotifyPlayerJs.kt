@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package co.scdn.sdk
 
 import com.adamratzman.spotify.webplayer.Error
@@ -11,7 +11,9 @@ public fun setOnSpotifyWebPlaybackSDKReady(callback: suspend () -> Unit) {
     dynamicWindow["onSpotifyWebPlaybackSDKReady"] = callback
 }
 
-public enum class SpotifyWebPlaybackEvent(public val spotifyId: String) {
+public enum class SpotifyWebPlaybackEvent(
+    public val spotifyId: String,
+) {
     /**
      * Emitted when the Web Playback SDK has successfully connected and is ready to stream content in the browser from Spotify. Type [PlaybackPlayerListener]
      */
@@ -46,7 +48,7 @@ public enum class SpotifyWebPlaybackEvent(public val spotifyId: String) {
     /**
      * Emitted when loading and/or playing back a track failed. Type [ErrorListener]
      */
-    PlaybackError("playback_error")
+    PlaybackError("playback_error"),
 }
 
 public typealias ErrorListener = (err: Error) -> Unit

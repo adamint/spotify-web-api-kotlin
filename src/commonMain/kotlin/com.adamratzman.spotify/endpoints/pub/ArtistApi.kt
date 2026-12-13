@@ -1,12 +1,18 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.pub
-
-import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 import com.adamratzman.spotify.http.SpotifyEndpoint
-import com.adamratzman.spotify.models.*
+import com.adamratzman.spotify.models.Album
+import com.adamratzman.spotify.models.Artist
+import com.adamratzman.spotify.models.ArtistList
+import com.adamratzman.spotify.models.ArtistUri
+import com.adamratzman.spotify.models.CursorBasedPagingObject
+import com.adamratzman.spotify.models.PagingObject
+import com.adamratzman.spotify.models.SimpleAlbum
+import com.adamratzman.spotify.models.Track
 import com.adamratzman.spotify.models.serialization.toInnerArray
 import com.adamratzman.spotify.models.serialization.toNonNullablePagingObject
 import com.adamratzman.spotify.models.serialization.toObject
@@ -21,7 +27,9 @@ import kotlinx.serialization.builtins.ListSerializer
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/artists/)**
  */
-public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
+public class ArtistApi(
+    api: GenericSpotifyApi,
+) : SpotifyEndpoint(api) {
     /**
      * Get Spotify catalog information for a single artist identified by their unique Spotify ID.
      *
@@ -37,7 +45,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         get(endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}").toString()).toObject(
             Artist.serializer(),
             api,
-            json
+            json,
         )
 
     /**
@@ -59,10 +67,11 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         return bulkStatelessRequest(50, artists.toList()) { chunk ->
             fetchCatalogBatch(chunk, ::fetchArtist) {
                 get(
-                    endpointBuilder("/artists").with(
-                        "ids",
-                        chunk.joinToString(",") { ArtistUri(it).id.encodeUrl() }
-                    ).toString()
+                    endpointBuilder("/artists")
+                        .with(
+                            "ids",
+                            chunk.joinToString(",") { ArtistUri(it).id.encodeUrl() },
+                        ).toString(),
                 ).toObject(ArtistList.serializer(), api, json).artists
             }
         }.flatten()
@@ -87,13 +96,16 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         limit: Int? = null,
         offset: Int? = null,
         market: Market? = null,
-        vararg include: AlbumInclusionStrategy
+        vararg include: AlbumInclusionStrategy,
     ): PagingObject<SimpleAlbum> {
         require(limit == null || limit in 0..10) { "Artist albums limit must be between 0 and 10." }
         return get(
-            endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/albums").with("limit", limit)
-                .with("offset", offset).with("market", market?.getSpotifyId())
-                .with("include_groups", include.joinToString(",") { it.keyword }).toString()
+            endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/albums")
+                .with("limit", limit)
+                .with("offset", offset)
+                .with("market", market?.getSpotifyId())
+                .with("include_groups", include.joinToString(",") { it.keyword })
+                .toString(),
         ).toNonNullablePagingObject(SimpleAlbum.serializer(), null, api, json)
     }
 
@@ -104,11 +116,13 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @param keyword The id of the strategy
      */
-    public enum class AlbumInclusionStrategy(public val keyword: String) {
+    public enum class AlbumInclusionStrategy(
+        public val keyword: String,
+    ) {
         Album("album"),
         Single("single"),
         AppearsOn("appears_on"),
-        Compilation("compilation");
+        Compilation("compilation"),
     }
 
     /**
@@ -127,12 +141,17 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @return List of the top [Track]s of an artist in the given market
      */
     @Deprecated("Not available on Spotify's Personal tier since February 2026; no replacement.")
-    public suspend fun getArtistTopTracks(artist: String, market: Market = Market.US): List<Track> = get(
-        endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/top-tracks").with(
-            "market",
-            market.getSpotifyId()
-        ).toString()
-    ).toInnerArray(ListSerializer(Track.serializer()), "tracks", json)
+    public suspend fun getArtistTopTracks(
+        artist: String,
+        market: Market = Market.US,
+    ): List<Track> =
+        get(
+            endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/top-tracks")
+                .with(
+                    "market",
+                    market.getSpotifyId(),
+                ).toString(),
+        ).toInnerArray(ListSerializer(Track.serializer()), "tracks", json)
 
     /**
      * Get Spotify catalog information about artists similar to a given artist.
@@ -149,5 +168,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
     public suspend fun getRelatedArtists(artist: String): List<Artist> =
         get(endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/related-artists").toString())
-            .toObject(ArtistList.serializer(), api, json).artists.filterNotNull()
+            .toObject(ArtistList.serializer(), api, json)
+            .artists
+            .filterNotNull()
 }

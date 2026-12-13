@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.client
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -14,7 +14,9 @@ import com.adamratzman.spotify.models.serialization.toNonNullablePagingObject
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/personalization/)**
  */
-public class ClientPersonalizationApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
+public class ClientPersonalizationApi(
+    api: GenericSpotifyApi,
+) : SpotifyEndpoint(api) {
     /**
      * The time frame for which attribute affinities are computed.
      *
@@ -22,7 +24,9 @@ public class ClientPersonalizationApi(api: GenericSpotifyApi) : SpotifyEndpoint(
      *
      * @param id the Spotify id of the time frame
      */
-    public enum class TimeRange(public val id: String) {
+    public enum class TimeRange(
+        public val id: String,
+    ) {
         /**
          * Calculated from several years of data and including all new data as it becomes available
          */
@@ -36,7 +40,8 @@ public class ClientPersonalizationApi(api: GenericSpotifyApi) : SpotifyEndpoint(
         /**
          * Approximately last 4 weeks
          */
-        ShortTerm("short_term");
+        ShortTerm("short_term"),
+        ;
 
         override fun toString(): String = id
     }
@@ -65,13 +70,16 @@ public class ClientPersonalizationApi(api: GenericSpotifyApi) : SpotifyEndpoint(
     public suspend fun getTopArtists(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
-        timeRange: TimeRange? = null
+        timeRange: TimeRange? = null,
     ): PagingObject<Artist> {
         requireScopes(SpotifyScope.UserTopRead)
 
         return get(
-            endpointBuilder("/me/top/artists").with("limit", limit).with("offset", offset)
-                .with("time_range", timeRange).toString()
+            endpointBuilder("/me/top/artists")
+                .with("limit", limit)
+                .with("offset", offset)
+                .with("time_range", timeRange)
+                .toString(),
         ).toNonNullablePagingObject(Artist.serializer(), api = api, json = json)
     }
 
@@ -99,13 +107,16 @@ public class ClientPersonalizationApi(api: GenericSpotifyApi) : SpotifyEndpoint(
     public suspend fun getTopTracks(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
-        timeRange: TimeRange? = null
+        timeRange: TimeRange? = null,
     ): PagingObject<Track> {
         requireScopes(SpotifyScope.UserTopRead)
 
         return get(
-            endpointBuilder("/me/top/tracks").with("limit", limit).with("offset", offset)
-                .with("time_range", timeRange).toString()
+            endpointBuilder("/me/top/tracks")
+                .with("limit", limit)
+                .with("offset", offset)
+                .with("time_range", timeRange)
+                .toString(),
         ).toNonNullablePagingObject(Track.serializer(), api = api, json = json)
     }
 }

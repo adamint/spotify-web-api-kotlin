@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.utilities
 
 import com.adamratzman.spotify.utils.TimeUnit
@@ -11,18 +11,18 @@ class TimeUnitTests {
     fun testToMillisRejectsOverflow() {
         listOf(
             TimeUnit.Seconds to 1_000L,
-            TimeUnit.Minutes to 60_000L
+            TimeUnit.Minutes to 60_000L,
         ).forEach { (unit, multiplier) ->
             val largestValidDuration = Long.MAX_VALUE / multiplier
             val smallestValidDuration = Long.MIN_VALUE / multiplier
 
             assertEquals(
                 largestValidDuration * multiplier,
-                unit.toMillis(largestValidDuration)
+                unit.toMillis(largestValidDuration),
             )
             assertEquals(
                 smallestValidDuration * multiplier,
-                unit.toMillis(smallestValidDuration)
+                unit.toMillis(smallestValidDuration),
             )
             assertFailsWith<ArithmeticException> {
                 unit.toMillis(largestValidDuration + 1)

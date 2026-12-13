@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import com.adamratzman.spotify.SpotifyRestAction
@@ -19,9 +19,8 @@ public data class SimpleArtist(
     override val href: String,
     override val id: String,
     override val uri: SpotifyUri,
-
     val name: String? = null,
-    val type: String
+    val type: String,
 ) : CoreObject() {
     /**
      * Converts this [SimpleArtist] into a full [Artist] object
@@ -56,16 +55,17 @@ public data class Artist(
     override val href: String,
     override val id: String,
     override val uri: ArtistUri,
-
     val followers: Followers = Followers(null, -1),
     val genres: List<String> = emptyList(),
     val images: List<SpotifyImage>? = null,
     val name: String? = null,
     val popularity: Double = -1.0,
-    val type: String
+    val type: String,
 ) : CoreObject() {
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = listOf(this)
 }
 
 @Serializable
-internal data class ArtistList(val artists: List<Artist?>)
+internal data class ArtistList(
+    val artists: List<Artist?>,
+)

@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
 package com.adamratzman.spotify.priv
@@ -14,23 +14,32 @@ import kotlin.test.assertTrue
 
 class ClientPersonalizationApiTest : AbstractTest<SpotifyClientApi>() {
     @Test
-    fun testGetTopArtists(): TestResult = runTestOnDefaultDispatcher {
-        buildApi<SpotifyClientApi>(::testGetTopArtists.name)
-        if (!isApiInitialized()) return@runTestOnDefaultDispatcher
+    fun testGetTopArtists(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi<SpotifyClientApi>(::testGetTopArtists.name)
+            if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
-        assertTrue(
-            api.personalization.getTopArtists(
-                5,
-                timeRange = ClientPersonalizationApi.TimeRange.MediumTerm
-            ).items.isNotEmpty()
-        )
-    }
+            assertTrue(
+                api.personalization
+                    .getTopArtists(
+                        5,
+                        timeRange = ClientPersonalizationApi.TimeRange.MediumTerm,
+                    ).items
+                    .isNotEmpty(),
+            )
+        }
 
     @Test
-    fun testGetTopTracks(): TestResult = runTestOnDefaultDispatcher {
-        buildApi<SpotifyClientApi>(::testGetTopTracks.name)
-        if (!isApiInitialized()) return@runTestOnDefaultDispatcher
+    fun testGetTopTracks(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi<SpotifyClientApi>(::testGetTopTracks.name)
+            if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
-        assertTrue(api.personalization.getTopTracks(5).items.isNotEmpty())
-    }
+            assertTrue(
+                api.personalization
+                    .getTopTracks(5)
+                    .items
+                    .isNotEmpty(),
+            )
+        }
 }

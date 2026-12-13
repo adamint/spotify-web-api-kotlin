@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify
 
 /**
@@ -10,7 +10,9 @@ package com.adamratzman.spotify
  *
  * @param uri The scope id
  */
-public enum class SpotifyScope(public val uri: String) {
+public enum class SpotifyScope(
+    public val uri: String,
+) {
     /**
      * Remote control playback of Spotify. This scope is currently available to Spotify iOS and Android App Remote SDKs.
      *
@@ -142,5 +144,5 @@ public enum class SpotifyScope(public val uri: String) {
      *
      * **Visible to users**: Access your recently played items.
      */
-    UserReadRecentlyPlayed("user-read-recently-played");
+    UserReadRecentlyPlayed("user-read-recently-played"),
 }

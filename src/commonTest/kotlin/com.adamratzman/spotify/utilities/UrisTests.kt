@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.utilities
 
 import com.adamratzman.spotify.models.AlbumUri
@@ -78,22 +78,22 @@ class UrisTests {
 
         assertEquals(
             "spotify:track:1Z9UVqWuRJ7zToOiVnlXRO",
-            SpotifyTrackUri("spotify:track:1Z9UVqWuRJ7zToOiVnlXRO").uri
+            SpotifyTrackUri("spotify:track:1Z9UVqWuRJ7zToOiVnlXRO").uri,
         )
 
         assertEquals(
             "1Z9UVqWuRJ7zToOiVnlXRO",
-            SpotifyTrackUri("spotify:track:1Z9UVqWuRJ7zToOiVnlXRO").id
+            SpotifyTrackUri("spotify:track:1Z9UVqWuRJ7zToOiVnlXRO").id,
         )
 
         assertEquals(
             "spotify:track:1Z9UVqWuRJ7zToOiVnlXRO",
-            SpotifyTrackUri("1Z9UVqWuRJ7zToOiVnlXRO").uri
+            SpotifyTrackUri("1Z9UVqWuRJ7zToOiVnlXRO").uri,
         )
 
         assertEquals(
             "1Z9UVqWuRJ7zToOiVnlXRO",
-            SpotifyTrackUri("1Z9UVqWuRJ7zToOiVnlXRO").id
+            SpotifyTrackUri("1Z9UVqWuRJ7zToOiVnlXRO").id,
         )
     }
 
@@ -117,12 +117,12 @@ class UrisTests {
 
         assertEquals(
             "spotify:local:artist:album:name:id",
-            LocalTrackUri("spotify:local:artist:album:name:id").uri
+            LocalTrackUri("spotify:local:artist:album:name:id").uri,
         )
 
         assertEquals(
             "artist:album:name:id",
-            LocalTrackUri("spotify:local:artist:album:name:id").id
+            LocalTrackUri("spotify:local:artist:album:name:id").id,
         )
     }
 
@@ -143,20 +143,20 @@ class UrisTests {
         val trackUri = PlayableUri("spotify:track:1Z9UVqWuRJ7zToOiVnlXRO")
         assertEquals(
             SpotifyTrackUri::class,
-            trackUri::class
+            trackUri::class,
         )
         assertEquals(
             "spotify:track:1Z9UVqWuRJ7zToOiVnlXRO",
-            trackUri.uri
+            trackUri.uri,
         )
         assertEquals(
             "1Z9UVqWuRJ7zToOiVnlXRO",
-            trackUri.id
+            trackUri.id,
         )
 
         assertEquals(
             SpotifyTrackUri::class,
-            trackUri::class
+            trackUri::class,
         )
     }
 
@@ -180,52 +180,52 @@ class UrisTests {
 
         assertEquals(
             "spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83",
-            UserUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83").uri
+            UserUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83").uri,
         )
 
         assertEquals(
             "spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83",
-            SpotifyUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83").uri
+            SpotifyUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83").uri,
         )
 
         assertEquals(
             UserUri::class,
-            SpotifyUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83")::class
+            SpotifyUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83")::class,
         )
 
         assertEquals(
             "7r7uq6qxa4ymx3wnjd9mm6i83",
-            UserUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83").id
+            UserUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83").id,
         )
 
         assertEquals(
             "spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83",
-            UserUri("7r7uq6qxa4ymx3wnjd9mm6i83").uri
+            UserUri("7r7uq6qxa4ymx3wnjd9mm6i83").uri,
         )
 
         assertEquals(
             "7r7uq6qxa4ymx3wnjd9mm6i83",
-            UserUri("7r7uq6qxa4ymx3wnjd9mm6i83").id
+            UserUri("7r7uq6qxa4ymx3wnjd9mm6i83").id,
         )
 
         assertEquals(
             "spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83",
-            UserUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83:playlist:66wcLiS5R50akaQ3onDyZd").uri
+            UserUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83:playlist:66wcLiS5R50akaQ3onDyZd").uri,
         )
 
         assertEquals(
             "7r7uq6qxa4ymx3wnjd9mm6i83",
-            UserUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83:playlist:66wcLiS5R50akaQ3onDyZd").id
+            UserUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83:playlist:66wcLiS5R50akaQ3onDyZd").id,
         )
 
         assertEquals(
             "spotify:user:",
-            UserUri("spotify:user:").uri
+            UserUri("spotify:user:").uri,
         )
 
         assertEquals(
             "",
-            UserUri("spotify:user:").id
+            UserUri("spotify:user:").id,
         )
     }
 
@@ -257,22 +257,22 @@ class UrisTests {
 
         assertEquals(
             "spotify:user:adamratzman1:collection",
-            UserCollectionUri("spotify:user:adamratzman1:collection").uri
+            UserCollectionUri("spotify:user:adamratzman1:collection").uri,
         )
 
         assertEquals(
             "spotify:user:adamratzman1:collection",
-            UserCollectionUri("spotify:user:adamratzman1:collection").uri
+            UserCollectionUri("spotify:user:adamratzman1:collection").uri,
         )
 
         assertEquals(
             UserCollectionUri::class,
-            SpotifyUri("spotify:user:adamratzman1:collection")::class
+            SpotifyUri("spotify:user:adamratzman1:collection")::class,
         )
 
         assertEquals(
             "collection",
-            UserCollectionUri("spotify:user:adamratzman1:collection").id
+            UserCollectionUri("spotify:user:adamratzman1:collection").id,
         )
     }
 
@@ -296,32 +296,32 @@ class UrisTests {
 
         assertEquals(
             "spotify:playlist:66wcLiS5R50akaQ3onDyZd",
-            PlaylistUri("spotify:playlist:66wcLiS5R50akaQ3onDyZd").uri
+            PlaylistUri("spotify:playlist:66wcLiS5R50akaQ3onDyZd").uri,
         )
 
         assertEquals(
             "66wcLiS5R50akaQ3onDyZd",
-            PlaylistUri("spotify:playlist:66wcLiS5R50akaQ3onDyZd").id
+            PlaylistUri("spotify:playlist:66wcLiS5R50akaQ3onDyZd").id,
         )
 
         assertEquals(
             "spotify:playlist:66wcLiS5R50akaQ3onDyZd",
-            PlaylistUri("66wcLiS5R50akaQ3onDyZd").uri
+            PlaylistUri("66wcLiS5R50akaQ3onDyZd").uri,
         )
 
         assertEquals(
             "66wcLiS5R50akaQ3onDyZd",
-            PlaylistUri("66wcLiS5R50akaQ3onDyZd").id
+            PlaylistUri("66wcLiS5R50akaQ3onDyZd").id,
         )
 
         assertEquals(
             "spotify:playlist:66wcLiS5R50akaQ3onDyZd",
-            PlaylistUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83:playlist:66wcLiS5R50akaQ3onDyZd").uri
+            PlaylistUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83:playlist:66wcLiS5R50akaQ3onDyZd").uri,
         )
 
         assertEquals(
             "66wcLiS5R50akaQ3onDyZd",
-            PlaylistUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83:playlist:66wcLiS5R50akaQ3onDyZd").id
+            PlaylistUri("spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83:playlist:66wcLiS5R50akaQ3onDyZd").id,
         )
     }
 
@@ -345,22 +345,22 @@ class UrisTests {
 
         assertEquals(
             "spotify:album:0W0ag2P4h1Fmp7PnGJVvIJ",
-            AlbumUri("spotify:album:0W0ag2P4h1Fmp7PnGJVvIJ").uri
+            AlbumUri("spotify:album:0W0ag2P4h1Fmp7PnGJVvIJ").uri,
         )
 
         assertEquals(
             "0W0ag2P4h1Fmp7PnGJVvIJ",
-            AlbumUri("spotify:album:0W0ag2P4h1Fmp7PnGJVvIJ").id
+            AlbumUri("spotify:album:0W0ag2P4h1Fmp7PnGJVvIJ").id,
         )
 
         assertEquals(
             "spotify:album:0W0ag2P4h1Fmp7PnGJVvIJ",
-            AlbumUri("0W0ag2P4h1Fmp7PnGJVvIJ").uri
+            AlbumUri("0W0ag2P4h1Fmp7PnGJVvIJ").uri,
         )
 
         assertEquals(
             "0W0ag2P4h1Fmp7PnGJVvIJ",
-            AlbumUri("0W0ag2P4h1Fmp7PnGJVvIJ").id
+            AlbumUri("0W0ag2P4h1Fmp7PnGJVvIJ").id,
         )
     }
 
@@ -384,22 +384,22 @@ class UrisTests {
 
         assertEquals(
             "spotify:artist:1XLjkBxFokuDTlHt0mQkRe",
-            ArtistUri("spotify:artist:1XLjkBxFokuDTlHt0mQkRe").uri
+            ArtistUri("spotify:artist:1XLjkBxFokuDTlHt0mQkRe").uri,
         )
 
         assertEquals(
             "1XLjkBxFokuDTlHt0mQkRe",
-            ArtistUri("spotify:artist:1XLjkBxFokuDTlHt0mQkRe").id
+            ArtistUri("spotify:artist:1XLjkBxFokuDTlHt0mQkRe").id,
         )
 
         assertEquals(
             "spotify:artist:1XLjkBxFokuDTlHt0mQkRe",
-            ArtistUri("1XLjkBxFokuDTlHt0mQkRe").uri
+            ArtistUri("1XLjkBxFokuDTlHt0mQkRe").uri,
         )
 
         assertEquals(
             "1XLjkBxFokuDTlHt0mQkRe",
-            ArtistUri("1XLjkBxFokuDTlHt0mQkRe").id
+            ArtistUri("1XLjkBxFokuDTlHt0mQkRe").id,
         )
     }
 
@@ -428,14 +428,14 @@ class UrisTests {
         assertStringUriSerializer(
             "LocalTrackUri",
             LocalTrackUriSerializer,
-            LocalTrackUri("spotify:local:artist:album:track:180")
+            LocalTrackUri("spotify:local:artist:album:track:180"),
         )
         assertStringUriSerializer("EpisodeUri", EpisodeUriSerializer, EpisodeUri("episode-id"))
         assertStringUriSerializer("ShowUri", ShowUriSerializer, ShowUri("show-id"))
         assertStringUriSerializer(
             "UserCollectionUri",
             UserCollectionUriSerializer,
-            UserCollectionUri("spotify:user:adamratzman1:collection")
+            UserCollectionUri("spotify:user:adamratzman1:collection"),
         )
     }
 
@@ -444,7 +444,11 @@ class UrisTests {
         assertStringUriSerializer("ContextUri", ContextUriSerializer, AlbumUri("album-id"))
     }
 
-    private fun <T : ISpotifyUri> assertStringUriSerializer(name: String, serializer: KSerializer<T>, value: T) {
+    private fun <T : ISpotifyUri> assertStringUriSerializer(
+        name: String,
+        serializer: KSerializer<T>,
+        value: T,
+    ) {
         assertEquals(name, serializer.descriptor.serialName)
         assertEquals(PrimitiveKind.STRING, serializer.descriptor.kind, name)
         assertEquals("\"${value.uri}\"", Json.encodeToString(serializer, value), name)
@@ -456,21 +460,21 @@ class UrisTests {
             Json.decodeFromString(SpotifyUri.serializer(), "\"spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83\"")
         assertEquals(
             UserUri::class,
-            spotifyUri::class
+            spotifyUri::class,
         )
         assertEquals(
             "spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83",
-            spotifyUri.uri
+            spotifyUri.uri,
         )
         assertEquals(
             "\"spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83\"",
-            Json.encodeToString(SpotifyUri.serializer(), spotifyUri)
+            Json.encodeToString(SpotifyUri.serializer(), spotifyUri),
         )
 
         val userUri = Json.decodeFromString(UserUri.serializer(), "\"spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83\"")
         assertEquals(
             "spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83",
-            userUri.uri
+            userUri.uri,
         )
 
         assertFailsWith<SpotifyUriException> {
@@ -479,7 +483,7 @@ class UrisTests {
 
         assertEquals(
             "spotify:user:7r7uq6qxa4ymx3wnjd9mm6i83",
-            userUri.uri
+            userUri.uri,
         )
     }
 

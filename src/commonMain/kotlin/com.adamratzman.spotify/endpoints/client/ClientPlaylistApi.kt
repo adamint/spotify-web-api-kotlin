@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.client
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -23,6 +23,7 @@ import com.adamratzman.spotify.utils.convertLocalImagePathToBufferedImage
 import com.adamratzman.spotify.utils.convertUrlPathToBufferedImage
 import com.adamratzman.spotify.utils.encodeUrl
 import com.adamratzman.spotify.utils.jsonMap
+import korlibs.io.file.VfsFile
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -30,14 +31,15 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import korlibs.io.file.VfsFile
 
 /**
  * Endpoints for retrieving information about a user’s playlists and for managing a user’s playlists.
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/playlists/)**
  */
-public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
+public class ClientPlaylistApi(
+    api: GenericSpotifyApi,
+) : PlaylistApi(api) {
     /**
      * Create a playlist for the current Spotify user by default. (The playlist will be empty until you add playables.)
      *
@@ -64,14 +66,16 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         description: String? = null,
         public: Boolean? = null,
         collaborative: Boolean? = null,
-        user: String? = null
+        user: String? = null,
     ): Playlist {
         require(collaborative != true || public == false) { "Collaborative playlists require public = false." }
         if (public == null || public) {
             requireScopes(SpotifyScope.PlaylistModifyPublic)
         } else if (collaborative == null || !collaborative) {
             requireScopes(SpotifyScope.PlaylistModifyPrivate)
-        } else if (collaborative) requireScopes(SpotifyScope.PlaylistModifyPublic, SpotifyScope.PlaylistModifyPrivate)
+        } else if (collaborative) {
+            requireScopes(SpotifyScope.PlaylistModifyPublic, SpotifyScope.PlaylistModifyPrivate)
+        }
 
         if (name.isEmpty()) throw BadRequestException(ErrorObject(400, "Name cannot be empty"))
         val body = jsonMap()
@@ -80,11 +84,12 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         if (public != null) body += buildJsonObject { put("public", public) }
         if (collaborative != null) body += buildJsonObject { put("collaborative", collaborative) }
 
-        val endpoint = if (user == null) {
-            endpointBuilder("/me/playlists")
-        } else {
-            endpointBuilder("/users/${UserUri(user).id.encodeUrl()}/playlists")
-        }
+        val endpoint =
+            if (user == null) {
+                endpointBuilder("/me/playlists")
+            } else {
+                endpointBuilder("/users/${UserUri(user).id.encodeUrl()}/playlists")
+            }
 
         return post(endpoint.toString(), body.mapToJsonString()).toObject(Playlist.serializer(), api, json)
     }
@@ -108,9 +113,8 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
     public suspend fun addPlayableToClientPlaylist(
         playlist: String,
         playable: PlayableUri,
-        position: Int? = null
-    ): Unit =
-        addPlayablesToClientPlaylist(playlist, playable, position = position)
+        position: Int? = null,
+    ): Unit = addPlayablesToClientPlaylist(playlist, playable, position = position)
 
     /**
      * Add a [Playable] to a user’s playlist.
@@ -132,7 +136,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
     public suspend fun addPlayablesToClientPlaylist(
         playlist: String,
         vararg playables: PlayableUri,
-        position: Int? = null
+        position: Int? = null,
     ) {
         addPlaylistItems(playlist, playables, position)
     }
@@ -144,11 +148,16 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
     public suspend fun addPlayablesToClientPlaylistWithSnapshot(
         playlist: String,
         vararg playables: PlayableUri,
-        position: Int? = null
-    ): PlaylistSnapshot = addPlaylistItems(playlist, playables, position)
-        .toObject(PlaylistSnapshot.serializer(), api, json)
+        position: Int? = null,
+    ): PlaylistSnapshot =
+        addPlaylistItems(playlist, playables, position)
+            .toObject(PlaylistSnapshot.serializer(), api, json)
 
-    private suspend fun addPlaylistItems(playlist: String, playables: Array<out PlayableUri>, position: Int?): String {
+    private suspend fun addPlaylistItems(
+        playlist: String,
+        playables: Array<out PlayableUri>,
+        position: Int?,
+    ): String {
         requireScopes(SpotifyScope.PlaylistModifyPublic, SpotifyScope.PlaylistModifyPrivate, anyOf = true)
         checkBulkRequesting(100, playables.size)
         requireNoLocalPlaylistItems(playables)
@@ -161,7 +170,10 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         }.last()
     }
 
-    private fun playlistItemsBody(playables: List<PlayableUri>, position: Int? = null): String =
+    private fun playlistItemsBody(
+        playables: List<PlayableUri>,
+        position: Int? = null,
+    ): String =
         buildJsonObject {
             put("uris", JsonArray(playables.map { JsonPrimitive(it.uri) }))
             if (position != null) put("position", position)
@@ -194,7 +206,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         name: String? = null,
         public: Boolean? = null,
         collaborative: Boolean? = null,
-        description: String? = null
+        description: String? = null,
     ) {
         requireScopes(SpotifyScope.PlaylistModifyPublic, SpotifyScope.PlaylistModifyPrivate, anyOf = true)
 
@@ -225,7 +237,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
      */
     public suspend fun getClientPlaylists(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
-        offset: Int? = null
+        offset: Int? = null,
     ): PagingObject<SimplePlaylist> {
         require(!(limit != null && limit !in 1..50)) { "Limit must be between 1 and 50. Provided $limit" }
         require(!(offset != null && offset !in 0..100000)) { "Offset must be between 0 and 100,000. Provided $limit" }
@@ -290,7 +302,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         reorderRangeStart: Int,
         reorderRangeLength: Int? = null,
         insertionPoint: Int,
-        snapshotId: String? = null
+        snapshotId: String? = null,
     ): PlaylistSnapshot {
         requireScopes(SpotifyScope.PlaylistModifyPublic, SpotifyScope.PlaylistModifyPrivate, anyOf = true)
 
@@ -302,7 +314,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
 
         return put(
             endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").toString(),
-            body.mapToJsonString()
+            body.mapToJsonString(),
         ).toObject(PlaylistSnapshot.serializer(), api, json)
     }
 
@@ -322,7 +334,10 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
      *
      * @throws BadRequestException if playlist is not found or illegal playables are provided
      */
-    public suspend fun setClientPlaylistPlayables(playlist: String, vararg playables: PlayableUri) {
+    public suspend fun setClientPlaylistPlayables(
+        playlist: String,
+        vararg playables: PlayableUri,
+    ) {
         requireScopes(SpotifyScope.PlaylistModifyPublic, SpotifyScope.PlaylistModifyPrivate, anyOf = true)
         if (playables.isNotEmpty()) checkBulkRequesting(100, playables.size)
         requireNoLocalPlaylistItems(playables)
@@ -349,8 +364,10 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
      *
      * @throws BadRequestException if playlist is not found or illegal playables are provided
      */
-    public suspend fun replaceClientPlaylistPlayables(playlist: String, vararg playables: PlayableUri): Unit =
-        setClientPlaylistPlayables(playlist, *playables)
+    public suspend fun replaceClientPlaylistPlayables(
+        playlist: String,
+        vararg playables: PlayableUri,
+    ): Unit = setClientPlaylistPlayables(playlist, *playables)
 
     /**
      * Remove all the playables in a playlist
@@ -392,22 +409,23 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         imageFile: VfsFile? = null,
         image: BufferedImage? = null,
         imageData: String? = null,
-        imageUrl: String? = null
+        imageUrl: String? = null,
     ) {
         requireScopes(SpotifyScope.UgcImageUpload)
         requireScopes(SpotifyScope.PlaylistModifyPublic, SpotifyScope.PlaylistModifyPrivate, anyOf = true)
 
-        val data = imageData ?: when {
-            image != null -> convertBufferedImageToBase64JpegString(image)
-            imageFile != null -> convertBufferedImageToBase64JpegString(convertFileToBufferedImage(imageFile))
-            imageUrl != null -> convertBufferedImageToBase64JpegString(convertUrlPathToBufferedImage(imageUrl))
-            imagePath != null -> convertBufferedImageToBase64JpegString(convertLocalImagePathToBufferedImage(imagePath))
-            else -> throw IllegalArgumentException("No cover image was specified")
-        }
+        val data =
+            imageData ?: when {
+                image != null -> convertBufferedImageToBase64JpegString(image)
+                imageFile != null -> convertBufferedImageToBase64JpegString(convertFileToBufferedImage(imageFile))
+                imageUrl != null -> convertBufferedImageToBase64JpegString(convertUrlPathToBufferedImage(imageUrl))
+                imagePath != null -> convertBufferedImageToBase64JpegString(convertLocalImagePathToBufferedImage(imagePath))
+                else -> throw IllegalArgumentException("No cover image was specified")
+            }
         put(
             endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/images").toString(),
             data,
-            contentType = "image/jpeg"
+            contentType = "image/jpeg",
         )
     }
 
@@ -424,12 +442,15 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
      * @param positions Ignored by Spotify.
      * @param snapshotId The playlist snapshot against which to apply this action. **recommended to have**
      */
-    @Deprecated("Spotify ignores positions and removes all occurrences. Use the overload without positions.", level = DeprecationLevel.WARNING)
+    @Deprecated(
+        "Spotify ignores positions and removes all occurrences. Use the overload without positions.",
+        level = DeprecationLevel.WARNING,
+    )
     public suspend fun removePlayableFromClientPlaylist(
         playlist: String,
         playable: PlayableUri,
         positions: SpotifyPlayablePositions,
-        snapshotId: String? = null
+        snapshotId: String? = null,
     ): PlaylistSnapshot = removePlayablesFromClientPlaylist(playlist, playable to positions, snapshotId = snapshotId)
 
     /**
@@ -447,7 +468,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
     public suspend fun removePlayableFromClientPlaylist(
         playlist: String,
         playable: PlayableUri,
-        snapshotId: String? = null
+        snapshotId: String? = null,
     ): PlaylistSnapshot = removePlayablesFromClientPlaylist(playlist, playable, snapshotId = snapshotId)
 
     /**
@@ -465,7 +486,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
     public suspend fun removePlayablesFromClientPlaylist(
         playlist: String,
         vararg playables: PlayableUri,
-        snapshotId: String? = null
+        snapshotId: String? = null,
     ): PlaylistSnapshot = removePlaylistPlayablesImpl(playlist, playables.map { it to null }.toTypedArray(), snapshotId)
 
     /**
@@ -481,50 +502,59 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
      * @param playables An array of [Pair]s of playable URIs and ignored positions. Maximum **100**.
      * @param snapshotId The playlist snapshot against which to apply this action. **recommended to have**
      */
-    @Deprecated("Spotify ignores positions and removes all occurrences. Use the overload that takes playable URIs.", level = DeprecationLevel.WARNING)
+    @Deprecated(
+        "Spotify ignores positions and removes all occurrences. Use the overload that takes playable URIs.",
+        level = DeprecationLevel.WARNING,
+    )
     public suspend fun removePlayablesFromClientPlaylist(
         playlist: String,
         vararg playables: Pair<PlayableUri, SpotifyPlayablePositions>,
-        snapshotId: String? = null
+        snapshotId: String? = null,
     ): PlaylistSnapshot = removePlaylistPlayablesImpl(playlist, playables.toList().toTypedArray(), snapshotId)
 
     private suspend fun removePlaylistPlayablesImpl(
         playlist: String,
         playables: Array<Pair<PlayableUri, SpotifyPlayablePositions?>>,
-        snapshotId: String?
+        snapshotId: String?,
     ): PlaylistSnapshot {
         requireScopes(SpotifyScope.PlaylistModifyPublic, SpotifyScope.PlaylistModifyPrivate, anyOf = true)
         checkBulkRequesting(100, playables.size)
-        if (snapshotId != null && playables.size > 100) throw BadRequestException("You cannot provide both the snapshot id and attempt bulk requesting")
+        if (snapshotId != null &&
+            playables.size > 100
+        ) {
+            throw BadRequestException("You cannot provide both the snapshot id and attempt bulk requesting")
+        }
 
         return bulkStatefulRequest(100, playables.toList()) { chunk ->
             val body = jsonMap()
             if (snapshotId != null) body += buildJsonObject { put("snapshot_id", snapshotId) }
-            body += buildJsonObject {
-                put(
-                    "items",
-                    JsonArray(
-                        chunk.map { (playable, positions) ->
-                            val json = jsonMap()
-                            json += buildJsonObject { put("uri", playable.uri) }
-                            if (positions?.positions?.isNotEmpty() == true) {
-                                json += buildJsonObject {
-                                    put(
-                                        "positions",
-                                        JsonArray(
-                                            positions.positions.map(::JsonPrimitive)
-                                        )
-                                    )
+            body +=
+                buildJsonObject {
+                    put(
+                        "items",
+                        JsonArray(
+                            chunk.map { (playable, positions) ->
+                                val json = jsonMap()
+                                json += buildJsonObject { put("uri", playable.uri) }
+                                if (positions?.positions?.isNotEmpty() == true) {
+                                    json +=
+                                        buildJsonObject {
+                                            put(
+                                                "positions",
+                                                JsonArray(
+                                                    positions.positions.map(::JsonPrimitive),
+                                                ),
+                                            )
+                                        }
                                 }
-                            }
-                            JsonObject(json)
-                        }
+                                JsonObject(json)
+                            },
+                        ),
                     )
-                )
-            }
+                }
             delete(
                 endpointBuilder("/playlists/${PlaylistUri(playlist).id}/items").toString(),
-                body = body.mapToJsonString()
+                body = body.mapToJsonString(),
             ).toObject(PlaylistSnapshot.serializer(), api, json)
         }.last()
     }
@@ -536,11 +566,15 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
  * @param snapshotId The playlist state identifier
  */
 @Serializable
-public data class PlaylistSnapshot(@SerialName("snapshot_id") val snapshotId: String)
+public data class PlaylistSnapshot(
+    @SerialName("snapshot_id") val snapshotId: String,
+)
 
 /**
  * Represents the positions inside a playlist's playables list of where to locate the playable
  *
  * @param positions Playable positions (zero-based)
  */
-public class SpotifyPlayablePositions(public vararg val positions: Int)
+public class SpotifyPlayablePositions(
+    public vararg val positions: Int,
+)

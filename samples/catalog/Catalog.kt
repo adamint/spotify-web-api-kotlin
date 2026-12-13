@@ -1,14 +1,19 @@
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.spotifyClientApi
 
-internal suspend fun browseCatalog(baseUrl: String, query: String): String? {
-    val api = spotifyClientApi {
-        authorization { token = Token("offline-sample-token", "Bearer", 3600) }
-        options {
-            proxyBaseUrl = baseUrl
-            automaticRefresh = false
-        }
-    }.build()
+internal suspend fun browseCatalog(
+    baseUrl: String,
+    query: String,
+): String? {
+    val api =
+        spotifyClientApi {
+            authorization { token = Token("offline-sample-token", "Bearer", 3600) }
+            options {
+                proxyBaseUrl = baseUrl
+                automaticRefresh = false
+            }
+        }.build()
     val first = api.search.searchArtist(query, limit = 1)
     val firstArtist = first.items.firstOrNull() ?: return null
     val artists = first.items + first.getNext()?.items.orEmpty()
