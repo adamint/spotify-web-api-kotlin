@@ -51,6 +51,8 @@ public data class PlayHistory(
  * @param isRestricted Whether controlling this device is restricted. At present
  * if this is “true” then no Web API commands will be accepted by this device.
  * @param name The name of the device.
+ * @param volumePercent The current volume, or null if unavailable.
+ * @param supportsVolume Whether the device supports setting its volume, when reported.
  *
  * @property type Device type, such as “Computer”, “Smartphone” or “Speaker”.
  */
@@ -62,7 +64,8 @@ public data class Device(
     @SerialName("is_restricted") val isRestricted: Boolean,
     val name: String,
     @SerialName("type") val typeString: String,
-    @SerialName("volume_percent") val volumePercent: Int
+    @SerialName("volume_percent") val volumePercent: Int? = null,
+    @SerialName("supports_volume") val supportsVolume: Boolean? = null
 ) : IdentifiableNullable() {
     val type: DeviceType get() = DeviceType.entries.first { it.identifier.equals(typeString, true) }
 
@@ -101,6 +104,8 @@ public enum class DeviceType(public val identifier: String) {
  * @param context A Context Object. Can be null (e.g. If private session is enabled this will be null).
  * *Note*: this will likely be null when playing the first track in a playlist or show context.
  * @param shuffleState If shuffle is on or off
+ * @param smartShuffle Whether Smart Shuffle is enabled, when reported.
+ * @param actions Playback restrictions reported for the current context.
  *
  * @property repeatState If and how the playback is repeating
  */
@@ -115,8 +120,14 @@ public data class CurrentlyPlayingContext(
     val item: Playable? = null,
     @SerialName("shuffle_state") val shuffleState: Boolean,
     @SerialName("repeat_state") val repeatStateString: String,
-    val context: SpotifyContext? = null
+    val context: SpotifyContext? = null,
+    @SerialName("smart_shuffle") val smartShuffle: Boolean? = null,
+    @SerialName("currently_playing_type") private val currentlyPlayingTypeString: String? = null,
+    val actions: PlaybackActions? = null
 ) {
+    val currentlyPlayingType: CurrentlyPlayingType
+        get() = currentlyPlayingTypeString.toCurrentlyPlayingType()
+
     val repeatState: ClientPlayerApi.PlayerRepeatState
         get() = ClientPlayerApi.PlayerRepeatState.entries.toTypedArray().match(repeatStateString)!!
 }
@@ -146,25 +157,28 @@ public data class CurrentlyPlayingObject(
     val actions: PlaybackActions
 ) {
     val currentlyPlayingType: CurrentlyPlayingType
-        get() = CurrentlyPlayingType.entries.toTypedArray().match(currentlyPlayingTypeString)!!
+        get() = currentlyPlayingTypeString.toCurrentlyPlayingType()
 }
+
+private fun String?.toCurrentlyPlayingType(): CurrentlyPlayingType =
+    CurrentlyPlayingType.entries.firstOrNull { it.identifier.equals(this, ignoreCase = true) }
+        ?: CurrentlyPlayingType.Unknown
 
 /**
  * List of playback actions (pause, resume, etc) which a user is disallowed or allowed to do. Playback actions
  * NOT in [disallows] are allowed.
  *
- * @property disallows A list of [DisallowablePlaybackAction] that have an explicit setting
+ * @property disallows Explicit settings for recognized actions. [disallowsString] also retains unrecognized keys.
  */
 @Serializable
 public data class PlaybackActions(
-    @SerialName("disallows") val disallowsString: Map<String, Boolean?>
+    @SerialName("disallows") val disallowsString: Map<String, Boolean?> = emptyMap()
 ) {
     val disallows: List<DisallowablePlaybackAction>
-        get() = disallowsString.map {
-            DisallowablePlaybackAction(
-                PlaybackAction.entries.toTypedArray().match(it.key)!!,
-                it.value ?: false
-            )
+        get() = disallowsString.mapNotNull { (key, disallowed) ->
+            PlaybackAction.entries.firstOrNull { it.retrieveIdentifier().equals(key, ignoreCase = true) }?.let {
+                DisallowablePlaybackAction(it, disallowed ?: false)
+            }
         }
 }
 

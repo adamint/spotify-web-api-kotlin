@@ -1,6 +1,8 @@
 /* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
 package com.adamratzman.spotify.endpoints.pub
 
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
+
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.http.SpotifyEndpoint
@@ -29,16 +31,20 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return [Artist] if valid artist id is provided, otherwise null
      */
-    public suspend fun getArtist(artist: String): Artist? = catch {
+    public suspend fun getArtist(artist: String): Artist? = catch { fetchArtist(artist) }
+
+    private suspend fun fetchArtist(artist: String): Artist =
         get(endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}").toString()).toObject(
             Artist.serializer(),
             api,
             json
         )
-    }
 
     /**
      * Get Spotify catalog information for several artists based on their Spotify IDs. **Artists not found are returned as null inside the ordered list**
+     *
+     * Batch lookup is available again on the Personal tier since December 2026. On a batch 403 or 404,
+     * the SDK fetches artists individually.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/artists/get-several-artists/)**
      *
@@ -51,12 +57,14 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         checkBulkRequesting(50, artists.size)
 
         return bulkStatelessRequest(50, artists.toList()) { chunk ->
-            get(
-                endpointBuilder("/artists").with(
-                    "ids",
-                    chunk.joinToString(",") { ArtistUri(it).id.encodeUrl() }
-                ).toString()
-            ).toObject(ArtistList.serializer(), api, json).artists
+            fetchCatalogBatch(chunk, ::fetchArtist) {
+                get(
+                    endpointBuilder("/artists").with(
+                        "ids",
+                        chunk.joinToString(",") { ArtistUri(it).id.encodeUrl() }
+                    ).toString()
+                ).toObject(ArtistList.serializer(), api, json).artists
+            }
         }.flatten()
     }
 
@@ -67,7 +75,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @param artist The artist id or uri
      * @param market Supply this parameter to limit the response to one particular geographical market.
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit The number of objects to return (0–10). Omit to use Spotify's default of 5.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      * @param include List of keywords that will be used to filter the response. If not supplied, all album groups will be returned.
      *
@@ -76,17 +84,18 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      */
     public suspend fun getArtistAlbums(
         artist: String,
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = null,
         offset: Int? = null,
         market: Market? = null,
         vararg include: AlbumInclusionStrategy
-    ): PagingObject<SimpleAlbum> = get(
-        endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/albums").with("limit", limit).with(
-            "offset",
-            offset
-        ).with("market", market?.getSpotifyId())
-            .with("include_groups", include.joinToString(",") { it.keyword }).toString()
-    ).toNonNullablePagingObject(SimpleAlbum.serializer(), null, api, json)
+    ): PagingObject<SimpleAlbum> {
+        require(limit == null || limit in 0..10) { "Artist albums limit must be between 0 and 10." }
+        return get(
+            endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/albums").with("limit", limit)
+                .with("offset", offset).with("market", market?.getSpotifyId())
+                .with("include_groups", include.joinToString(",") { it.keyword }).toString()
+        ).toNonNullablePagingObject(SimpleAlbum.serializer(), null, api, json)
+    }
 
     /**
      * Describes object types to include when finding albums
@@ -104,6 +113,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Get Spotify catalog information about an artist’s top tracks **by country**.
+     * Unavailable on the Personal tier since February 2026. There is no replacement on that tier.
      *
      * Contains only up to **10** tracks with *no* [CursorBasedPagingObject] to go between top track pages. Thus, only the top
      * 10 are exposed
@@ -116,6 +126,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @throws BadRequestException if tracks are not available in the specified [Market] or the [artist] is not found
      * @return List of the top [Track]s of an artist in the given market
      */
+    @Deprecated("Not available on Spotify's Personal tier since February 2026; no replacement.")
     public suspend fun getArtistTopTracks(artist: String, market: Market = Market.US): List<Track> = get(
         endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/top-tracks").with(
             "market",
@@ -125,6 +136,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Get Spotify catalog information about artists similar to a given artist.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      * Similarity is based on analysis of the Spotify community’s listening history.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/artists/get-related-artists/)**
@@ -134,6 +146,7 @@ public class ArtistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @throws BadRequestException if the [artist] is not found
      * @return List of *never-null*, but possibly empty [Artist]s representing similar artists
      */
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
     public suspend fun getRelatedArtists(artist: String): List<Artist> =
         get(endpointBuilder("/artists/${ArtistUri(artist).id.encodeUrl()}/related-artists").toString())
             .toObject(ArtistList.serializer(), api, json).artists.filterNotNull()

@@ -2,6 +2,7 @@
 package com.adamratzman.spotify.endpoints.pub
 
 import com.adamratzman.spotify.GenericSpotifyApi
+import com.adamratzman.spotify.SpotifyClientApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyScope
 import com.adamratzman.spotify.http.SpotifyEndpoint
@@ -9,6 +10,7 @@ import com.adamratzman.spotify.models.Artist
 import com.adamratzman.spotify.models.PagingObject
 import com.adamratzman.spotify.models.Playlist
 import com.adamratzman.spotify.models.SearchFilter
+import com.adamratzman.spotify.models.SearchFilterType
 import com.adamratzman.spotify.models.SimpleAlbum
 import com.adamratzman.spotify.models.SimpleAudiobook
 import com.adamratzman.spotify.models.SimpleEpisode
@@ -28,6 +30,9 @@ import com.adamratzman.spotify.utils.getSpotifyId
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
+
+private const val SEARCH_LANGUAGE_DEPRECATION =
+    "Spotify does not document a language parameter for search. Omit language; it is ignored."
 
 /**
  * Get Spotify catalog information about artists, albums, tracks or playlists that match a keyword string.
@@ -108,8 +113,8 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param searchTypes A list of item types to search across. Search results include hits from all the specified item types.
      * @param limit Maximum number of results to return. Omit it to use the access-tier default.
-    Personal default: 5; maximum: 10.
-    Business default: 20; maximum: 50.
+    Personal tier default: 5; maximum: 10.
+    Business tier default: 20; maximum: 50.
     Minimum: 1
     Note: The limit is applied within each type, not on the total response.
     For example, if the limit value is 3 and the type is artist,album, the response contains 3 artists and 3 albums.
@@ -123,10 +128,28 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     - Users can view the country that is associated with their account in the account settings. A user must grant access to the [SpotifyScope.UserReadPrivate] scope prior to when the access token is issued.
      **Note**: episodes will not be returned if this is NOT specified
      * @param includeExternal If true, the response will include any relevant audio content that is hosted externally. By default external content is filtered out from responses.
-     * @param bestMatch Whether to include Spotify's single best match alongside the per-type results.
+     * @param bestMatch Request at most one best match across all requested types, alongside the regular per-type
+     * results. Read it from [SpotifySearchResult.bestMatch]; each item includes its Spotify content type.
      *
-     * @throws IllegalArgumentException if no search types are provided, or if [SearchType.Episode] is provided but [market] is not
+     * @throws IllegalArgumentException if no search types are provided, the offset is outside `0..1000`,
+     * the limit is out of range,
+     * or episode search uses an app token without a [market].
      */
+    @Suppress("DEPRECATION")
+    public suspend fun search(
+        query: String,
+        vararg searchTypes: SearchType,
+        filters: List<SearchFilter> = listOf(),
+        limit: Int? = null,
+        offset: Int? = null,
+        market: Market? = null,
+        includeExternal: Boolean? = null,
+        bestMatch: Boolean = false
+    ): SpotifySearchResult =
+        search(query, *searchTypes, filters = filters, limit = limit, offset = offset, market = market,
+            includeExternal = includeExternal, language = null, bestMatch = bestMatch)
+
+    @Deprecated(SEARCH_LANGUAGE_DEPRECATION)
     public suspend fun search(
         query: String,
         vararg searchTypes: SearchType,
@@ -139,10 +162,6 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         bestMatch: Boolean = false
     ): SpotifySearchResult {
         require(searchTypes.isNotEmpty()) { "At least one search type must be provided" }
-        if (SearchType.Episode in searchTypes) {
-            requireNotNull(market) { "Market must be provided when SearchType.EPISODE is requested" }
-        }
-
         val jsonString =
             get(
                 build(
@@ -174,7 +193,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Personal tier: default 5, max 10. Business tier: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
@@ -182,6 +201,16 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @return [PagingObject] of full [Playlist] objects ordered by likelihood of correct match
      * @throws BadRequestException if filters are illegal or query is malformed
      */
+    @Suppress("DEPRECATION")
+    public suspend fun searchPlaylist(
+        query: String,
+        filters: List<SearchFilter> = listOf(),
+        limit: Int? = null,
+        offset: Int? = null,
+        market: Market? = null
+    ): PagingObject<SimplePlaylist> = searchPlaylist(query, filters, limit, offset, market, language = null)
+
+    @Deprecated(SEARCH_LANGUAGE_DEPRECATION)
     public suspend fun searchPlaylist(
         query: String,
         filters: List<SearchFilter> = listOf(),
@@ -200,7 +229,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Personal tier: default 5, max 10. Business tier: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
@@ -209,6 +238,16 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if filters are illegal or query is malformed
      */
+    @Suppress("DEPRECATION")
+    public suspend fun searchArtist(
+        query: String,
+        filters: List<SearchFilter> = listOf(),
+        limit: Int? = null,
+        offset: Int? = null,
+        market: Market? = null
+    ): PagingObject<Artist> = searchArtist(query, filters, limit, offset, market, language = null)
+
+    @Deprecated(SEARCH_LANGUAGE_DEPRECATION)
     public suspend fun searchArtist(
         query: String,
         filters: List<SearchFilter> = listOf(),
@@ -227,7 +266,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Personal tier: default 5, max 10. Business tier: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
@@ -236,6 +275,16 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if filters are illegal or query is malformed
      */
+    @Suppress("DEPRECATION")
+    public suspend fun searchAlbum(
+        query: String,
+        filters: List<SearchFilter> = listOf(),
+        limit: Int? = null,
+        offset: Int? = null,
+        market: Market? = null
+    ): PagingObject<SimpleAlbum> = searchAlbum(query, filters, limit, offset, market, language = null)
+
+    @Deprecated(SEARCH_LANGUAGE_DEPRECATION)
     public suspend fun searchAlbum(
         query: String,
         filters: List<SearchFilter> = listOf(),
@@ -254,7 +303,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Personal tier: default 5, max 10. Business tier: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
@@ -263,6 +312,16 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if filters are illegal or query is malformed
      */
+    @Suppress("DEPRECATION")
+    public suspend fun searchTrack(
+        query: String,
+        filters: List<SearchFilter> = listOf(),
+        limit: Int? = null,
+        offset: Int? = null,
+        market: Market? = null
+    ): PagingObject<Track> = searchTrack(query, filters, limit, offset, market, language = null)
+
+    @Deprecated(SEARCH_LANGUAGE_DEPRECATION)
     public suspend fun searchTrack(
         query: String,
         filters: List<SearchFilter> = listOf(),
@@ -281,7 +340,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Personal tier: default 5, max 10. Business tier: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
@@ -290,12 +349,22 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if filters are illegal or query is malformed
      */
+    @Suppress("DEPRECATION")
     public suspend fun searchShow(
         query: String,
         filters: List<SearchFilter> = listOf(),
         limit: Int? = null,
         offset: Int? = null,
-        market: Market,
+        market: Market? = null
+    ): PagingObject<SimpleShow> = searchShow(query, filters, limit, offset, market, language = null)
+
+    @Deprecated(SEARCH_LANGUAGE_DEPRECATION)
+    public suspend fun searchShow(
+        query: String,
+        filters: List<SearchFilter> = listOf(),
+        limit: Int? = null,
+        offset: Int? = null,
+        market: Market? = null,
         language: Language? = null
     ): PagingObject<SimpleShow> = get(build(query, market, limit, offset, filters, SearchType.Show, language = language))
         .toNonNullablePagingObject(SimpleShow.serializer(), "shows", api, json)
@@ -303,12 +372,14 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
      * Get Spotify Catalog information about episodes that match the keyword string. See [SearchApi.search] for more information
      *
+     * With a user token, omit the market to use the user's account country.
+     *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/search/search/)**
      *
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Personal tier: default 5, max 10. Business tier: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
@@ -322,16 +393,38 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         filters: List<SearchFilter> = listOf(),
         limit: Int? = null,
         offset: Int? = null,
-        market: Market,
-        language: Language? = null
-    ): PagingObject<SimpleEpisode> = get(build(query, market, limit, offset, filters, SearchType.Episode, language = language))
+        market: Market? = null
+    ): PagingObject<SimpleEpisode> = get(build(query, market, limit, offset, filters, SearchType.Episode))
         .toNonNullablePagingObject(SimpleEpisode.serializer(), "episodes", api, json)
+
+    @Deprecated(SEARCH_LANGUAGE_DEPRECATION)
+    @Suppress("UNUSED_PARAMETER")
+    public suspend fun searchEpisode(
+        query: String,
+        filters: List<SearchFilter> = listOf(),
+        limit: Int? = null,
+        offset: Int? = null,
+        market: Market?,
+        language: Language? = null
+    ): PagingObject<SimpleEpisode> = searchEpisode(query, filters, limit, offset, market)
 
     /**
      * Search the audiobook catalog. See [search] for query syntax and access-tier limits.
      *
+     * @param limit Results per type. Personal tier: default 5, max 10. Business tier: default 20, max 50. Minimum: 1.
+     *
      * [Spotify API reference](https://developer.spotify.com/personal/documentation/web-api/reference/search)
      */
+    @Suppress("DEPRECATION")
+    public suspend fun searchAudiobook(
+        query: String,
+        filters: List<SearchFilter> = listOf(),
+        limit: Int? = null,
+        offset: Int? = null,
+        market: Market? = null
+    ): PagingObject<SimpleAudiobook> = searchAudiobook(query, filters, limit, offset, market, language = null)
+
+    @Deprecated(SEARCH_LANGUAGE_DEPRECATION)
     public suspend fun searchAudiobook(
         query: String,
         filters: List<SearchFilter> = listOf(),
@@ -350,7 +443,7 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param query Search query keywords *without filters*.
      * @param filters Optional list of [SearchFilter] to apply to this search.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Results per type. Personal tier: default 5, max 10. Business tier: default 20, max 50. Minimum: 1.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @see [SearchApi.search]
@@ -362,15 +455,25 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         filters: List<SearchFilter> = listOf(),
         limit: Int? = null,
         offset: Int? = null,
-        market: Market,
-        language: Language? = null,
+        market: Market? = null,
         bestMatch: Boolean = false
     ): SpotifySearchResult =
-        search(
-            query, filters = filters, searchTypes = SearchType.entries.toTypedArray(),
-            limit = limit, offset = offset, market = market, language = language, bestMatch = bestMatch
-        )
+        search(query, *SearchType.entries.toTypedArray(), filters = filters,
+            limit = limit, offset = offset, market = market, bestMatch = bestMatch)
 
+    @Deprecated(SEARCH_LANGUAGE_DEPRECATION)
+    @Suppress("UNUSED_PARAMETER")
+    public suspend fun searchAllTypes(
+        query: String,
+        filters: List<SearchFilter> = listOf(),
+        limit: Int? = null,
+        offset: Int? = null,
+        market: Market?,
+        language: Language? = null,
+        bestMatch: Boolean = false
+    ): SpotifySearchResult = searchAllTypes(query, filters, limit, offset, market, bestMatch)
+
+    @Suppress("UNUSED_PARAMETER")
     protected fun build(
         query: String,
         market: Market?,
@@ -383,14 +486,23 @@ public open class SearchApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         bestMatch: Boolean = false
     ): String {
         require(limit == null || limit in 1..50) { "Limit must be between 1 and 50. Provided $limit" }
-        val queryString = if (filters.isEmpty()) query
-        else "$query ${filters.joinToString(" ") { "${it.filterType.id}:${it.filterValue}" }}"
+        require(offset == null || offset in 0..1000) { "Search offset must be between 0 and 1000." }
+        require(SearchType.Episode !in types || market != null || api is SpotifyClientApi) {
+            "Market must be provided when searching for episodes without a user token."
+        }
+
+        val filterString = filters.joinToString(" ") { filter ->
+            when (filter.filterType) {
+                SearchFilterType.New, SearchFilterType.Hipster -> filter.filterType.id
+                else -> "${filter.filterType.id}:${filter.filterValue}"
+            }
+        }
+        val queryString = if (filterString.isEmpty()) query else "$query $filterString"
 
         return endpointBuilder("/search")
             .with("q", queryString.encodeUrl())
             .with("type", types.joinToString(",") { it.id })
             .with("market", market?.getSpotifyId()).with("limit", limit).with("offset", offset)
-            .with("locale", language?.name)
             .with("include_external", if (includeExternal == true) "audio" else null)
             .with("best_match", if (bestMatch) true else null).toString()
     }

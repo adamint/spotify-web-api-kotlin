@@ -2,7 +2,6 @@
 package com.adamratzman.spotify.endpoints.pub
 
 import com.adamratzman.spotify.GenericSpotifyApi
-import com.adamratzman.spotify.SpotifyAppApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyScope
 import com.adamratzman.spotify.http.SpotifyEndpoint
@@ -32,6 +31,10 @@ public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * Get a list of the playlists owned or followed by a Spotify user. Lookups for non-existant users return an empty
      * [PagingObject] (blame Spotify)
      *
+     * Unavailable on the Personal tier since February 2026. Use
+     * [ClientPlaylistApi.getClientPlaylists][com.adamratzman.spotify.endpoints.client.ClientPlaylistApi.getClientPlaylists]
+     * for the current user. There is no replacement for looking up another user's playlists.
+     *
      * **Note that** private playlists are only retrievable for the current user and require the [SpotifyScope.PlaylistReadPrivate] scope
      * to have been authorized by the user. Note that this scope alone will not return a collaborative playlist, even
      * though they are always private.
@@ -50,6 +53,7 @@ public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @throws BadRequestException if the user is not found (404)
      *
      */
+    @Deprecated("Not available on Spotify's Personal tier since February 2026; use getClientPlaylists for the current user.")
     public suspend fun getUserPlaylists(
         user: String,
         limit: Int? = api.spotifyApiOptions.defaultLimit,
@@ -64,7 +68,8 @@ public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
      * Get a playlist owned by a Spotify user.
      *
-     * **Note that** both Public and Private playlists belonging to any user are retrievable on provision of a valid access token.
+     * Access depends on playlist visibility and authorization, not just ownership or collaboration.
+     * Spotify can omit items for editorial playlists on the Personal tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/playlists/get-playlist/)**
      *
@@ -73,25 +78,32 @@ public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if the playlist is not found
      */
-    public suspend fun getPlaylist(playlist: String, market: Market? = null): Playlist? = catch {
+    public suspend fun getPlaylist(playlist: String, market: Market? = null): Playlist? =
+        getPlaylist(playlist, market, includeEpisodes = false)
+
+    /** Get playlist details. Set [includeEpisodes] to request support for episode items alongside tracks. */
+    public suspend fun getPlaylist(
+        playlist: String,
+        market: Market? = null,
+        includeEpisodes: Boolean
+    ): Playlist? = catch {
         get(
             endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}")
-                .with("market", market?.getSpotifyId()).toString()
+                .with("market", market?.getSpotifyId())
+                .with("additional_types", if (includeEpisodes) "track,episode" else null).toString()
         ).toObject(Playlist.serializer(), api, json)
     }
 
     /**
-     * Get full details of the tracks of a playlist owned by a Spotify user.
+     * Get items from an accessible user-owned playlist.
      *
-     * **Note that** both Public and Private playlists belonging to any user are retrievable on provision of a valid access token.
-     *
-     * **Warning:** if the playlist contains podcasts, the tracks will be null if you are using [SpotifyAppApi].
+     * You don't have to own or collaborate on the playlist. Access is subject to visibility and authorization.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/playlists/get-playlists-tracks/)**
      *
      * @param playlist The id or uri for the playlist.
      * @param market Provide this parameter if you want to apply [Track Relinking](https://github.com/adamint/spotify-web-api-kotlin#track-relinking)
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit Items per page, up to 100. Defaults to the SDK's configured limit; Spotify defaults to 100 if omitted.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @throws BadRequestException if the playlist cannot be found
@@ -101,9 +113,19 @@ public open class PlaylistApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
         market: Market? = null
+    ): PagingObject<PlaylistTrack> = getPlaylistItems(playlist, limit, offset, market, includeEpisodes = false)
+
+    /** Get up to 100 playlist items per page. Set [includeEpisodes] to opt into episodes alongside tracks. */
+    public suspend fun getPlaylistItems(
+        playlist: String,
+        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        offset: Int? = null,
+        market: Market? = null,
+        includeEpisodes: Boolean
     ): PagingObject<PlaylistTrack> = get(
         endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").with("limit", limit)
-            .with("offset", offset).with("market", market?.getSpotifyId()).toString()
+            .with("offset", offset).with("market", market?.getSpotifyId())
+            .with("additional_types", if (includeEpisodes) "track,episode" else null).toString()
     )
         .toNonNullablePagingObject(PlaylistTrack.serializer(), null, api, json)
 

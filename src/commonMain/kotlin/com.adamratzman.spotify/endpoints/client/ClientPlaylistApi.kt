@@ -39,14 +39,15 @@ import korlibs.io.file.VfsFile
  */
 public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
     /**
-     * Create a playlist for a Spotify user. (The playlist will be empty until you add playables.)
+     * Create a playlist for the current Spotify user by default. (The playlist will be empty until you add playables.)
      *
      * Creating a public playlist for a user requires authorization of the [SpotifyScope.PlaylistModifyPublic] scope;
      * creating a private playlist requires the [SpotifyScope.PlaylistModifyPrivate] scope.
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/playlists/create-playlist/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/create-playlist)**
      *
-     * @param user The user’s Spotify user ID.
+     * @param user Spotify user ID or URI. Supply it only if your app has access to the legacy
+     * user-specific route on the Business tier. Apps on the Personal tier should omit it.
      * @param name The name for the new playlist, for example "Your Coolest Playlist" . This name does not need to be
      * unique; a user may have several playlists with the same name.
      * @param description
@@ -65,6 +66,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         collaborative: Boolean? = null,
         user: String? = null
     ): Playlist {
+        require(collaborative != true || public == false) { "Collaborative playlists require public = false." }
         if (public == null || public) {
             requireScopes(SpotifyScope.PlaylistModifyPublic)
         } else if (collaborative == null || !collaborative) {
@@ -123,6 +125,7 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
      * @param position The position to insert the playables, a zero-based index. For example, to insert the playables in the
      * first position: position=0; to insert the playables in the third position: position=2. If omitted, the playables will
      * be appended to the playlist. Playables are added in the order they are listed in the query string or request body.
+     * Local track URIs are not supported. With bulk requests enabled, inserts advance the position after every chunk.
      *
      * @throws BadRequestException if any invalid playable ids is provided or the playlist is not found
      */
@@ -131,22 +134,42 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
         vararg playables: PlayableUri,
         position: Int? = null
     ) {
+        addPlaylistItems(playlist, playables, position)
+    }
+
+    /**
+     * Like [addPlayablesToClientPlaylist], but returns the snapshot from the final request.
+     * Local track URIs are not supported.
+     */
+    public suspend fun addPlayablesToClientPlaylistWithSnapshot(
+        playlist: String,
+        vararg playables: PlayableUri,
+        position: Int? = null
+    ): PlaylistSnapshot = addPlaylistItems(playlist, playables, position)
+        .toObject(PlaylistSnapshot.serializer(), api, json)
+
+    private suspend fun addPlaylistItems(playlist: String, playables: Array<out PlayableUri>, position: Int?): String {
         requireScopes(SpotifyScope.PlaylistModifyPublic, SpotifyScope.PlaylistModifyPrivate, anyOf = true)
         checkBulkRequesting(100, playables.size)
+        requireNoLocalPlaylistItems(playables)
+        val endpoint = endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").toString()
+        var inserted = 0
+        return bulkStatefulRequest(100, playables.toList()) { chunk ->
+            val response = post(endpoint, playlistItemsBody(chunk, position?.plus(inserted)))
+            inserted += chunk.size
+            response
+        }.last()
+    }
 
-        bulkStatefulRequest(100, playables.toList()) { chunk ->
-            val body = jsonMap()
-            body += buildJsonObject {
-                put(
-                    "uris",
-                    JsonArray(chunk.map { it.uri }.map(::JsonPrimitive))
-                )
-            }
-            if (position != null) body += buildJsonObject { put("position", position) }
-            post(
-                endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").toString(),
-                body.mapToJsonString()
-            )
+    private fun playlistItemsBody(playables: List<PlayableUri>, position: Int? = null): String =
+        buildJsonObject {
+            put("uris", JsonArray(playables.map { JsonPrimitive(it.uri) }))
+            if (position != null) put("position", position)
+        }.toString()
+
+    private fun requireNoLocalPlaylistItems(playables: Array<out PlayableUri>) {
+        require(playables.none { it.uri.startsWith("spotify:local:") }) {
+            "Spotify does not support adding or replacing playlist items with local track URIs (spotify:local:)."
         }
     }
 
@@ -294,23 +317,20 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
      *
      * @param playlist The id or uri for the playlist.
      * @param playables The Spotify playable uris. Maximum **100** without bulk requesting enabled.
+     * With bulk requests enabled, the first 100 replace the contents and subsequent chunks append in order.
+     * The sequence is not atomic. Local track URIs are not supported.
      *
      * @throws BadRequestException if playlist is not found or illegal playables are provided
      */
     public suspend fun setClientPlaylistPlayables(playlist: String, vararg playables: PlayableUri) {
         requireScopes(SpotifyScope.PlaylistModifyPublic, SpotifyScope.PlaylistModifyPrivate, anyOf = true)
+        if (playables.isNotEmpty()) checkBulkRequesting(100, playables.size)
+        requireNoLocalPlaylistItems(playables)
 
-        val body = jsonMap()
-        body += buildJsonObject {
-            put(
-                "uris",
-                JsonArray(playables.map { it.uri }.map(::JsonPrimitive))
-            )
-        }
-        put(
-            endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").toString(),
-            body.mapToJsonString()
-        )
+        val endpoint = endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/items").toString()
+        val chunks = playables.toList().chunked(100)
+        put(endpoint, playlistItemsBody(chunks.firstOrNull().orEmpty()))
+        for (index in 1 until chunks.size) post(endpoint, playlistItemsBody(chunks[index]))
     }
 
     /**
@@ -324,6 +344,8 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
      *
      * @param playlist The id or uri for the playlist.
      * @param playables The Spotify playable uris. Maximum **100** without bulk requesting enabled.
+     * With bulk requests enabled, the first 100 replace the contents and subsequent chunks append in order.
+     * The sequence is not atomic. Local track URIs are not supported.
      *
      * @throws BadRequestException if playlist is not found or illegal playables are provided
      */
@@ -390,18 +412,19 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
     }
 
     /**
-     * Remove a playable in the specified positions (zero-based) from the specified playlist.
+     * Remove all occurrences of a playable. Spotify ignores [positions] on the playlist items endpoint.
      *
      * Removing playables from a user’s public playlist requires authorization of the [SpotifyScope.PlaylistModifyPublic] scope;
      * removing playables from a private playlist requires the [SpotifyScope.PlaylistModifyPrivate] scope.
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/playlists/remove-tracks-playlist/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/remove-items-playlist)**
      *
      * @param playlist The playlist id
      * @param playable The playable uri
-     * @param positions The positions at which the playable is located in the playlist
+     * @param positions Ignored by Spotify.
      * @param snapshotId The playlist snapshot against which to apply this action. **recommended to have**
      */
+    @Deprecated("Spotify ignores positions and removes all occurrences. Use the overload without positions.", level = DeprecationLevel.WARNING)
     public suspend fun removePlayableFromClientPlaylist(
         playlist: String,
         playable: PlayableUri,
@@ -446,17 +469,19 @@ public class ClientPlaylistApi(api: GenericSpotifyApi) : PlaylistApi(api) {
     ): PlaylistSnapshot = removePlaylistPlayablesImpl(playlist, playables.map { it to null }.toTypedArray(), snapshotId)
 
     /**
-     * Remove playables (each with their own positions) from the given playlist. **Bulk requesting is only available when [snapshotId] is null.**
+     * Remove all occurrences of the specified playables. Spotify ignores the positions in [playables].
+     * **Bulk requesting is only available when [snapshotId] is null.**
      *
      * Removing playables from a user’s public playlist requires authorization of the [SpotifyScope.PlaylistModifyPublic] scope;
      * removing playables from a private playlist requires the [SpotifyScope.PlaylistModifyPrivate] scope.
      *
-     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/playlists/remove-tracks-playlist/)**
+     * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/remove-items-playlist)**
      *
      * @param playlist The playlist id
-     * @param playables An array of [Pair]s of playable uris *and* playable positions (zero-based). Maximum **100**.
+     * @param playables An array of [Pair]s of playable URIs and ignored positions. Maximum **100**.
      * @param snapshotId The playlist snapshot against which to apply this action. **recommended to have**
      */
+    @Deprecated("Spotify ignores positions and removes all occurrences. Use the overload that takes playable URIs.", level = DeprecationLevel.WARNING)
     public suspend fun removePlayablesFromClientPlaylist(
         playlist: String,
         vararg playables: Pair<PlayableUri, SpotifyPlayablePositions>,

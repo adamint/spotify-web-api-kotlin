@@ -42,9 +42,6 @@ kotlin {
         }
         val commonJvmLikeMain by creating {
             dependsOn(commonMain.get())
-            dependencies {
-                implementation(libs.android.retrofuture)
-            }
         }
         jvmMain {
             dependsOn(commonJvmLikeMain)

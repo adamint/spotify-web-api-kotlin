@@ -33,12 +33,8 @@ abstract class AbstractTest<T : GenericSpotifyApi> {
         }
     }
 
-    suspend fun isApiInitialized(): Boolean {
-        return if (apiInitialized) {
-            true
-        } else {
-            println("Api is not initialized or does not match the expected type. buildSpotifyApi returns ${buildSpotifyApi(testClassQualifiedName, "n/a")}")
-            false
-        }
-    }
+    fun isApiInitialized(): Boolean = assumeLiveTest(
+        apiInitialized,
+        "This test requires a Spotify user token (SPOTIFY_TOKEN_STRING or SPOTIFY_REFRESH_TOKEN)"
+    )
 }

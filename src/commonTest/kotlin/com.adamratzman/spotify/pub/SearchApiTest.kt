@@ -20,6 +20,7 @@ import com.adamratzman.spotify.utils.Market
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
@@ -53,6 +54,7 @@ class SearchApiTest : AbstractTest<GenericSpotifyApi>() {
             )
         )
 
+        @Suppress("DEPRECATION")
         val result = searchApi.searchAllTypes(
             query = "term",
             filters = listOf(SearchFilter(Year, "2000")),
@@ -75,7 +77,7 @@ class SearchApiTest : AbstractTest<GenericSpotifyApi>() {
         assertTrue(requestUrl.contains("market=US"))
         assertTrue(requestUrl.contains("limit=23"))
         assertTrue(requestUrl.contains("offset=7"))
-        assertTrue(requestUrl.contains("locale=AA"))
+        assertFalse(requestUrl.contains("locale="))
     }
 
     @Test

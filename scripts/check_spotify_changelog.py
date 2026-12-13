@@ -11,18 +11,19 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 
-CHANGELOG_ROOT = (
-    "https://developer.spotify.com/personal/documentation/web-api/references/changes/"
-)
+ORIGIN = "https://developer.spotify.com"
+TIERS = ("personal", "business")
 MONTHS = (
     "january", "february", "march", "april", "may", "june",
     "july", "august", "september", "october", "november", "december",
 )
+PAGE_PATH = r"/(personal|business)/documentation/web-api/references/changes/(" + "|".join(MONTHS) + r")-\d{4}"
+PAGE_URL = re.compile(re.escape(ORIGIN) + PAGE_PATH)
+PAGE_LINK = re.compile(r"(?:\]\(|<)(?:" + re.escape(ORIGIN) + r")?(" + PAGE_PATH + r")(?:\.md)?(?:[)#> \t]|$)")
 
 
 def validate_url(url):
-    pattern = re.escape(CHANGELOG_ROOT) + "(" + "|".join(MONTHS) + r")-\d{4}"
-    if not re.fullmatch(pattern, url):
+    if not PAGE_URL.fullmatch(url):
         raise ValueError(f"Not a canonical Spotify changelog URL: {url}")
 
 
@@ -31,10 +32,12 @@ def content_hash(content):
 
 
 def candidate_urls(baseline, today):
-    previous = today.replace(day=1) - datetime.timedelta(days=1)
     urls = set(baseline)
-    for date in (today, previous):
-        urls.add(f"{CHANGELOG_ROOT}{MONTHS[date.month - 1]}-{date.year}")
+    date = today
+    for _ in range(3):
+        for tier in TIERS:
+            urls.add(f"{ORIGIN}/{tier}/documentation/web-api/references/changes/{MONTHS[date.month - 1]}-{date.year}")
+        date = date.replace(day=1) - datetime.timedelta(days=1)
     for url in urls:
         validate_url(url)
     return sorted(urls)
@@ -57,12 +60,23 @@ def fetch_page(url):
 
 def check_pages(baseline, today):
     changes = []
-    for url in candidate_urls(baseline, today):
+    pending = set(candidate_urls(baseline, today))
+    visited = set()
+    while pending:
+        url = min(pending)
+        pending.remove(url)
+        visited.add(url)
         content = fetch_page(url)
         if content is None:
             if url in baseline:
                 raise ValueError(f"Reviewed page is missing: {url}")
             continue
+        for match in PAGE_LINK.finditer(content):
+            path = match[1]
+            for tier in TIERS:
+                linked = f"{ORIGIN}/{tier}/{path.split('/', 2)[2]}"
+                if linked not in visited:
+                    pending.add(linked)
         digest = content_hash(content)
         if digest != baseline.get(url):
             changes.append({
@@ -84,7 +98,10 @@ def check_pages(baseline, today):
 
 def issue_marker(url):
     validate_url(url)
-    return f"<!-- spotify-changelog:{url.removeprefix(CHANGELOG_ROOT)} -->"
+    tier = url.split("/")[3]
+    month = url.rsplit("/", 1)[1]
+    key = month if tier == "personal" else f"{tier}/{month}"
+    return f"<!-- spotify-changelog:{key} -->"
 
 
 def publish_changes(changes, repository):
@@ -104,7 +121,7 @@ def publish_changes(changes, repository):
         subprocess.run(
             [
                 "gh", "issue", "create", "--repo", repository,
-                "--title", f"Review Spotify changelog: {url.removeprefix(CHANGELOG_ROOT)}",
+                "--title", f"Review Spotify changelog: {url.rsplit('/', 1)[1]} ({url.split('/')[3]})",
                 "--body", f"{marker}\n\n{change['body']}",
             ],
             check=True,

@@ -10,12 +10,44 @@ Choose the flow based on whether the app needs a Spotify user's data and whether
 
 Client Credentials does not provide user-specific data or use user scopes. Never put a client secret in browser,
 mobile, desktop, or other distributed application code. Request only the scopes the application needs.
-Spotify refresh tokens can expire; handle reauthorization when a refresh fails.
+Spotify refresh tokens expire six months after authorization. If Spotify rejects the grant with `invalid_grant`,
+the SDK throws `ReAuthenticationNeededException`. Start a new authorization flow instead of retrying that grant.
 
-Spotify is deprecating the Implicit Grant. Do not use it for a new application; migrate existing integrations to PKCE.
-The library retains `SpotifyImplicitGrantApi` for compatibility during that migration.
+Spotify [removed Implicit Grant on November 27, 2025](https://developer.spotify.com/blog/2025-10-14-reminder-oauth-migration-27-nov-2025).
+If your app still requests `response_type=token` or reads `access_token` from the callback fragment, switch to PKCE.
+
+## Redirect URIs
+
+Register the redirect URI in the Spotify dashboard. Use HTTPS or a custom scheme such as `myapp://callback`.
+HTTP is allowed only for loopback IP literals, such as `http://127.0.0.1:8888/callback` or
+`http://[::1]:8888/callback`. Spotify rejects `localhost`.
+
+## Authorization Code with PKCE
+
+Generate a cryptographically random code verifier and state for each login. Keep both until the callback:
+
+```kotlin
+val redirectUri = "http://127.0.0.1:8888/callback"
+val authorizationUrl = getSpotifyPkceAuthorizationUrl(
+    SpotifyScope.UserReadPrivate,
+    clientId = clientId,
+    redirectUri = redirectUri,
+    codeChallenge = getSpotifyPkceCodeChallenge(codeVerifier),
+    state = state
+)
+```
+
+Open `authorizationUrl` in the browser. Read `code` and `state` from the callback query string, not the fragment.
+Reject the callback if the state doesn't match. In a coroutine, exchange the code using the original verifier:
+
+```kotlin
+val api = spotifyClientPkceApi(clientId, redirectUri, code, codeVerifier).build()
+```
+
+On Android, `AbstractSpotifyPkceLoginActivity` handles this flow. See the
+[Android setup guide](kotlin-development.md#android-pkce).
 
 See Spotify's [authorization guide](https://developer.spotify.com/documentation/web-api/concepts/authorization),
-[PKCE flow](https://developer.spotify.com/personal/documentation/web-api/concepts/authorization-code-pkce-flow), and
+[PKCE flow](https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow), and
 [Implicit Grant migration guide](https://developer.spotify.com/documentation/web-api/tutorials/migration-implicit-auth-code).
 Personal and Business endpoint availability is tracked in the [API compatibility ledger](../api-compatibility.md).

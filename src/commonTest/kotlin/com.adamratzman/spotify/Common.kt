@@ -15,6 +15,7 @@ expect fun getTestTokenString(): String?
 expect fun isHttpLoggingEnabled(): Boolean
 expect suspend fun buildSpotifyApi(testClassQualifiedName: String, testName: String): GenericSpotifyApi?
 expect fun getResponseCacher(): ResponseCacher?
+expect fun assumeLiveTest(condition: Boolean, message: String): Boolean
 
 interface ResponseCacher {
     val cachedResponsesDirectoryPath: String

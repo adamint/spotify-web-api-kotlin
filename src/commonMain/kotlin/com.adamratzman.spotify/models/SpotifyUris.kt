@@ -398,7 +398,10 @@ public fun String.toShowUri(): ShowUri = ShowUri(this)
 /** An audiobook ID or URI in the `spotify:audiobook:{id}` scheme. */
 @Serializable(with = AudiobookUriSerializer::class)
 public class AudiobookUri(input: String) : ImmutableCollectionUri(input, "audiobook")
-public object AudiobookUriSerializer : KSerializer<AudiobookUri> by SimpleUriSerializer("AudiobookUri", ::AudiobookUri)
+public object AudiobookUriSerializer : KSerializer<AudiobookUri> by SimpleUriSerializer("AudiobookUri", { input ->
+    // Spotify also returns show-scheme URIs for audiobook search results.
+    AudiobookUri(if (input.startsWith("spotify:show:")) ShowUri(input).id else input)
+})
 
 /** Convert an audiobook ID or URI to an [AudiobookUri]. */
 public fun String.toAudiobookUri(): AudiobookUri = AudiobookUri(this)

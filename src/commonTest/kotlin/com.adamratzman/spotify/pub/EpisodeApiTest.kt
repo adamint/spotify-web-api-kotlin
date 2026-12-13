@@ -5,7 +5,7 @@ package com.adamratzman.spotify.pub
 
 import com.adamratzman.spotify.AbstractTest
 import com.adamratzman.spotify.GenericSpotifyApi
-import com.adamratzman.spotify.SpotifyException.BadRequestException
+import com.adamratzman.spotify.models.SimpleEpisode
 import com.adamratzman.spotify.runTestOnDefaultDispatcher
 import com.adamratzman.spotify.utils.Market
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,10 +20,11 @@ class EpisodeApiTest : AbstractTest<GenericSpotifyApi>() {
         buildApi(::testGetEpisode.name)
 
         assertNull(api.episodes.getEpisode("nonexistant episode", market = market))
-        assertEquals(
-            "The Great Inflation (Classic)",
-            api.episodes.getEpisode("3lMZTE81Pbrp0U12WZe27l", market = market)?.name
-        )
+        val showId = "6z4NLXyHPga1UmSJsPK7G1"
+        val episodeId = api.shows.getShowItems(showId, market = market).items.filterIsInstance<SimpleEpisode>().first().id
+        val episode = assertNotNull(api.episodes.getEpisode(episodeId, market = market))
+        assertEquals(episodeId, episode.id)
+        assertEquals(showId, episode.show.id)
     }
 
     //@Test

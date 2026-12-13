@@ -1,14 +1,16 @@
 /* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+@file:Suppress("DEPRECATION_ERROR") // Preserve the legacy interface and its default implementations.
+
 package com.adamratzman.spotify.auth.implicit
 
 import android.app.Activity
 import android.content.Intent
+import com.adamratzman.spotify.SpotifyApiOptions
 import com.adamratzman.spotify.SpotifyImplicitGrantApi
 import com.adamratzman.spotify.SpotifyScope
 import com.adamratzman.spotify.auth.SpotifyDefaultCredentialStore
 import com.adamratzman.spotify.auth.SpotifyDefaultCredentialStore.Companion.activityBackOnImplicitAuth
 import com.adamratzman.spotify.models.Token
-import com.adamratzman.spotify.spotifyImplicitGrantApi
 import com.adamratzman.spotify.utils.logToConsole
 import com.spotify.sdk.android.auth.AuthorizationClient
 import com.spotify.sdk.android.auth.AuthorizationRequest
@@ -22,11 +24,11 @@ import com.spotify.sdk.android.auth.LoginActivity
  *
  * @property state The state to use to verify the login request.
  * @property clientId Your application's Spotify client id.
- * @property clientId Your application's Spotify client secret.
  * @property redirectUri Your application's Spotify redirect id - NOTE that this should be an android scheme (such as spotifyapp://authback)
  * and that this must be registered in your manifest.
- * @property useDefaultRedirectHandler Disable if you will not be using [useDefaultRedirectHandler] but will be setting [SpotifyDefaultImplicitAuthHelper.activityBackOnImplicitAuth].
+ * @property useDefaultRedirectHandler Whether to use [SpotifyDefaultCredentialStore.activityBackOnImplicitAuth].
  */
+@Deprecated("Spotify removed Implicit Grant. Extend AbstractSpotifyPkceLoginActivity instead.", level = DeprecationLevel.ERROR)
 public interface SpotifyImplicitLoginActivity {
     public val activity: Activity
 
@@ -58,6 +60,10 @@ public interface SpotifyImplicitLoginActivity {
      * The default behavior is to finish the activity, and redirect the user back to the activity set on [SpotifyDefaultCredentialStore.activityBackOnImplicitAuth]
      * only if [guardValidImplicitSpotifyApi] has been used or if [SpotifyDefaultCredentialStore.activityBackOnImplicitAuth] has been set.
      */
+    @Deprecated(
+        "Spotify removed Implicit Grant. Handle navigation in AbstractSpotifyPkceLoginActivity.onSuccess.",
+        level = DeprecationLevel.ERROR
+    )
     public fun redirectAfterOnSuccessAuthentication() {
         if (useDefaultRedirectHandler && activityBackOnImplicitAuth != null) {
             activity.startActivity(Intent(activity, activityBackOnImplicitAuth))
@@ -69,6 +75,7 @@ public interface SpotifyImplicitLoginActivity {
     /**
      * Trigger the actual spotify-auth login activity to authenticate the user.
      */
+    @Deprecated("Spotify removed Implicit Grant. Use startSpotifyClientPkceLoginActivity instead.", level = DeprecationLevel.ERROR)
     public fun triggerLoginActivity() {
         val authorizationRequest = AuthorizationRequest.Builder(clientId, AuthorizationResponse.Type.TOKEN, redirectUri)
             .setScopes(getRequestingScopes().map { it.uri }.toTypedArray())
@@ -81,6 +88,7 @@ public interface SpotifyImplicitLoginActivity {
     /**
      * Processes the result of [LoginActivity], invokes callbacks, then finishes.
      */
+    @Deprecated("Spotify removed Implicit Grant. Handle the callback with AbstractSpotifyPkceLoginActivity.", level = DeprecationLevel.ERROR)
     public fun processActivityResult(requestCode: Int, resultCode: Int, intent: Intent?) {
         if (requestCode == state) {
             val response = AuthorizationClient.getResponse(resultCode, intent)
@@ -92,10 +100,7 @@ public interface SpotifyImplicitLoginActivity {
                         response.type.name,
                         response.expiresIn
                     )
-                    val api = spotifyImplicitGrantApi(
-                        clientId = clientId,
-                        token = token
-                    )
+                    val api = SpotifyImplicitGrantApi(clientId, token, SpotifyApiOptions())
                     logToConsole("Built implicit grant api. Executing success handler..")
                     onSuccess(api)
                     redirectAfterOnSuccessAuthentication()

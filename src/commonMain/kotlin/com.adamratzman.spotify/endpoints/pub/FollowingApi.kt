@@ -18,43 +18,43 @@ import kotlinx.serialization.builtins.serializer
  */
 public open class FollowingApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
-     * Check to see if one or more Spotify users are following a specified playlist.
+     * Check whether the signed-in user follows a specified playlist. This legacy route is Business-only.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/check-user-following-playlist/)**
      *
      * @param playlist playlist id or uri
-     * @param users user ids or uris to check. Maximum **5**.
+     * @param users Optional signed-in user's ID or URI. At most one value is accepted.
      *
-     * @return List of Booleans representing whether the user follows the playlist. User IDs **not** found will return false
+     * @return A one-element list indicating whether the signed-in user follows the playlist.
      *
-     * @throws [BadRequestException] if the playlist is not found OR any user in the list does not exist
+     * @throws [BadRequestException] if more than one ID is provided or Spotify rejects the request
      */
+    @Deprecated("Legacy Business-only route checks only the signed-in user; use ClientFollowingApi.isFollowingPlaylist(playlist).")
     public suspend fun areFollowingPlaylist(
         playlist: String,
         vararg users: String
     ): List<Boolean> {
-        checkBulkRequesting(5, users.size)
-
-        return bulkStatelessRequest(5, users.toList()) { chunk ->
-            get(
-                endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/followers/contains")
-                    .with("ids", chunk.joinToString(",") { UserUri(it).id.encodeUrl() }).toString()
-            ).toList(ListSerializer(Boolean.serializer()), api, json)
-        }.flatten()
+        if (users.size > 1) throw BadRequestException("Playlist follower checks accept at most one signed-in user ID.")
+        return get(
+            endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/followers/contains")
+                .with("ids", users.singleOrNull()?.let { UserUri(it).id.encodeUrl() }).toString()
+        ).toList(ListSerializer(Boolean.serializer()), api, json)
     }
 
     /**
-     * Check to see if a specific Spotify user is following the specified playlist.
+     * Check whether the signed-in user follows the specified playlist. This legacy route is Business-only.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/check-user-following-playlist/)**
      *
      * @param playlist playlist id or uri
-     * @param user Spotify user id
+     * @param user The signed-in user's Spotify ID or URI
      *
-     * @return booleans representing whether the user follows the playlist. User IDs **not** found will return false
+     * @return Whether the signed-in user follows the playlist.
      *
      * @throws [BadRequestException] if the playlist is not found or if the user does not exist
      */
+    @Deprecated("Legacy Business-only route checks only the signed-in user; use ClientFollowingApi.isFollowingPlaylist(playlist).")
+    @Suppress("DEPRECATION")
     public suspend fun isFollowingPlaylist(playlist: String, user: String): Boolean = areFollowingPlaylist(
         playlist,
         users = arrayOf(user)

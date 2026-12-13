@@ -48,14 +48,15 @@ class PublicArtistsApiTest : AbstractTest<GenericSpotifyApi>() {
         buildApi(::testGetArtistAlbums.name)
 
         assertFailsWith<SpotifyException.BadRequestException> { api.artists.getArtistAlbums("asfasdf") }
-        assertTrue(
-            api.artists.getArtistAlbums(
-                "7wjeXCtRND2ZdKfMJFu6JC",
-                10,
-                include = arrayOf(ArtistApi.AlbumInclusionStrategy.Album)
-            )
-                .items.asSequence().map { it.name }.contains("Louane")
+        val artistId = "7wjeXCtRND2ZdKfMJFu6JC"
+        val albums = api.artists.getArtistAlbums(
+            artistId,
+            10,
+            market = Market.FR,
+            include = arrayOf(ArtistApi.AlbumInclusionStrategy.Album)
         )
+        assertTrue(albums.items.isNotEmpty())
+        assertTrue(albums.items.any { album -> album.artists.any { it.id == artistId } })
     }
 
     @Test

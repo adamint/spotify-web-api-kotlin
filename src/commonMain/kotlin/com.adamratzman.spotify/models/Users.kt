@@ -22,7 +22,8 @@ import kotlinx.serialization.encoding.*
  * available when the current user has granted access to the [SpotifyScope.UserReadEmail] scope.
  * @param followers Information about the followers of the user.
  * @param href A link to the Web API endpoint for this user.
- * @param id The Spotify user ID for the user
+ * @param id The Spotify user ID for the user.
+ * @param accountId The immutable Spotify account identifier, when available. Use this instead of [id] for account linking.
  * @param images The user’s profile image.
  * @param product The user’s Spotify subscription level: “premium”, “free”, etc.
  * (The subscription level “open” can be considered the same as “free”.) This field is only available when the
@@ -39,11 +40,12 @@ public data class SpotifyUserInformation(
     val country: String? = null,
     @SerialName("display_name") val displayName: String? = null,
     val email: String? = null,
-    val followers: Followers,
+    val followers: Followers = Followers(null, -1),
     val images: List<SpotifyImage>? = null,
     val product: String? = null,
     @SerialName("explicit_content") val explicitContentSettings: ExplicitContentSettings? = null,
-    val type: String
+    val type: String,
+    @SerialName("account_id") val accountId: String? = null
 ) : CoreObject() {
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = listOf(this)
 }

@@ -115,6 +115,8 @@ kotlin {
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
+        // Tests run on Node; the new browser test DSL doesn't support wasmJs yet.
+        nodejs()
         mavenPublication { setupPom(artifactId) }
     }
 
@@ -184,7 +186,6 @@ kotlin {
             dependsOn(commonMain.get())
 
             dependencies {
-                implementation(libs.android.retrofuture)
                 implementation(libs.kotlinx.datetime)
             }
         }
@@ -244,6 +245,10 @@ kotlin {
 
         wasmJsMain.dependencies {
             implementation(libs.ktor.client.cio)
+        }
+
+        wasmJsTest {
+            dependsOn(commonNonJvmTargetsTest)
         }
 
         androidMain {

@@ -13,6 +13,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.request
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.decodeFromString
 import java.net.InetSocketAddress
@@ -22,6 +23,24 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class FastJvmRegressionTest {
+    @Test
+    fun authorizationCodeUrlDoesNotRequireTheLegacyFlowSelector() {
+        val redirectUri = "http://127.0.0.1:8888/callback"
+        val url = getSpotifyAuthorizationUrl(
+            SpotifyScope.UserReadPrivate,
+            clientId = "test-client",
+            redirectUri = redirectUri,
+            shouldShowDialog = true,
+            state = "test-state"
+        )
+        val params = Url(url).parameters
+        assertEquals("code", params["response_type"])
+        assertEquals(redirectUri, params["redirect_uri"])
+        assertEquals("test-state", params["state"])
+        assertEquals("user-read-private", params["scope"])
+        assertEquals("true", params["show_dialog"])
+    }
+
     @Test
     fun pkceBase64UrlEncodingReplacesSymbolsAndStripsPadding() {
         assertEquals("-_8", "+/8=".urlEncodeBase64String())
@@ -106,11 +125,11 @@ class FastJvmRegressionTest {
             requestPath
         )
         try {
-            val api = spotifyImplicitGrantApi("test-client", Token("test-token", "Bearer", 3600)) {
+            val api = spotifyClientApi("test-client", null, null, Token("test-token", "Bearer", 3600)) {
                 proxyBaseUrl = "http://127.0.0.1:${server.address.port}/v1"
                 useCache = false
                 retryOnInternalServerErrorTimes = 0
-            }
+            }.build(enableDefaultTokenRefreshProducerIfNoneExists = false)
 
             val profile = api.users.getProfile("spotify:user:profile-user")
 
@@ -132,11 +151,11 @@ class FastJvmRegressionTest {
             requestPath
         )
         try {
-            val api = spotifyImplicitGrantApi("test-client", Token("test-token", "Bearer", 3600)) {
+            val api = spotifyClientApi("test-client", null, null, Token("test-token", "Bearer", 3600)) {
                 proxyBaseUrl = "http://127.0.0.1:${server.address.port}/v1"
                 useCache = false
                 retryOnInternalServerErrorTimes = 0
-            }
+            }.build(enableDefaultTokenRefreshProducerIfNoneExists = false)
 
             assertNull(api.users.getProfile("profile-user"))
             assertEquals("/v1/users/profile-user", requestPath.get())

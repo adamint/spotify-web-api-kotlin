@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 public data class SimpleLocalArtist(
-    val name: String,
+    val name: String? = null,
     val type: String
 )
 
@@ -22,7 +22,7 @@ public data class SimpleLocalArtist(
  * Local album object that goes with [LocalTrack] - represents the local album it was obtained from (likely "Local Files")
  *
  * @param artists The artists of the album.
- * @param name The name of the album. In case of an album takedown, the value may be an empty string.
+ * @param name The name of the album, when known.
  * @param type The object type: “album”
  * @param releaseDate The date the album was first released, for example 1981. Depending on the precision,
  * it might be shown as 1981-12 or 1981-12-15.
@@ -33,7 +33,7 @@ public data class SimpleLocalArtist(
 public data class SimpleLocalAlbum(
     @SerialName("album_type") val albumType: String? = null,
     val artists: List<SimpleLocalArtist> = listOf(),
-    val name: String,
+    val name: String? = null,
     @SerialName("release_date") private val releaseDate: String? = null,
     @SerialName("release_date_precision") val releaseDatePrecision: String? = null,
     val type: String
@@ -61,11 +61,11 @@ public data class LocalTrack(
     val artists: List<SimpleLocalArtist>,
     override val href: String? = null,
     override val id: String? = null,
-    @SerialName("disc_number") val discNumber: String? = null,
+    @SerialName("disc_number") val discNumber: Int? = null,
     @SerialName("duration_ms") val durationMs: Int? = null,
     @SerialName("explicit") val explicit: Boolean? = null,
     @SerialName("is_local") val isLocal: Boolean = true,
-    val name: String,
+    val name: String? = null,
     val popularity: Double? = null,
     @SerialName("track_number") val trackNumber: Int? = null,
     override val type: String,
@@ -74,6 +74,7 @@ public data class LocalTrack(
 
     /**
      * Search for this local track by name in Spotify's track catalog.
+     * @throws IllegalStateException if this local track has no name.
      *
      * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
@@ -84,7 +85,10 @@ public data class LocalTrack(
         limit: Int? = null,
         offset: Int? = null,
         market: Market? = null
-    ): PagingObject<Track> = api.search.searchTrack(name, limit = limit, offset = offset, market = market)
+    ): PagingObject<Track> {
+        val trackName = checkNotNull(name) { "The local track has no name to search for" }
+        return api.search.searchTrack(trackName, limit = limit, offset = offset, market = market)
+    }
 
     /**
      * Search for this local track by name in Spotify's track catalog.

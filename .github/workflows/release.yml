@@ -46,17 +46,19 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ steps.release.outputs.source_sha }}
-      - name: Set up Java 17
+      - name: Set up Java 21 and the Java 17 toolchain
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: |
+            17
+            21
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
       - name: Install Android API 36
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Set up Gradle and cache
-        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Verify Android dependency metadata
         run: ./gradlew --no-daemon checkDebugAarMetadata
       - name: Verify offline Android smoke tests
@@ -80,17 +82,19 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ needs.verify_release.outputs.source_sha }}
-      - name: Set up Java 17
+      - name: Set up Java 21 and the Java 17 toolchain
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: |
+            17
+            21
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
       - name: Install Android API 36
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Set up Gradle and cache
-        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Assemble every publication in a local repository
         run: ./gradlew --no-daemon nmcpPublishAggregationToValidationRepository
       - name: Verify publication artifacts and Maven metadata
@@ -199,17 +203,19 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ needs.verify_release.outputs.source_sha }}
-      - name: Set up Java 17
+      - name: Set up Java 21 and the Java 17 toolchain
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: |
+            17
+            21
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
       - name: Install Android API 36
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Set up Gradle and cache
-        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Confirm publishing credentials are configured
         shell: bash
         run: |

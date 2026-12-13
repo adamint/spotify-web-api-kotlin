@@ -8,6 +8,7 @@ import com.adamratzman.spotify.endpoints.pub.SearchApi
 import com.adamratzman.spotify.http.HttpRequest
 import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.runTestOnDefaultDispatcher
+import com.adamratzman.spotify.spotifyAppApi
 import com.adamratzman.spotify.spotifyClientApi
 import com.adamratzman.spotify.utils.Market
 import io.ktor.client.HttpClient
@@ -23,8 +24,41 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class SearchApiOfflineTest {
+    @Test
+    fun bestMatchIsOptInAndPreservesRegularResults(): TestResult = runTestOnDefaultDispatcher {
+        val bestMatchParams = mutableListOf<String?>()
+        val book = audiobookResponse("book")
+        val page = catalogPage(listOf(book))
+        withClient(handler = { request ->
+            assertEquals("/v1/search", request.url.encodedPath)
+            bestMatchParams += request.url.parameters["best_match"]
+            val bestMatch = when (request.url.parameters["q"]) {
+                "Match" -> ""","best_match":{"items":[$book]}"""
+                "No match" -> ""","best_match":{"items":[]}"""
+                else -> ""
+            }
+            respond("""{"audiobooks":$page$bestMatch}""")
+        }) { api ->
+            val default = api.search.search("Default", SearchApi.SearchType.Audiobook, market = Market.US)
+            assertNull(default.bestMatch)
+            assertEquals("book", default.audiobooks?.items?.single()?.id)
+
+            val result = api.search.search("Match", SearchApi.SearchType.Audiobook, market = Market.US, bestMatch = true)
+            val item = assertNotNull(result.bestMatch).items.single()
+            assertEquals("audiobook", item.type)
+            assertEquals("book", item.id)
+            assertEquals("spotify:audiobook:book", item.uri)
+            assertEquals("book", result.audiobooks?.items?.single()?.id)
+
+            val noMatch = api.search.searchAllTypes("No match", market = Market.US, bestMatch = true)
+            assertEquals(emptyList(), assertNotNull(noMatch.bestMatch).items)
+        }
+        assertEquals(listOf(null, "true", "true"), bestMatchParams)
+    }
+
     @Test
     fun searchReturnsTypedAudiobooksFromGenericAndTypedHelpers(): TestResult = runTestOnDefaultDispatcher {
         val offsets = mutableListOf<String?>()
@@ -72,12 +106,15 @@ class SearchApiOfflineTest {
     }
 
     @Test
-    fun searchRejectsEpisodeWithoutMarketBeforeAnyRequest(): TestResult = runTestOnDefaultDispatcher {
+    fun appSearchRejectsEpisodeWithoutMarketBeforeAnyRequest(): TestResult = runTestOnDefaultDispatcher {
         var requests = 0
         withClient(handler = {
             requests++
             respond("{}", HttpStatusCode.OK)
-        }) { api ->
+        }) {
+            val api = spotifyAppApi {
+                authorization { token = Token("test-token", "Bearer", 3600) }
+            }.build()
             assertFailsWith<IllegalArgumentException> {
                 api.search.search("Miles", SearchApi.SearchType.Episode)
             }

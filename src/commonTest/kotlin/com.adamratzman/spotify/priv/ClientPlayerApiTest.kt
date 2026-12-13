@@ -6,6 +6,7 @@ package com.adamratzman.spotify.priv
 import com.adamratzman.spotify.AbstractTest
 import com.adamratzman.spotify.SpotifyClientApi
 import com.adamratzman.spotify.arePlayerTestsEnabled
+import com.adamratzman.spotify.assumeLiveTest
 import com.adamratzman.spotify.models.CurrentlyPlayingType
 import com.adamratzman.spotify.models.Episode
 import com.adamratzman.spotify.models.PlayableUri
@@ -36,10 +37,13 @@ private const val playbackRelatedDelayMs: Long = 2000
 private const val testPlaylistId: String = "5EcI5L8emMhpq2r7P7msC8"
 
 class ClientPlayerApiTest : AbstractTest<SpotifyClientApi>() {
+    private fun assumePlayerTestsEnabled(): Boolean =
+        assumeLiveTest(arePlayerTestsEnabled(), "Set SPOTIFY_ENABLE_PLAYER_TESTS to run live player tests")
+
     @Test
     fun testGetDevices(): TestResult = runTestOnDefaultDispatcher {
+        if (!assumePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         buildApi<SpotifyClientApi>(::testGetDevices.name)
-        if (!arePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
         assertTrue(api.player.getDevices().isNotEmpty())
@@ -47,8 +51,8 @@ class ClientPlayerApiTest : AbstractTest<SpotifyClientApi>() {
 
     @Test
     fun testGetCurrentContext(): TestResult = runTestOnDefaultDispatcher {
+        if (!assumePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         buildApi<SpotifyClientApi>(::testGetCurrentContext.name)
-        if (!arePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
         val device = api.player.getDevices().first()
@@ -75,8 +79,8 @@ class ClientPlayerApiTest : AbstractTest<SpotifyClientApi>() {
 
     @Test
     fun testGetRecentlyPlayed(): TestResult = runTestOnDefaultDispatcher {
+        if (!assumePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         buildApi<SpotifyClientApi>(::testGetRecentlyPlayed.name)
-        if (!arePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
         api.player.getRecentlyPlayed()
@@ -84,8 +88,8 @@ class ClientPlayerApiTest : AbstractTest<SpotifyClientApi>() {
 
     @Test
     fun testGetCurrentlyPlaying(): TestResult = runTestOnDefaultDispatcher {
+        if (!assumePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         buildApi<SpotifyClientApi>(::testGetCurrentlyPlaying.name)
-        if (!arePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
         val device = api.player.getDevices().first()
@@ -115,8 +119,8 @@ class ClientPlayerApiTest : AbstractTest<SpotifyClientApi>() {
 
     @Test
     fun testAddItemToEndOfQueue(): TestResult = runTestOnDefaultDispatcher {
+        if (!assumePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         buildApi<SpotifyClientApi>(::testAddItemToEndOfQueue.name)
-        if (!arePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
         val device = api.player.getDevices().first()
@@ -133,8 +137,8 @@ class ClientPlayerApiTest : AbstractTest<SpotifyClientApi>() {
 
     @Test
     fun testSeek(): TestResult = runTestOnDefaultDispatcher {
+        if (!assumePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         buildApi<SpotifyClientApi>(::testSeek.name)
-        if (!arePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
         val device = api.player.getDevices().first()
@@ -160,31 +164,10 @@ class ClientPlayerApiTest : AbstractTest<SpotifyClientApi>() {
         delay(playbackRelatedDelayMs)
     }
 
-    /*
-    // TODO add back once this isn't flaky anymore
-    @Test
-    fun testSetPlaybackOptions() {
-        return runBlockingTest {
-            super.build<SpotifyClientApi>()
-            if (!testPrereq()) return@runBlockingTest else api!!
-            val device = api!!.player.getDevices().first()
-            val volume = 50
-            api!!.player.setRepeatMode(ClientPlayerApi.PlayerRepeatState.OFF, device.id)
-            api!!.player.setVolume(volume, device.id)
-            api!!.player.toggleShuffle(shuffle = true)
-            val context = api!!.player.getCurrentContext()!!
-            assertEquals(ClientPlayerApi.PlayerRepeatState.OFF, context.repeatState)
-            assertEquals(volume, context.device.volumePercent)
-            assertEquals(true, context.shuffleState)
-            api!!.player.toggleShuffle(shuffle = false)
-            assertEquals(false, api!!.player.getCurrentContext()!!.shuffleState)
-        }
-    }*/
-
     @Test
     fun testStartPlayback(): TestResult = runTestOnDefaultDispatcher {
+        if (!assumePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         buildApi<SpotifyClientApi>(::testStartPlayback.name)
-        if (!arePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
         val device = api.player.getDevices().first()
@@ -224,8 +207,8 @@ class ClientPlayerApiTest : AbstractTest<SpotifyClientApi>() {
 
     @Test
     fun testSkipForwardBackward(): TestResult = runTestOnDefaultDispatcher {
+        if (!assumePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         buildApi<SpotifyClientApi>(::testSkipForwardBackward.name)
-        if (!arePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
         val device = api.player.getDevices().first()
@@ -246,8 +229,8 @@ class ClientPlayerApiTest : AbstractTest<SpotifyClientApi>() {
 
     @Test
     fun testTransferPlayback(): TestResult = runTestOnDefaultDispatcher {
+        if (!assumePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         buildApi<SpotifyClientApi>(::testTransferPlayback.name)
-        if (!arePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
         if (api.player.getDevices().size < 2) {
@@ -274,8 +257,8 @@ class ClientPlayerApiTest : AbstractTest<SpotifyClientApi>() {
 
     @Test
     fun testGetCurrentQueue(): TestResult = runTestOnDefaultDispatcher {
+        if (!assumePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         buildApi<SpotifyClientApi>(::testGetCurrentQueue.name)
-        if (!arePlayerTestsEnabled()) return@runTestOnDefaultDispatcher
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
         val device = api.player.getDevices().first()

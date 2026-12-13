@@ -20,7 +20,6 @@ import com.adamratzman.spotify.models.serialization.toNonNullablePagingObject
 import com.adamratzman.spotify.models.serialization.toObject
 import com.adamratzman.spotify.utils.*
 import com.adamratzman.spotify.utils.encodeUrl
-import com.adamratzman.spotify.utils.formatDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -34,11 +33,13 @@ import kotlin.reflect.KClass
 public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     /**
      * Retrieve a list of available genres seed parameter values for recommendations.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/browse/get-recommendations/)**
      *
      * @return List of genre ids
      */
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
     public suspend fun getAvailableGenreSeeds(): List<String> =
         get(endpointBuilder("/recommendations/available-genre-seeds").toString()).toInnerArray(
             ListSerializer(String.serializer()),
@@ -48,28 +49,31 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Get a list of new album releases featured in Spotify (shown, for example, on a Spotify player’s “Browse” tab).
+     * Unavailable on the Personal tier since February 2026. There is no replacement on that tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/browse/get-list-new-releases/)**
      *
      * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
-     * @param market Provide this parameter if you want the list of returned items to be relevant to a particular country.
-     * If omitted, the returned items will be relevant to all countries.
+     * @param market Deprecated and ignored; the Business tier no longer documents a country filter.
      *
      * @throws BadRequestException if filter parameters are illegal
      * @return [PagingObject] of new album released, ordered by release date (descending)
      */
+    @Deprecated("Not available on Spotify's Personal tier since February 2026; no replacement.")
+    @Suppress("UNUSED_PARAMETER")
     public suspend fun getNewReleases(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
         market: Market? = null
     ): PagingObject<SimpleAlbum> = get(
         endpointBuilder("/browse/new-releases").with("limit", limit)
-            .with("offset", offset).with("country", market?.getSpotifyId()).toString()
+            .with("offset", offset).toString()
     ).toNonNullablePagingObject(SimpleAlbum.serializer(), "albums", api = api, json = json)
 
     /**
      * Get a list of Spotify featured playlists (shown, for example, on a Spotify player’s ‘Browse’ tab).
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/browse/get-list-featured-playlists/)**
      *
@@ -78,16 +82,15 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param locale The desired language, consisting of a lowercase ISO 639-1 language code and an uppercase ISO 3166-1 alpha-2 country code, joined by an underscore. For example: ES_MX, meaning “Spanish (Mexico)”.
      * Provide this parameter if you want the results returned in a particular language (where available).
      * Note that, if locale is not supplied, or if the specified language is not available,
-     * all strings will be returned in the Spotify default language (American English. The locale parameter, combined with the country parameter, may give odd results if not carefully matched.
-     * For example country=SE&locale=DE_DE will return a list of categories relevant to Sweden but as German language strings.
-     * @param market Provide this parameter if you want the list of returned items to be relevant to a particular country.
-     * If omitted, the returned items will be relevant to all countries.
-     * @param timestamp Use this parameter (time in milliseconds) to specify the user’s local time to get results tailored for that specific
-     * date and time in the day. If not provided, the response defaults to the current UTC time.
+     * all strings will be returned in Spotify's default language (American English).
+     * @param market Deprecated and ignored; the Business tier no longer documents a market filter.
+     * @param timestamp Deprecated and ignored; the Business tier no longer documents this parameter.
      *
      * @throws BadRequestException if filter parameters are illegal or [locale] does not exist
      * @return [FeaturedPlaylists] object with the current featured message and featured playlists
      */
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
+    @Suppress("UNUSED_PARAMETER")
     public suspend fun getFeaturedPlaylists(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
@@ -95,14 +98,13 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         market: Market? = null,
         timestamp: Long? = null
     ): FeaturedPlaylists = get(
-        endpointBuilder("/browse/featured-playlists").with("limit", limit).with("offset", offset).with(
-            "market",
-            market?.getSpotifyId()
-        ).with("locale", locale).with("timestamp", timestamp?.let { formatDate(it) }).toString()
+        endpointBuilder("/browse/featured-playlists").with("limit", limit).with("offset", offset)
+            .with("locale", locale).toString()
     ).toObject(FeaturedPlaylists.serializer(), api, json)
 
     /**
      * Get a list of categories used to tag items in Spotify (on, for example, the Spotify player’s “Browse” tab).
+     * Unavailable on the Personal tier since February 2026. There is no replacement on that tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/browse/get-list-categories/)**
      *
@@ -111,62 +113,63 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param locale The desired language, consisting of a lowercase ISO 639-1 language code and an uppercase ISO 3166-1 alpha-2 country code, joined by an underscore. For example: ES_MX, meaning “Spanish (Mexico)”.
      * Provide this parameter if you want the results returned in a particular language (where available).
      * Note that, if locale is not supplied, or if the specified language is not available,
-     * all strings will be returned in the Spotify default language (American English. The locale parameter, combined with the country parameter, may give odd results if not carefully matched.
-     * For example country=SE&locale=DE_DE will return a list of categories relevant to Sweden but as German language strings.
-     * @param market Provide this parameter if you want the list of returned items to be relevant to a particular country.
-     * If omitted, the returned items will be relevant to all countries.
+     * all strings will be returned in Spotify's default language (American English).
+     * @param market Deprecated and ignored; the Business tier no longer documents a market filter.
      *
      * @return Default category list if [locale] is invalid, otherwise the localized PagingObject
      */
+    @Deprecated("Not available on Spotify's Personal tier since February 2026; no replacement.")
+    @Suppress("UNUSED_PARAMETER")
     public suspend fun getCategoryList(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
         locale: Locale? = null,
         market: Market? = null
     ): PagingObject<SpotifyCategory> = get(
-        endpointBuilder("/browse/categories").with("limit", limit).with("offset", offset).with(
-            "market",
-            market?.getSpotifyId()
-        ).with("locale", locale).toString()
+        endpointBuilder("/browse/categories").with("limit", limit).with("offset", offset)
+            .with("locale", locale).toString()
     ).toNonNullablePagingObject(SpotifyCategory.serializer(), "categories", api = api, json = json)
 
     /**
      * Get a single category used to tag items in Spotify (on, for example, the Spotify player’s “Browse” tab).
+     * Unavailable on the Personal tier since February 2026. There is no replacement on that tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/browse/get-category/)**
      *
      * @param locale The desired language, consisting of a lowercase ISO 639-1 language code and an uppercase ISO 3166-1 alpha-2 country code, joined by an underscore. For example: ES_MX, meaning “Spanish (Mexico)”.
      * Provide this parameter if you want the results returned in a particular language (where available).
      * Note that, if locale is not supplied, or if the specified language is not available,
-     * all strings will be returned in the Spotify default language (American English. The locale parameter, combined with the country parameter, may give odd results if not carefully matched.
-     * For example country=SE&locale=DE_DE will return a list of categories relevant to Sweden but as German language strings.
-     * @param market Provide this parameter if you want the list of returned items to be relevant to a particular country.
-     * If omitted, the returned items will be relevant to all countries.
+     * all strings will be returned in Spotify's default language (American English).
+     * @param market Deprecated and ignored; the Business tier no longer documents a market filter.
      *
      * @throws BadRequestException if [categoryId] is not found or [locale] does not exist on Spotify
      */
+    @Deprecated("Not available on Spotify's Personal tier since February 2026; no replacement.")
+    @Suppress("UNUSED_PARAMETER")
     public suspend fun getCategory(
         categoryId: String,
         market: Market? = null,
         locale: Locale? = null
     ): SpotifyCategory = get(
-        endpointBuilder("/browse/categories/${categoryId.encodeUrl()}").with("market", market?.getSpotifyId())
+        endpointBuilder("/browse/categories/${categoryId.encodeUrl()}")
             .with("locale", locale).toString()
     ).toObject(SpotifyCategory.serializer(), api, json)
 
     /**
      * Get a list of Spotify playlists tagged with a particular category.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      *
      * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/browse/get-categorys-playlists/)**
      *
-     * @param market Provide this parameter if you want the list of returned items to be relevant to a particular country.
-     * If omitted, the returned items will be relevant to all countries.
+     * @param market Deprecated and ignored; the Business tier no longer documents a country filter.
      * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
      * @param offset The index of the first item to return. Default: 0. Use with limit to get the next set of items
      *
      * @throws BadRequestException if [categoryId] is not found or filters are illegal
      * @return [PagingObject] of top playlists tagged with [categoryId]
      */
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
+    @Suppress("UNUSED_PARAMETER")
     public suspend fun getPlaylistsForCategory(
         categoryId: String,
         limit: Int? = api.spotifyApiOptions.defaultLimit,
@@ -175,12 +178,12 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     ): PagingObject<SimplePlaylist> = get(
         endpointBuilder("/browse/categories/${categoryId.encodeUrl()}/playlists")
             .with("limit", limit)
-            .with("offset", offset)
-            .with("country", market?.getSpotifyId()).toString()
+            .with("offset", offset).toString()
     ).toNonNullablePagingObject((SimplePlaylist.serializer()), "playlists", api = api, json = json)
 
     /**
      * Create a playlist-style listening experience based on seed artists, tracks and genres.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      * Recommendations are generated based on the available information for a given seed entity and matched against similar
      * artists and tracks. If there is sufficient information about the provided seeds, a list of tracks will be returned
      * together with pool size details. For artists and tracks that are very new or obscure there might not be enough data
@@ -198,7 +201,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param seedArtists A possibly null provided list of <b>Artist IDs</b> to be used to generate recommendations
      * @param seedGenres A possibly null provided list of <b>Genre IDs</b> to be used to generate recommendations. Invalid genres are ignored
      * @param seedTracks A possibly null provided list of <b>Track IDs</b> to be used to generate recommendations
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit The number of results (1–100). Omit to use Spotify's default of 20.
      * @param market Provide this parameter if you want the list of returned items to be relevant to a particular country.
      * If omitted, the returned items will be relevant to all countries.
      * @param targetAttributes For each of the tunable track attributes a target value may be provided.
@@ -211,11 +214,13 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @throws BadRequestException if any filter is applied illegally
      */
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
+    @Suppress("DEPRECATION")
     public suspend fun getTrackRecommendations(
         seedArtists: List<String>? = null,
         seedGenres: List<String>? = null,
         seedTracks: List<String>? = null,
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = null,
         market: Market? = null,
         targetAttributes: List<TrackAttribute<*>> = listOf(),
         minAttributes: List<TrackAttribute<*>> = listOf(),
@@ -234,6 +239,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
 
     /**
      * Create a playlist-style listening experience based on seed artists, tracks and genres.
+     * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
      * Recommendations are generated based on the available information for a given seed entity and matched against similar
      * artists and tracks. If there is sufficient information about the provided seeds, a list of tracks will be returned
      * together with pool size details. For artists and tracks that are very new or obscure there might not be enough data
@@ -251,7 +257,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @param seedArtists A possibly null provided list of <b>Artist IDs</b> to be used to generate recommendations
      * @param seedGenres A possibly null provided list of <b>Genre IDs</b> to be used to generate recommendations. Invalid genres are ignored
      * @param seedTracks A possibly null provided list of <b>Track IDs</b> to be used to generate recommendations
-     * @param limit The number of objects to return. Default: 50 (or api limit). Minimum: 1. Maximum: 50.
+     * @param limit The number of results (1–100). Omit to use Spotify's default of 20.
      * @param market Provide this parameter if you want the list of returned items to be relevant to a particular country.
      * If omitted, the returned items will be relevant to all countries.
      * @param targetAttributes For each of the tunable track attributes a target value may be provided.
@@ -265,16 +271,18 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @throws BadRequestException if any filter is applied illegally
      *
      */
+    @Deprecated("Not available on Spotify's Personal tier since November 2024; no replacement.")
     public suspend fun getRecommendations(
         seedArtists: List<String>? = null,
         seedGenres: List<String>? = null,
         seedTracks: List<String>? = null,
-        limit: Int? = api.spotifyApiOptions.defaultLimit,
+        limit: Int? = null,
         market: Market? = null,
         targetAttributes: Map<TuneableTrackAttribute<*>, Number> = mapOf(),
         minAttributes: Map<TuneableTrackAttribute<*>, Number> = mapOf(),
         maxAttributes: Map<TuneableTrackAttribute<*>, Number> = mapOf()
     ): RecommendationResponse {
+        require(limit == null || limit in 1..100) { "Recommendation limit must be between 1 and 100." }
         val seedCount = (seedArtists?.size ?: 0) + (seedGenres?.size ?: 0) + (seedTracks?.size ?: 0)
         if (seedCount == 0) {
             throw BadRequestException(
