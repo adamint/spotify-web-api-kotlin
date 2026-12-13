@@ -24,7 +24,7 @@ Changes since 4.1.3. See the [migration guide](guides/migration.md) before upgra
 - Deprecate `SpotifyImplicitGrantApi` and the old Implicit Grant helpers. Spotify removed the flow on November 27, 2025. Use Authorization Code with PKCE in public clients.
 - Encode authorization URL parameters in the SDK. Use a loopback IP such as `127.0.0.1` for local HTTP redirects.
 - Preserve stored token expiry and refresh tokens. When Spotify rejects a refresh grant with `invalid_grant`, authorize again.
-- Bind Android PKCE callbacks to the pending login and preserve an in-progress exchange across rotation. A callback with the wrong state keeps the pending login, and Back during the exchange cancels it.
+- Bind Android PKCE callbacks to the pending login and preserve an in-progress exchange across rotation. A callback with the wrong state keeps the pending login, and Back during the exchange closes the login screen.
 - The Android credential store persists the credential type and clears it with the refresh token after `invalid_grant`.
 
 ### Platforms
