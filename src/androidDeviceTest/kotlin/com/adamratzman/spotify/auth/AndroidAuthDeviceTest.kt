@@ -193,7 +193,10 @@ class AndroidAuthDeviceTest {
         try {
             callback("code=device-code&state=right").use { scenario ->
                 assertTokenRequest("grant_type=authorization_code")
-                scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                scenario.onActivity {
+                    it.onBackPressedDispatcher.onBackPressed()
+                    assertTrue("Back should finish the PKCE activity", it.isFinishing)
+                }
             }
         } finally {
             releaseResponse.countDown()
@@ -224,7 +227,7 @@ class AndroidAuthDeviceTest {
     private fun assertTokenRequest(vararg fields: String) {
         val request = checkNotNull(server.takeRequest(10, TimeUnit.SECONDS))
         assertEquals("POST", request.method)
-        assertEquals("/api/token", request.url?.encodedPath)
+        assertEquals("/api/token", request.url.encodedPath)
         val body = request.body!!.utf8().split('&')
         fields.forEach { assertTrue("$it missing in $body", it in body) }
         assertTrue("client_id=$CLIENT" in body)
