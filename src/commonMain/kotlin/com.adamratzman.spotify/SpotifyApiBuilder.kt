@@ -950,7 +950,8 @@ public class SpotifyClientApiBuilder(
             (clientId != null && clientSecret != null && redirectUri != null) ||
                 (clientId != null && redirectUri != null && authorization.pkceCodeVerifier != null) ||
                 authorization.token != null ||
-                authorization.tokenString != null,
+                authorization.tokenString != null ||
+                (authorization.refreshTokenString != null && clientId != null),
         ) { "You need to specify a valid clientId, clientSecret, and redirectUri in the credentials block!" }
         val api =
             when {
@@ -996,7 +997,7 @@ public class SpotifyClientApiBuilder(
                             throw SpotifyException.BadRequestException("Spotify internal server error", e)
                         } else {
                             throw SpotifyException.AuthenticationException(
-                                "Invalid credentials provided in the login process (clientId=$clientId, clientSecret=$clientSecret, authCode=${authorization.authorizationCode})",
+                                "Invalid credentials provided in the login process (clientId=$clientId)",
                                 e,
                             )
                         }
@@ -1042,7 +1043,7 @@ public class SpotifyClientApiBuilder(
                             throw SpotifyException.BadRequestException("Spotify internal server error", e)
                         } else {
                             throw SpotifyException.AuthenticationException(
-                                "Invalid credentials provided in the login process (clientId=$clientId, clientSecret=$clientSecret, authCode=${authorization.authorizationCode})",
+                                "Invalid credentials provided in the login process (clientId=$clientId)",
                                 e,
                             )
                         }
@@ -1076,9 +1077,25 @@ public class SpotifyClientApiBuilder(
                     )
                 }
 
+                authorization.refreshTokenString != null -> {
+                    val usesPkce = authorization.pkceCodeVerifier != null || usesPkceAuth == true
+                    require(clientId != null && (usesPkce || clientSecret != null)) {
+                        "Refreshing a token needs a clientId, plus a clientSecret unless the token came from PKCE."
+                    }
+                    SpotifyClientApi(
+                        clientId = clientId,
+                        clientSecret = clientSecret,
+                        redirectUri = redirectUri,
+                        token = refreshSpotifyClientToken(clientId, clientSecret, authorization.refreshTokenString, usesPkce),
+                        usesPkceAuth = usesPkce,
+                        enableDefaultTokenRefreshProducerIfNoneExists = enableDefaultTokenRefreshProducerIfNoneExists,
+                        spotifyApiOptions = options,
+                    )
+                }
+
                 else -> {
                     throw IllegalArgumentException(
-                        "At least one of: authorizationCode, tokenString, or token must be provided " +
+                        "At least one of: authorizationCode, tokenString, token, or refreshTokenString must be provided " +
                             "to build a SpotifyClientApi object",
                     )
                 }
@@ -1169,7 +1186,7 @@ public class SpotifyAppApiBuilder(
                             throw SpotifyException.BadRequestException("Spotify internal server error", e)
                         } else {
                             throw SpotifyException.AuthenticationException(
-                                "Invalid credentials provided in the login process (clientId=$clientId, clientSecret=$clientSecret)",
+                                "Invalid credentials provided in the login process (clientId=$clientId)",
                                 e,
                             )
                         }

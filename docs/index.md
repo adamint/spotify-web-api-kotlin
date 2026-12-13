@@ -4,7 +4,7 @@ This site covers the library's authorization choices, local Kotlin setup, and cu
 The generated Kotlin API reference is published alongside these guides at
 [the API reference root](https://adamint.github.io/spotify-web-api-kotlin/).
 
-## Install 5.0.0
+## Install 5.0.1
 
 Add Maven Central to your repositories. In a Kotlin Multiplatform project, add this to the consuming source set:
 
@@ -12,7 +12,7 @@ Add Maven Central to your repositories. In a Kotlin Multiplatform project, add t
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.adamratzman:spotify-api-kotlin-core:5.0.0")
+            implementation("com.adamratzman:spotify-api-kotlin-core:5.0.1")
         }
     }
 }
@@ -26,7 +26,7 @@ kotlin {
 - [Review API compatibility by access tier](api-compatibility.md)
 - [Check endpoint availability](api-availability.md)
 - [Migrate from an earlier release](guides/migration.md)
-- [Read the 5.0.0 changelog](changelog.md)
+- [Read the changelog](changelog.md)
 - [Run tests and build documentation](guides/testing.md)
 
 The repository's [README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/README.md) and
