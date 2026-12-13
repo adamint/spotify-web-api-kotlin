@@ -701,6 +701,55 @@ class SpotifyApiContractRegressionTest {
         }
 
     @Test
+    fun pkceVerifierAndStateAreRandomAndValid() {
+        val unreserved = Regex("[A-Za-z0-9._~-]+")
+        val verifiers = List(50) { getSpotifyPkceCodeVerifier() }
+        verifiers.forEach {
+            assertEquals(128, it.length)
+            assertTrue(unreserved.matches(it), it)
+            getSpotifyPkceCodeChallenge(it)
+        }
+        assertEquals(50, verifiers.toSet().size)
+        assertEquals(43, getSpotifyPkceCodeVerifier(43).length)
+        assertFailsWith<IllegalArgumentException> { getSpotifyPkceCodeVerifier(42) }
+        assertFailsWith<IllegalArgumentException> { getSpotifyPkceCodeVerifier(129) }
+
+        val states = List(50) { getSpotifyAuthorizationState() }
+        states.forEach {
+            assertTrue(it.length >= 43, it)
+            assertTrue(Regex("[A-Za-z0-9_-]+").matches(it), it)
+        }
+        assertEquals(50, states.toSet().size)
+    }
+
+    @Test
+    fun searchQueryWithReservedCharactersIsEncoded(): TestResult =
+        runTestOnDefaultDispatcher {
+            val requests = mutableListOf<RecordedRequest>()
+            withClient(handler = { request ->
+                requests += request.record()
+                respond("""{"tracks":{"href":"","items":[],"limit":1,"offset":0,"total":0}}""")
+            }) { api ->
+                api.search.searchTrack("R&B=+ soul/é", limit = 1)
+            }
+            val query = requests.single().query
+            assertEquals("R&B=+ soul/é", query["q"])
+            assertEquals(setOf("q", "type", "limit"), query.keys)
+        }
+
+    @Test
+    fun bodilessWriteResponsesReturnEmptyString(): TestResult =
+        runTestOnDefaultDispatcher {
+            withClient(
+                scopes = listOf(SpotifyScope.UserModifyPlaybackState),
+                handler = { respond("", HttpStatusCode.NoContent) },
+            ) { api ->
+                assertEquals("", api.player.skipForward())
+                assertEquals("", api.player.toggleShuffle(true))
+            }
+        }
+
+    @Test
     fun tokenToStringRedactsSecrets() {
         val text = Token("access-secret", "Bearer", 3600, "refresh-secret", "user-read-private").toString()
         assertTrue("access-secret" !in text && "refresh-secret" !in text, text)

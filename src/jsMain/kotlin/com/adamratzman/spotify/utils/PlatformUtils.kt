@@ -2,14 +2,13 @@
 package com.adamratzman.spotify.utils
 
 import com.adamratzman.spotify.SpotifyRestAction
-import io.ktor.http.encodeURLQueryComponent
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.promise
 import kotlin.js.Date
 import kotlin.js.Promise
 
-internal actual fun String.encodeUrl() = encodeURLQueryComponent()
+internal actual fun String.encodeUrl() = percentEncodeUnreserved()
 
 /**
  * Actual platform that this program is run on.

@@ -20,6 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Non-JVM targets also run the wire-contract tests: encoding and null handling differ per platform.
         include:
           - target: jvmTest
             runner: ubuntu-latest
@@ -29,23 +30,23 @@ jobs:
             test_filter: "--tests '*OfflineSmokeTest*' --tests '*PkceAuthUtilsTest' --tests '*PkceExchangeViewModelTest'"
           - target: jsBrowserTest
             runner: ubuntu-latest
-            test_filter: "--tests '*OfflineSmokeTest*'"
+            test_filter: "--tests '*OfflineSmokeTest*' --tests '*SpotifyApiContractRegressionTest*'"
           - target: wasmJsNodeTest
             runner: ubuntu-latest
-            test_filter: "--tests '*OfflineSmokeTest*'"
+            test_filter: "--tests '*OfflineSmokeTest*' --tests '*SpotifyApiContractRegressionTest*'"
           - target: linuxX64Test
             runner: ubuntu-latest
-            test_filter: "--tests '*OfflineSmokeTest*'"
+            test_filter: "--tests '*OfflineSmokeTest*' --tests '*SpotifyApiContractRegressionTest*'"
           # Kotlin 2.5 can't run iosX64 tests on any supported host, so compile them instead.
           - target: compileTestKotlinIosArm64 compileTestKotlinIosX64
             runner: macos-latest
             check_abi: true
           - target: iosSimulatorArm64Test
             runner: macos-latest
-            test_filter: "--tests '*OfflineSmokeTest*'"
+            test_filter: "--tests '*OfflineSmokeTest*' --tests '*SpotifyApiContractRegressionTest*'"
           - target: mingwX64Test
             runner: windows-latest
-            test_filter: "--tests '*OfflineSmokeTest*'"
+            test_filter: "--tests '*OfflineSmokeTest*' --tests '*SpotifyApiContractRegressionTest*'"
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:

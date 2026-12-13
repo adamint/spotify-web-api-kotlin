@@ -3,8 +3,10 @@ import com.adamratzman.spotify.SpotifyApiOptions
 import com.adamratzman.spotify.SpotifyClientApi
 import com.adamratzman.spotify.SpotifyException
 import com.adamratzman.spotify.SpotifyScope
+import com.adamratzman.spotify.getSpotifyAuthorizationState
 import com.adamratzman.spotify.getSpotifyPkceAuthorizationUrl
 import com.adamratzman.spotify.getSpotifyPkceCodeChallenge
+import com.adamratzman.spotify.getSpotifyPkceCodeVerifier
 import com.adamratzman.spotify.http.HttpRequest
 import com.adamratzman.spotify.http.HttpRequestMethod
 import com.adamratzman.spotify.models.AuthenticationError
@@ -48,8 +50,6 @@ internal interface LoginBrowser {
         key: String,
         value: String?,
     )
-
-    fun randomHex(): String
 
     fun navigate(url: String)
 
@@ -217,8 +217,8 @@ internal class BrowserLogin(
             return
         }
         try {
-            val verifier = browser.randomHex()
-            val state = browser.randomHex()
+            val verifier = getSpotifyPkceCodeVerifier()
+            val state = getSpotifyAuthorizationState()
             val url =
                 getSpotifyPkceAuthorizationUrl(
                     *scopes,

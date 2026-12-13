@@ -159,6 +159,7 @@ public final class com/adamratzman/spotify/SpotifyApiBuilder {
 }
 
 public final class com/adamratzman/spotify/SpotifyApiBuilderKt {
+	public static final fun getSpotifyAuthorizationState ()Ljava/lang/String;
 	public static final fun getSpotifyAuthorizationUrl ([Lcom/adamratzman/spotify/SpotifyScope;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)Ljava/lang/String;
 	public static final fun getSpotifyAuthorizationUrl ([Lcom/adamratzman/spotify/SpotifyScope;Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/String;)Ljava/lang/String;
 	public static synthetic fun getSpotifyAuthorizationUrl$default ([Lcom/adamratzman/spotify/SpotifyScope;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
@@ -166,6 +167,8 @@ public final class com/adamratzman/spotify/SpotifyApiBuilderKt {
 	public static final fun getSpotifyPkceAuthorizationUrl ([Lcom/adamratzman/spotify/SpotifyScope;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 	public static synthetic fun getSpotifyPkceAuthorizationUrl$default ([Lcom/adamratzman/spotify/SpotifyScope;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
 	public static final fun getSpotifyPkceCodeChallenge (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun getSpotifyPkceCodeVerifier (I)Ljava/lang/String;
+	public static synthetic fun getSpotifyPkceCodeVerifier$default (IILjava/lang/Object;)Ljava/lang/String;
 	public static final fun spotifyAppApi (Ljava/lang/String;Ljava/lang/String;)Lcom/adamratzman/spotify/SpotifyAppApiBuilder;
 	public static final fun spotifyAppApi (Ljava/lang/String;Ljava/lang/String;Lcom/adamratzman/spotify/SpotifyUserAuthorization;Lkotlin/jvm/functions/Function1;)Lcom/adamratzman/spotify/SpotifyAppApiBuilder;
 	public static final fun spotifyAppApi (Ljava/lang/String;Ljava/lang/String;Lcom/adamratzman/spotify/models/Token;Lkotlin/jvm/functions/Function1;)Lcom/adamratzman/spotify/SpotifyAppApiBuilder;

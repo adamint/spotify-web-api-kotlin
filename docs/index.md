@@ -4,7 +4,7 @@ This site covers the library's authorization choices, local Kotlin setup, and cu
 The generated Kotlin API reference is published alongside these guides at
 [the API reference root](https://adamint.github.io/spotify-web-api-kotlin/).
 
-## Install 5.0.1
+## Install 5.1.0
 
 Add Maven Central to your repositories. In a Kotlin Multiplatform project, add this to the consuming source set:
 
@@ -12,11 +12,15 @@ Add Maven Central to your repositories. In a Kotlin Multiplatform project, add t
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.adamratzman:spotify-api-kotlin-core:5.0.1")
+            implementation("com.adamratzman:spotify-api-kotlin-core:5.1.0")
         }
     }
 }
 ```
+
+On the JVM, Ktor logs through SLF4J. Without a logging backend, SLF4J prints a "No SLF4J providers were found" warning.
+Add a binding such as `org.slf4j:slf4j-simple` to see the logs, or `org.slf4j:slf4j-nop` to silence them.
+The library doesn't pick a backend for you.
 
 ## Start here
 

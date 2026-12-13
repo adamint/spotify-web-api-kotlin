@@ -79,13 +79,11 @@ public class SpotifySampleClient private constructor(
     ): SampleSession {
         if (fixturePort != null) throw SampleSignInException("Use a fixture session instead of Spotify sign-in.")
         try {
-            val playback = PlayerCommandResponses()
             val api =
                 spotifyClientPkceApi(clientId, redirectUri, authorizationCode, verifier) {
                     useCache = false
-                    httpResponseSubscriber = { request, response -> playback.observe(request, response) }
                 }.build()
-            return SampleSession(api, sampleScopes.map { it.uri }, playback)
+            return SampleSession(api, sampleScopes.map { it.uri })
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -103,18 +101,16 @@ public class SpotifySampleClient private constructor(
                     token.refreshToken,
                     SpotifyScope.entries.filter { it.uri in token.scopes },
                 )
-            val playback = PlayerCommandResponses()
             val api =
                 spotifyClientPkceApi(clientId, redirectUri, sdkToken) {
                     useCache = false
-                    httpResponseSubscriber = { request, response -> playback.observe(request, response) }
                     fixturePort?.let { port ->
                         val origin = "http://127.0.0.1:$port"
                         proxyBaseUrl = "$origin/v1"
                         refreshTokenProducer = { fixtureRefresh(origin, it.token.refreshToken) }
                     }
                 }.build()
-            SampleSession(api, token.scopes, playback)
+            SampleSession(api, token.scopes)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

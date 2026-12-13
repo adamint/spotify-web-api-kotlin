@@ -1,11 +1,10 @@
 // Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.utils
 
-import io.ktor.http.encodeURLQueryComponent
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-internal actual fun String.encodeUrl(): String = encodeURLQueryComponent()
+internal actual fun String.encodeUrl(): String = percentEncodeUnreserved()
 
 public actual val currentApiPlatform: Platform = Platform.Js
 

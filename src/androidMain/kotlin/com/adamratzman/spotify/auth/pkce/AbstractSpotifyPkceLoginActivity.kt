@@ -19,15 +19,16 @@ import com.adamratzman.spotify.SpotifyScope
 import com.adamratzman.spotify.SpotifyUserAuthorization
 import com.adamratzman.spotify.auth.SpotifyDefaultCredentialStore
 import com.adamratzman.spotify.auth.getDefaultCredentialStore
+import com.adamratzman.spotify.getSpotifyAuthorizationState
 import com.adamratzman.spotify.getSpotifyPkceAuthorizationUrl
 import com.adamratzman.spotify.getSpotifyPkceCodeChallenge
+import com.adamratzman.spotify.getSpotifyPkceCodeVerifier
 import com.adamratzman.spotify.spotifyClientPkceApi
 import com.spotify.sdk.android.auth.AuthorizationResponse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.random.Random
 
 /**
  * This class hooks into spotify-web-api-kotlin to provide PKCE authorization for Android application. Paired with [SpotifyDefaultCredentialStore] to easily store credentials.
@@ -49,11 +50,8 @@ public abstract class AbstractSpotifyPkceLoginActivity : AppCompatActivity() {
     public abstract val clientId: String
     public abstract val redirectUri: String
     public abstract val scopes: List<SpotifyScope>
-    public open val pkceCodeVerifier: String =
-        (0..96).joinToString("") {
-            (('a'..'z') + ('A'..'Z') + ('0'..'9')).random().toString()
-        }
-    public open val state: String = Random.nextLong().toString()
+    public open val pkceCodeVerifier: String = getSpotifyPkceCodeVerifier()
+    public open val state: String = getSpotifyAuthorizationState()
     public open val options: ((SpotifyApiOptions).() -> Unit)? = null
 
     /**

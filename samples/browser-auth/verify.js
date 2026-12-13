@@ -21,7 +21,7 @@ async page => {
             });
         }
         exchanges++;
-        if (body.get("code") !== "sample-code" || !/^[0-9a-f]{64}$/.test(body.get("code_verifier"))) {
+        if (body.get("code") !== "sample-code" || !/^[A-Za-z0-9_-]{128}$/.test(body.get("code_verifier"))) {
             return route.fulfill({ status: 400, headers: cors, json: { error: "invalid_grant" } });
         }
         return route.fulfill({
@@ -46,7 +46,7 @@ async page => {
     if (searchParams.get("scope").split(" ").sort().join() !== scopes.sort().join()) {
         throw new Error("Wrong account scopes");
     }
-    if (!/^[0-9a-f]{64}$/.test(searchParams.get("state")) || !/^[A-Za-z0-9_-]{43}$/.test(searchParams.get("code_challenge"))) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(searchParams.get("state")) || !/^[A-Za-z0-9_-]{43}$/.test(searchParams.get("code_challenge"))) {
         throw new Error("Missing or malformed PKCE state/challenge");
     }
     await page.goto(`${base}/callback?code=x&state=WRONG`);

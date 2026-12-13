@@ -28,9 +28,6 @@ internal object JsLoginBrowser : LoginBrowser {
         if (value == null) window.sessionStorage.removeItem(key) else window.sessionStorage.setItem(key, value)
     }
 
-    override fun randomHex(): String =
-        js("Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('')") as String
-
     override fun navigate(url: String) = window.location.assign(url)
 
     override fun clearCallbackUrl() = window.history.replaceState(null, "", "/")
