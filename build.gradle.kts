@@ -34,10 +34,28 @@ version = libraryVersion
 
 
 // invoked in kotlin closure, needs to be registered before
-val dokkaJar = tasks.register<Jar>("dokkaJar") {
+// Maven Central requires a javadoc jar per publication. Bundling the Dokka site in all 10 of them made
+// each release ~92 MB, over Central's monthly limit. IDEs read KDoc from the sources jar, so publish a
+// README that points to the hosted API reference instead.
+val javadocReadme = tasks.register("javadocReadme") {
+    val readme = layout.buildDirectory.file("javadoc-placeholder/README.md")
+    outputs.file(readme)
+    doLast {
+        readme.get().asFile.writeText(
+            """
+            # spotify-api-kotlin API reference
+
+            The API reference is hosted at https://adamint.github.io/spotify-web-api-kotlin/.
+            IDEs show KDoc from this artifact's `-sources.jar`.
+
+            """.trimIndent(),
+        )
+    }
+}
+val javadocJar = tasks.register<Jar>("javadocJar") {
     group = JavaBasePlugin.DOCUMENTATION_GROUP
-    description = "spotify-web-api-kotlin generated documentation"
-    from(tasks.dokkaGeneratePublicationHtml.flatMap { it.outputDirectory })
+    description = "Placeholder javadoc jar that points to the hosted API reference."
+    from(javadocReadme)
     archiveClassifier.set("javadoc")
 }
 
@@ -367,6 +385,11 @@ dokka {
 
     dokkaSourceSets.configureEach {
         skipDeprecated.set(true)
+        // Vendored JPEG codec used by the image helpers; it isn't part of the SDK's API.
+        perPackageOption {
+            matchingRegex.set("""com\.soywiz\.korim\..*""")
+            suppress.set(true)
+        }
         sourceLink {
             localDirectory.set(file("src"))
             remoteUrl.set(uri("https://github.com/adamint/spotify-web-api-kotlin/tree/main/src"))
@@ -430,7 +453,7 @@ tasks.withType<AbstractPublishToMaven>().configureEach {
 
 fun MavenPublication.setupPom(publicationName: String) {
     artifactId = artifactId.replace("-web", "")
-    artifact(dokkaJar.get()) // add javadocs to publication
+    artifact(javadocJar.get())
 
     pom {
         name.set(publicationName)

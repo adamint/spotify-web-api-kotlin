@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Each artifact's `-javadoc.jar` now holds a README that links to the hosted API reference, not the whole Dokka site. That site was copied into all 10 platform artifacts, which made each release 92 MB instead of 13 MB. IDEs read KDoc from the `-sources.jar`, so in-editor docs don't change.
+- The API reference no longer documents the vendored `com.soywiz.korim.format.jpg` JPEG codec.
+
 ## 5.1.0
 
 - Add `getSpotifyPkceCodeVerifier()` and `getSpotifyAuthorizationState()`. They generate PKCE verifiers and OAuth state from a secure random source on every platform.
