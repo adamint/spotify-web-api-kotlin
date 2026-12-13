@@ -77,10 +77,17 @@ Spotify removed Implicit Grant on November 27, 2025. To move existing implicit-g
 
 For playback through the installed Spotify app, use the separate
 [Spotify App Remote SDK](https://developer.spotify.com/documentation/android/tutorials/getting-started).
-For metadata, playback, and queue broadcasts, register an `AbstractSpotifyBroadcastReceiver` with
-`registerSpotifyBroadcastReceiver` and unregister it when no longer needed. The Spotify app must have **Device
-Broadcast Status** enabled, and playback must be active on the same device. Treat these broadcasts as display data:
-other apps can send the same actions.
+
+### Spotify device broadcasts
+
+Android 8+ limits manifest-registered implicit broadcasts. Register an `AbstractSpotifyBroadcastReceiver` at runtime
+with `registerSpotifyBroadcastReceiver` and unregister it when no longer needed. The sample registers for Spotify's
+metadata, playback state, and queue actions while its activity is started, and shows the latest received values in
+**Now playing (broadcasts)**.
+
+Enable **Device Broadcast Status** in Spotify Settings and start playback on the same Android device. Treat these
+broadcasts as display data: other apps can send the same actions. The [release smoke](testing.md#android-device-tests)
+checks all three actions with adb without installing Spotify.
 
 ## Execute the samples
 

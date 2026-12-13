@@ -45,25 +45,26 @@ class MainActivity : AppCompatActivity() {
     private lateinit var screen: LinearLayout
     private lateinit var output: TextView
     private lateinit var signOut: Button
-    private lateinit var broadcastOutput: TextView
-    private var broadcastTrack = "Waiting for Spotify broadcasts"
-    private var broadcastPlayback: String? = null
+    private var broadcastOutput: TextView? = null
+    private var broadcastTrack: SpotifyMetadataChangedData? = null
+    private var broadcastPlayback: SpotifyPlaybackStateChangedData? = null
+    private var broadcastQueue: SpotifyQueueChangedData? = null
     private var savedPage: PagingObject<SavedTrack>? = null
     private val savedNames = mutableListOf<String>()
     private var request: Job? = null
     private val receiver = object : AbstractSpotifyBroadcastReceiver() {
         override fun onMetadataChanged(data: SpotifyMetadataChangedData) {
-            broadcastTrack = "${data.trackName} — ${data.artistName}"
+            broadcastTrack = data
             showBroadcast()
         }
 
         override fun onPlaybackStateChanged(data: SpotifyPlaybackStateChangedData) {
-            val state = if (data.playing) "Playing" else "Paused"
-            broadcastPlayback = "$state at ${data.positionInMs / 1000}s"
+            broadcastPlayback = data
             showBroadcast()
         }
 
         override fun onQueueChanged(data: SpotifyQueueChangedData) {
+            broadcastQueue = data
             showBroadcast()
         }
     }
@@ -233,9 +234,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun broadcasts() {
-        open("Spotify app broadcasts") {
+        open("Now playing (broadcasts)") {
             addView(TextView(context).apply {
-                text = "Enable Device Broadcast Status in the Spotify app and play something on this device."
+                text = "Enable Device Broadcast Status in Spotify Settings and play something on this device."
             })
             broadcastOutput = TextView(context).also(::addView)
         }
@@ -243,13 +244,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showBroadcast() {
-        if (::broadcastOutput.isInitialized) {
-            broadcastOutput.text = listOfNotNull(broadcastTrack, broadcastPlayback).joinToString("\n")
-        }
+        broadcastOutput?.text = listOf(
+            broadcastTrack?.let {
+                "${it.trackName} — ${it.artistName}\nAlbum: ${it.albumName}\nLength: ${it.trackLengthInSec} s"
+            } ?: "Waiting for Spotify broadcasts",
+            broadcastPlayback?.let {
+                "${if (it.playing) "Playing" else "Paused"} at ${it.positionInMs} ms"
+            } ?: "No playback state yet",
+            broadcastQueue?.let {
+                if (it.timeSentInMs > 0) {
+                    "Queue changed at ${DateFormat.getTimeInstance().format(Date(it.timeSentInMs))}"
+                } else {
+                    "Queue changed"
+                }
+            } ?: "No queue change yet"
+        ).joinToString("\n\n")
     }
 
     private fun open(title: String, controls: LinearLayout.() -> Unit = {}) {
         request?.cancel()
+        broadcastOutput = null
         screen.removeAllViews()
         screen.addView(TextView(this).apply { text = title; textSize = 22f })
         screen.controls()

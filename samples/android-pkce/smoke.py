@@ -84,11 +84,21 @@ def exercise():
     tap("Next")
     expect("Offline Sample Track 2 — Playing")
     tap("Broadcasts")
+    expect("Now playing (broadcasts)")
     expect("Waiting for Spotify broadcasts")
     adb("shell", "am", "broadcast", "-p", PACKAGE, "-a", "com.spotify.music.metadatachanged",
         "--es", "id", "spotify:track:sample-track", "--es", "track", "Fixture_Track",
-        "--es", "artist", "Fixture_Artist", "--es", "album", "Fixture_Album")
+        "--es", "artist", "Fixture_Artist", "--es", "album", "Fixture_Album",
+        "--ei", "length", "180", "--el", "timeSent", "1700000000000")
     expect("Fixture_Track — Fixture_Artist")
+    expect("Album: Fixture_Album")
+    expect("Length: 180 s")
+    adb("shell", "am", "broadcast", "-p", PACKAGE, "-a", "com.spotify.music.playbackstatechanged",
+        "--ez", "playing", "true", "--ei", "playbackPosition", "1234", "--el", "timeSent", "1700000001000")
+    expect("Playing at 1234 ms")
+    adb("shell", "am", "broadcast", "-p", PACKAGE, "-a", "com.spotify.music.queuechanged",
+        "--el", "timeSent", "1700000002000")
+    expect("Queue changed at")
 
 
 def main():
