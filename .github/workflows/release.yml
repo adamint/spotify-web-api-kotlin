@@ -60,9 +60,9 @@ jobs:
       - name: Set up Gradle and cache
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Verify Android dependency metadata
-        run: ./gradlew --no-daemon checkDebugAarMetadata
+        run: ./gradlew --no-daemon checkAndroidMainAarMetadata
       - name: Verify offline Android smoke tests
-        run: ./gradlew --no-daemon testDebugUnitTest --tests '*OfflineSmokeTest*'
+        run: ./gradlew --no-daemon testAndroidHostTest --tests '*OfflineSmokeTest*'
       - name: Verify offline JVM regressions
         run: ./gradlew --no-daemon fastTest
       - name: Archive test results
@@ -116,7 +116,6 @@ jobs:
               "spotify-api-kotlin-jvm": ".jar",
               "spotify-api-kotlin-js": ".klib",
               "spotify-api-kotlin-wasm-js": ".klib",
-              "spotify-api-kotlin-macosx64": ".klib",
               "spotify-api-kotlin-linuxx64": ".klib",
               "spotify-api-kotlin-mingwx64": ".klib",
               "spotify-api-kotlin-iosx64": ".klib",

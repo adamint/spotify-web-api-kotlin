@@ -95,15 +95,16 @@ public interface SpotifyImplicitLoginActivity {
             logToConsole("Got implicit auth response of ${response.type}")
             when (response.type) {
                 AuthorizationResponse.Type.TOKEN -> {
-                    val token = Token(
-                        response.accessToken,
-                        response.type.name,
-                        response.expiresIn
-                    )
-                    val api = SpotifyImplicitGrantApi(clientId, token, SpotifyApiOptions())
-                    logToConsole("Built implicit grant api. Executing success handler..")
-                    onSuccess(api)
-                    redirectAfterOnSuccessAuthentication()
+                    val accessToken = response.accessToken
+                    if (accessToken.isNullOrBlank()) {
+                        onFailure(response.error ?: "Authentication returned no access token")
+                    } else {
+                        val token = Token(accessToken, response.type.name, response.expiresIn)
+                        val api = SpotifyImplicitGrantApi(clientId, token, SpotifyApiOptions())
+                        logToConsole("Built implicit grant api. Executing success handler..")
+                        onSuccess(api)
+                        redirectAfterOnSuccessAuthentication()
+                    }
                 }
                 else -> {
                     logToConsole("Got ${response.type} in authorization... executing error handler")
@@ -123,6 +124,7 @@ internal fun dispatchImplicitLoginFailure(
     val message = when (responseType) {
         AuthorizationResponse.Type.ERROR -> error ?: "Generic authentication error"
         AuthorizationResponse.Type.EMPTY -> error ?: "Authentication empty"
+        AuthorizationResponse.Type.CANCELLED -> error ?: "Authentication cancelled"
         AuthorizationResponse.Type.CODE -> "Authorization code responses are not supported in the implicit flow"
         AuthorizationResponse.Type.UNKNOWN -> "Unknown response from implicit authentication"
         AuthorizationResponse.Type.TOKEN -> return

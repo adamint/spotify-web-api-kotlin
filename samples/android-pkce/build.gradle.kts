@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    kotlin("android")
 }
 
 repositories {
@@ -42,10 +41,6 @@ android {
         isMinifyEnabled = true
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
     }
-}
-
-kotlin {
-    jvmToolchain(17)
 }
 
 dependencies {

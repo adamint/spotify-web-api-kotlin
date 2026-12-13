@@ -24,7 +24,7 @@ jobs:
           - target: jvmTest
             runner: ubuntu-latest
             test_filter: "--tests '*OfflineSmokeTest*'"
-          - target: testDebugUnitTest
+          - target: testAndroidHostTest
             runner: ubuntu-latest
             test_filter: "--tests '*OfflineSmokeTest*' --tests '*PkceAuthUtilsTest' --tests '*PkceExchangeViewModelTest'"
           - target: jsBrowserTest
@@ -36,15 +36,8 @@ jobs:
           - target: linuxX64Test
             runner: ubuntu-latest
             test_filter: "--tests '*OfflineSmokeTest*'"
-          - target: macosX64Test
-            runner: macos-15-intel
-            test_filter: "--tests '*OfflineSmokeTest*'"
-          - target: iosX64Test
-            runner: macos-15-intel
-            test_filter: "--tests '*OfflineSmokeTest*'"
-            # Cold Intel runners build both the SDK and the staged consumer.
-            timeout_minutes: 50
-          - target: compileTestKotlinIosArm64
+          # Kotlin 2.5 can't run iosX64 tests on any supported host, so compile them instead.
+          - target: compileTestKotlinIosArm64 compileTestKotlinIosX64
             runner: macos-latest
           - target: iosSimulatorArm64Test
             runner: macos-latest
@@ -53,37 +46,44 @@ jobs:
             runner: windows-latest
             test_filter: "--tests '*OfflineSmokeTest*'"
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.timeout_minutes || 30 }}
+    timeout-minutes: 30
     steps:
       - name: Check out repo
         uses: actions/checkout@v7
-      - name: Set up Java 21
+      - name: Set up Java 21 and the Java 17 toolchain
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: |
+            17
+            21
       - name: Set up Android SDK
-        if: ${{ matrix.target == 'testDebugUnitTest' }}
+        if: ${{ matrix.target == 'testAndroidHostTest' }}
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
       - name: Install Android API 36
-        if: ${{ matrix.target == 'testDebugUnitTest' }}
+        if: ${{ matrix.target == 'testAndroidHostTest' }}
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Set up Gradle and cache
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Run ${{ matrix.target }}
         run: ./gradlew --no-daemon ${{ matrix.target }} ${{ matrix.test_filter }}
+      # Kotlin/Native disables tests on unsupported hosts without failing, so require results.
+      - name: Check that ${{ matrix.target }} ran tests
+        if: ${{ matrix.test_filter }}
+        shell: bash
+        run: compgen -G "build/test-results/${{ matrix.target }}/*.xml" > /dev/null
       - name: Set up Python for the staged Native consumer
-        if: ${{ matrix.target == 'mingwX64Test' || matrix.target == 'iosX64Test' }}
+        if: ${{ matrix.target == 'mingwX64Test' || matrix.target == 'iosSimulatorArm64Test' }}
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Run an independent consumer against the staged Native library
-        if: ${{ matrix.target == 'mingwX64Test' || matrix.target == 'iosX64Test' }}
+        if: ${{ matrix.target == 'mingwX64Test' || matrix.target == 'iosSimulatorArm64Test' }}
         shell: bash
         env:
           SPOTIFY_API_PUBLISH_VERSION: 0.0.0-ci
           SDK_REPOSITORY: ${{ github.workspace }}/build/staged-native-maven
-          NATIVE_PUBLICATION: ${{ matrix.target == 'mingwX64Test' && 'MingwX64' || 'IosX64' }}
+          NATIVE_PUBLICATION: ${{ matrix.target == 'mingwX64Test' && 'MingwX64' || 'IosSimulatorArm64' }}
           NATIVE_TEST: ${{ matrix.target }}
         run: |
           ./gradlew --no-daemon "-Dmaven.repo.local=$SDK_REPOSITORY" \

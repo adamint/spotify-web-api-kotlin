@@ -57,10 +57,10 @@ class ClientPlaylistApiTest : AbstractTest<SpotifyClientApi>() {
 
         init()
 
-        assertEquals(
-            api.playlists.getClientPlaylists().getAllItemsNotNull().size - 1,
-            playlistsBefore!!.size
-        )
+        // Other live runs share this account, so check for this playlist rather than comparing totals.
+        val playlistIds = api.playlists.getClientPlaylists().getAllItemsNotNull().map { it.id }
+        assertTrue(createdPlaylist!!.id in playlistIds)
+        assertTrue(createdPlaylist!!.id !in playlistsBefore!!.map { it.id })
 
         tearDown()
     }

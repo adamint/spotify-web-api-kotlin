@@ -1,7 +1,7 @@
 # Kotlin Spotify Web API
 
 A Kotlin Multiplatform client for the [Spotify Web API](https://developer.spotify.com/documentation/web-api/).
-Use it from Kotlin on JVM, Android, browser JS, or Native (iOS and x64 macOS, Linux, and Windows).
+Use it from Kotlin on JVM, Android, browser JS, or Native (iOS, Linux x64, and Windows x64).
 Wasm JS support starts in 5.0.0. Java apps use the JVM target.
 
 ## Install
