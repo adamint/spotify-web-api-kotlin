@@ -26,8 +26,8 @@ for the local variables and GitHub environment. Keep credentials out of source c
 `./gradlew checkKotlinAbi` compares the JVM, Android, and KLib APIs against the baseline in `api/`, starting with
 5.0.0. The full build's `check` also runs it; the `-PfastJvm=true` build does not. After an intentional public API
 change, run `./gradlew updateKotlinAbi` on an Apple silicon Mac with the Android SDK and Xcode set up, review the
-diff, and commit it with the API change. On hosts that can't build every target, Kotlin infers changes for the
-missing targets from the ones it can build.
+diff, and commit it with the API change. Linux CI infers ABI changes for targets it can't build; macOS CI compares
+the actual Apple KLibs, so it catches changes to Apple-only declarations.
 
 To build the authored docs site and generated API reference:
 
