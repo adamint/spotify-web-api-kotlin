@@ -3,22 +3,31 @@
 
 package com.adamratzman.spotify.utils
 
-import com.adamratzman.spotify.SpotifyImplicitGrantApi
 import com.adamratzman.spotify.models.Token
 import kotlinx.browser.window
 import org.w3c.dom.url.URLSearchParams
 
 /**
- * Parse the current url into a valid [Token] to be used when instantiating a new [SpotifyImplicitGrantApi]
+ * Parse a legacy Implicit Grant token from the current URL fragment.
  */
-public fun parseSpotifyCallbackHashToToken(): Token = parseSpotifyCallbackHashToToken(window.location.hash.substring(1))
+@Deprecated(
+    "Spotify removed Implicit Grant. Read the PKCE callback code from the query string and exchange it with spotifyClientPkceApi.",
+    level = DeprecationLevel.ERROR
+)
+public fun parseSpotifyCallbackHashToToken(): Token = parseImplicitGrantHash(window.location.hash.substring(1))
 
 /**
- * Parse the hash string into a valid [Token] to be used when instantiating a new [SpotifyImplicitGrantApi]
+ * Parse a legacy Implicit Grant token from the supplied URL fragment.
  *
  * @param hashString The Spotify hash string containing access_token, token_type, and expires_in.
  */
-public fun parseSpotifyCallbackHashToToken(hashString: String): Token {
+@Deprecated(
+    "Spotify removed Implicit Grant. Read the PKCE callback code from the query string and exchange it with spotifyClientPkceApi.",
+    level = DeprecationLevel.ERROR
+)
+public fun parseSpotifyCallbackHashToToken(hashString: String): Token = parseImplicitGrantHash(hashString)
+
+private fun parseImplicitGrantHash(hashString: String): Token {
     val hash = URLSearchParams(hashString)
 
     return Token(

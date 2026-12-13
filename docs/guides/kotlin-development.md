@@ -67,7 +67,8 @@ The Android artifact supports API 23 and later. For API 23–25, see Android's
    `onFailure`. Use one `SpotifyDefaultCredentialStore` per app; call `setSpotifyApi(api)` to save credentials and
    `getSpotifyClientPkceApi()` to restore them. Restart login if refresh requires reauthorization.
 
-Spotify removed implicit grant in November 2025. Migrate existing implicit-grant logins to PKCE.
+Spotify removed Implicit Grant on November 27, 2025. To move existing implicit-grant logins to PKCE, see the
+[migration guide](migration.md#moving-off-implicit-grant-in-500).
 
 For playback through the installed Spotify app, use the separate
 [Spotify App Remote SDK](https://developer.spotify.com/documentation/android/tutorials/getting-started).

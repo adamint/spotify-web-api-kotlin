@@ -33,10 +33,14 @@ public sealed class SpotifyException(message: String, cause: Throwable? = null) 
         )
 
         public constructor(authenticationError: AuthenticationError) :
-            this(
-                "Authentication error: ${authenticationError.error}. Description: ${authenticationError.description}",
-                401
-            )
+            this(authenticationError, 401)
+
+        public constructor(authenticationError: AuthenticationError, statusCode: Int, cause: Throwable? = null) : this(
+            "Authentication error: ${authenticationError.error}. Description: ${authenticationError.description}",
+            statusCode,
+            authenticationError.error,
+            cause
+        )
 
         public constructor(responseException: ResponseException) :
             this(
@@ -67,10 +71,13 @@ public sealed class SpotifyException(message: String, cause: Throwable? = null) 
     public class TimeoutException(message: String, cause: Throwable? = null) : SpotifyException(message, cause)
 
     /**
-     * Exception signifying that re-authentication via spotify-auth is necessary. Thrown by default when refreshTokenProducer is null.
+     * The app must authorize again, for example after Spotify rejects an expired refresh grant.
      */
     public class ReAuthenticationNeededException(cause: Throwable? = null, message: String? = null) :
-        SpotifyException(message ?: "Re-authentication is needed.", cause)
+        SpotifyException(message ?: "Re-authentication is needed.", cause) {
+        public val statusCode: Int? = (cause as? BadRequestException)?.statusCode
+        public val oauthErrorCode: String? = (cause as? BadRequestException)?.reason
+    }
 
     /**
      * Exception signifying that the current api token does not have the necessary scope to complete this request

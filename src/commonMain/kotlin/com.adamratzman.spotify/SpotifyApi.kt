@@ -8,12 +8,19 @@ import com.adamratzman.spotify.endpoints.client.*
 import com.adamratzman.spotify.endpoints.pub.*
 import com.adamratzman.spotify.http.*
 import com.adamratzman.spotify.models.AuthenticationError
+import com.adamratzman.spotify.models.SpotifyRatelimitedException
 import com.adamratzman.spotify.models.Token
 import com.adamratzman.spotify.models.TokenValidityResponse
 import com.adamratzman.spotify.models.serialization.nonstrictJson
 import com.adamratzman.spotify.models.serialization.toObject
 import com.adamratzman.spotify.utils.asList
 import com.adamratzman.spotify.utils.base64ByteEncode
+import io.ktor.http.URLBuilder
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlin.jvm.JvmOverloads
 
@@ -50,8 +57,12 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
 
             field = value
         }
+    /** Expiry in epoch milliseconds, or [Long.MAX_VALUE] if unknown. */
     public val expireTime: Long get() = token.expiresAt
+    public val expireTimeOrNull: Long? get() = token.expiresAtOrNull
     public var runExecutableFunctions: Boolean = true
+    private val refreshMutex = Mutex()
+    private var rejectedRefreshGrant: Pair<String?, SpotifyException.ReAuthenticationNeededException>? = null
 
     public abstract val search: SearchApi
     public abstract val albums: AlbumApi
@@ -138,7 +149,8 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
      *
      * @param scopes The scopes that the application should have access to
      * @param redirectUri The redirect uri specified on the Spotify developer dashboard; where to
-     * redirect the browser after authentication
+     * redirect the browser after authentication. Use HTTPS or a custom scheme. For HTTP, use a
+     * loopback IP literal (`http://127.0.0.1:PORT` or `http://[::1]:PORT`), not `localhost`.
      * @param state This provides protection against attacks such as cross-site request forgery.
      *
      * @return Authorization URL that can be used in a browser
@@ -153,6 +165,10 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
         )
     }
 
+    /**
+     * Build a PKCE authorization URL. Use an HTTPS or custom-scheme redirect URI. For HTTP, use
+     * a loopback IP literal (`http://127.0.0.1:PORT` or `http://[::1]:PORT`), not `localhost`.
+     */
     public fun getSpotifyPkceAuthorizationUrl(
         vararg scopes: SpotifyScope,
         redirectUri: String,
@@ -175,7 +191,8 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
      *
      * @param makeTestRequest Whether to also make an endpoint request to verify authentication.
      *
-     * @return [TokenValidityResponse] containing whether this token is valid, and if not, an Exception explaining why
+     * @return [TokenValidityResponse]. A 403, 404 or 429 leaves the token presumed valid and reports the
+     * inconclusive probe error in [TokenValidityResponse.exception].
      */
     @JvmOverloads
     public suspend fun isTokenValid(
@@ -190,12 +207,34 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
         if (!makeTestRequest) return TokenValidityResponse(true, null)
 
         return try {
-            browse.getAvailableGenreSeeds()
-            TokenValidityResponse(true, null)
+            // Search works with either type of access token on both tiers. Don't refresh or retry inside the probe.
+            val base = (spotifyApiOptions.proxyBaseUrl ?: spotifyApiBase).trimEnd('/')
+            val request = HttpRequest(
+                "$base/search?q=a&type=track&market=US&limit=1",
+                HttpRequestMethod.GET,
+                null,
+                null,
+                null,
+                listOf(HttpHeader("Authorization", "Bearer ${token.accessToken}"))
+            )
+            val status = withTimeout(spotifyApiOptions.requestTimeoutMillis ?: 100_000L) {
+                request.execute(retryIfInternalServerErrorLeft = 0).responseCode
+            }
+            if (status in 200..299) TokenValidityResponse(true)
+            else probeFailure(BadRequestException("Token validity probe returned HTTP $status.", statusCode = status))
+        } catch (e: TimeoutCancellationException) {
+            TokenValidityResponse(false, SpotifyException.TimeoutException("Token validity probe timed out.", e))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            TokenValidityResponse(false, e)
+            probeFailure(e)
         }
     }
+
+    private fun probeFailure(error: Exception): TokenValidityResponse = TokenValidityResponse(
+        error is SpotifyRatelimitedException || (error as? BadRequestException)?.statusCode in setOf(403, 404, 429),
+        error
+    )
 
     /**
      * Tests whether the current [token] is actually valid. By default, an endpoint is called *once* to verify
@@ -217,17 +256,27 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
      *
      * @return The old access token if refresh was successful
      * @throws BadRequestException if refresh fails
-     * @throws IllegalStateException if [SpotifyApiOptions.refreshTokenProducer] is null
+     * @throws SpotifyException.ReAuthenticationNeededException if no refresh is available or Spotify rejects the grant
      */
     public suspend fun refreshToken(): Token {
-        val oldToken = token
-        val refreshedToken = spotifyApiOptions.refreshTokenProducer?.invoke(this)
-            ?: throw SpotifyException.ReAuthenticationNeededException(IllegalStateException("The refreshTokenProducer is null."))
+        val oldToken = refreshMutex.withLock {
+            val previousToken = token
+            val grant = previousToken.refreshToken
+            rejectedRefreshGrant?.let { (rejectedGrant, error) ->
+                if (grant == rejectedGrant) throw error
+            }
+            try {
+                token = spotifyApiOptions.refreshTokenProducer?.invoke(this)
+                    ?: throw SpotifyException.ReAuthenticationNeededException(IllegalStateException("The refreshTokenProducer is null."))
+            } catch (e: SpotifyException.ReAuthenticationNeededException) {
+                if (e.statusCode == 400 && e.oauthErrorCode == "invalid_grant") rejectedRefreshGrant = grant to e
+                throw e
+            }
+            // Spotify may not provide a new refresh token.
+            if (token.refreshToken == null) token.refreshToken = grant
+            previousToken
+        }
 
-        token = refreshedToken
-        // Spotify may not provide a new refresh token
-        if (token.refreshToken == null) token.refreshToken = oldToken.refreshToken
-        
         spotifyApiOptions.onTokenRefresh?.invoke(this@SpotifyApi)
         spotifyApiOptions.afterTokenRefresh?.invoke(this@SpotifyApi)
         
@@ -240,13 +289,18 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
      *
      * @return The old access token if refresh was successful
      * @throws BadRequestException if refresh fails
-     * @throws IllegalStateException if [SpotifyApiOptions.refreshTokenProducer] is null
+     * @throws SpotifyException.ReAuthenticationNeededException if no refresh is available or Spotify rejects the grant
      */
     public fun refreshTokenRestAction(): SpotifyRestAction<Token> = SpotifyRestAction { refreshToken() }
 
     public companion object {
         internal suspend fun testTokenValidity(api: GenericSpotifyApi) {
-            if (!api.isTokenValid().isValid) {
+            val result = api.isTokenValid()
+            if (!result.isValid) {
+                val error = result.exception
+                if (error != null && error !is SpotifyException.AuthenticationException &&
+                    (error as? BadRequestException)?.statusCode != 401
+                ) throw error
                 try {
                     api.refreshToken()
                 } catch (e: BadRequestException) {
@@ -270,7 +324,22 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
          * @param clientId Spotify [client id](https://developer.spotify.com/documentation/general/guides/app-settings/)
          * @param redirectUri Spotify [redirect uri](https://developer.spotify.com/documentation/general/guides/app-settings/)
          * @param state This provides protection against attacks such as cross-site request forgery.
+         *
+         * Use HTTPS or a custom scheme. HTTP is allowed only for loopback IP literals, such as
+         * `http://127.0.0.1:PORT` or `http://[::1]:PORT`; do not use `localhost`.
          */
+        public fun getAuthUrlFull(
+            vararg scopes: SpotifyScope,
+            clientId: String,
+            redirectUri: String,
+            shouldShowDialog: Boolean = false,
+            state: String? = null
+        ): String = buildAuthUrl(scopes, clientId, redirectUri, "code", shouldShowDialog, state)
+
+        @Deprecated(
+            "Spotify removed Implicit Grant. Use getPkceAuthUrlFull for PKCE or the getAuthUrlFull overload without isImplicitGrantFlow for Authorization Code.",
+            level = DeprecationLevel.ERROR
+        )
         public fun getAuthUrlFull(
             vararg scopes: SpotifyScope,
             clientId: String,
@@ -278,18 +347,28 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
             isImplicitGrantFlow: Boolean = false,
             shouldShowDialog: Boolean = false,
             state: String? = null
-        ): String {
-            return "https://accounts.spotify.com/authorize/?client_id=$clientId" +
-                    "&response_type=${if (isImplicitGrantFlow) "token" else "code"}" +
-                    "&redirect_uri=$redirectUri" +
-                    (state?.let { "&state=$it" } ?: "") +
-                    if (scopes.isEmpty()) {
-                        ""
-                    } else {
-                        "&scope=${scopes.joinToString("%20") { it.uri }}" +
-                                if (shouldShowDialog) "&show_dialog=$shouldShowDialog" else ""
-                    }
-        }
+        ): String = buildAuthUrl(scopes, clientId, redirectUri, if (isImplicitGrantFlow) "token" else "code", shouldShowDialog, state)
+
+        private fun buildAuthUrl(
+            scopes: Array<out SpotifyScope>,
+            clientId: String,
+            redirectUri: String,
+            responseType: String,
+            shouldShowDialog: Boolean,
+            state: String?,
+            codeChallenge: String? = null
+        ): String = URLBuilder("https://accounts.spotify.com/authorize/").apply {
+            parameters.append("client_id", clientId)
+            parameters.append("response_type", responseType)
+            parameters.append("redirect_uri", redirectUri)
+            if (codeChallenge != null) {
+                parameters.append("code_challenge_method", "S256")
+                parameters.append("code_challenge", codeChallenge)
+            }
+            if (state != null) parameters.append("state", state)
+            if (scopes.isNotEmpty()) parameters.append("scope", scopes.joinToString(" ") { it.uri })
+            if (shouldShowDialog) parameters.append("show_dialog", "true")
+        }.buildString()
 
         /**
          * Get the PKCE authorization url for the provided [clientId] and [redirectUri] application settings, when attempting to authorize with
@@ -298,9 +377,11 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
          * @param scopes Spotify scopes the api instance should be able to access for the user
          * @param clientId Spotify [client id](https://developer.spotify.com/documentation/general/guides/app-settings/)
          * @param redirectUri Spotify [redirect uri](https://developer.spotify.com/documentation/general/guides/app-settings/)
-         * @param codeChallenge The code challenge corresponding to your codeVerifier. **It is highly recommend to use
-         * [getSpotifyPkceCodeChallenge] to get the code challenge from a code verifier (only available for JVM/Android).**
+         * @param codeChallenge The code challenge corresponding to the verifier. Use [getSpotifyPkceCodeChallenge] to generate it.
          * @param state This provides protection against attacks such as cross-site request forgery.
+         *
+         * Use HTTPS or a custom scheme. HTTP is allowed only for loopback IP literals, such as
+         * `http://127.0.0.1:PORT` or `http://[::1]:PORT`; do not use `localhost`.
          */
         public fun getPkceAuthUrlFull(
             vararg scopes: SpotifyScope,
@@ -308,15 +389,7 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
             redirectUri: String,
             codeChallenge: String,
             state: String? = null
-        ): String {
-            return "https://accounts.spotify.com/authorize/?client_id=$clientId" +
-                    "&response_type=code" +
-                    "&redirect_uri=$redirectUri" +
-                    "&code_challenge_method=S256" +
-                    "&code_challenge=$codeChallenge" +
-                    (state?.let { "&state=$it" } ?: "") +
-                    if (scopes.isEmpty()) "" else "&scope=${scopes.joinToString("%20") { it.uri }}"
-        }
+        ): String = buildAuthUrl(scopes, clientId, redirectUri, "code", false, state, codeChallenge)
 
         /**
          *
@@ -349,7 +422,7 @@ public sealed class SpotifyApi<T : SpotifyApi<T, B>, B : ISpotifyApiBuilder<T, B
 
             if (response.responseCode / 200 == 1) return response.body.toObject(Token.serializer(), null, json)
 
-            throw BadRequestException(response.body.toObject(AuthenticationError.serializer(), null, json))
+            throw BadRequestException(response.body.toObject(AuthenticationError.serializer(), null, json), response.responseCode)
         }
 
         /**
@@ -607,7 +680,8 @@ public open class SpotifyClientApi(
     }
 
     /**
-     * Create a Spotify authorization URL from which client access can be obtained
+     * Create a Spotify Authorization Code URL. Use an HTTPS or custom-scheme redirect URI. For HTTP,
+     * use a loopback IP literal (`http://127.0.0.1:PORT` or `http://[::1]:PORT`), not `localhost`.
      *
      * @param scopes The scopes that the application should have access to
      *
@@ -662,9 +736,12 @@ public open class SpotifyClientApi(
 }
 
 /**
- * An API instance created through implicit grant flow, with access to private information
- * managed through the scopes exposed in [token]. [token] is not refreshable and is only accessible for limited time.
+ * An API instance wrapping an existing access token without setting up token refresh.
  */
+@Deprecated(
+    "For an existing access token, use SpotifyClientApi(clientId, null, token, spotifyApiOptions).",
+    level = DeprecationLevel.WARNING
+)
 public class SpotifyImplicitGrantApi(
     clientId: String?,
     token: Token,
@@ -728,56 +805,37 @@ public suspend fun refreshSpotifyClientToken(
     refreshToken: String?,
     usesPkceAuth: Boolean
 ): Token {
-    fun getDefaultClientApiTokenBody(): Map<String, String?> {
-        val map = mutableMapOf(
-            "grant_type" to "refresh_token",
-            "refresh_token" to refreshToken
-        )
-
-        if (usesPkceAuth) map += "client_id" to clientId
-
-        return map
+    if (refreshToken.isNullOrBlank()) {
+        throw SpotifyException.ReAuthenticationNeededException(message = "No Spotify refresh token is available.")
     }
-
-    val response = if (!usesPkceAuth) {
-        require(clientSecret != null) { "The client secret is not set" }
-        executeTokenRequest(
-            HttpRequest(
-                "https://accounts.spotify.com/api/token",
-                HttpRequestMethod.POST,
-                getDefaultClientApiTokenBody(),
-                null,
-                "application/x-www-form-urlencoded",
-                listOf(),
-                null
-            ),
-            clientId,
-            clientSecret
-        )
-    } else {
-        HttpRequest(
-            "https://accounts.spotify.com/api/token",
-            HttpRequestMethod.POST,
-            getDefaultClientApiTokenBody(),
-            null,
-            "application/x-www-form-urlencoded",
-            listOf(),
-            null
-        ).execute()
-    }
-
-    return if (response.responseCode in 200..399) {
+    val body = mutableMapOf("grant_type" to "refresh_token", "refresh_token" to refreshToken)
+    if (usesPkceAuth) body["client_id"] = clientId
+    val request = HttpRequest(
+        "https://accounts.spotify.com/api/token",
+        HttpRequestMethod.POST,
+        body,
+        null,
+        "application/x-www-form-urlencoded"
+    )
+    return try {
+        val response = if (usesPkceAuth) request.execute() else {
+            require(clientSecret != null) { "The client secret is not set" }
+            executeTokenRequest(request, clientId, clientSecret)
+        }
+        if (response.responseCode !in 200..299) {
+            throw BadRequestException(
+                response.body.toObject(AuthenticationError.serializer(), null, nonstrictJson),
+                response.responseCode
+            )
+        }
         response.body.toObject(Token.serializer(), null, nonstrictJson).apply {
             if (this.refreshToken == null) this.refreshToken = refreshToken
         }
-    } else {
-        throw BadRequestException(
-            response.body.toObject(
-                AuthenticationError.serializer(),
-                null,
-                nonstrictJson
-            )
-        )
+    } catch (e: BadRequestException) {
+        if (e.statusCode == 400 && e.reason == "invalid_grant") {
+            throw SpotifyException.ReAuthenticationNeededException(e, "Spotify rejected the refresh grant. Authorize again.")
+        }
+        throw e
     }
 }
 

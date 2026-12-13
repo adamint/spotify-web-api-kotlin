@@ -27,8 +27,10 @@ dependencies {
 | A browser, mobile, desktop, or other public client | Authorization Code with PKCE | `SpotifyClientApi` |
 | A trusted backend that needs user data and can keep a client secret confidential | Authorization Code | `SpotifyClientApi` |
 
-Don't ship a client secret in a public client. Don't use Implicit Grant for new apps; migrate existing public
-clients to PKCE. See the [authorization guide](docs/guides/authorization.md) for scopes and token refresh.
+Don't ship a client secret in a public client. Spotify removed Implicit Grant on November 27, 2025. Use PKCE
+instead. Use an HTTPS or custom-scheme redirect URI. For local HTTP redirects, use a loopback IP literal like
+`http://127.0.0.1:8888/callback`, not `localhost`. See the [authorization guide](docs/guides/authorization.md)
+for an example.
 
 On a trusted backend, call `spotifyAppApi(clientId, clientSecret).build()` from a coroutine to get a catalog client.
 For example, `api.artists.getArtist(artistId)` returns a typed `Artist?`.
@@ -43,7 +45,7 @@ don't need Spotify credentials.
 
 ## Android
 
-See the [Android README](README_ANDROID.md) for PKCE setup, Spotify App Remote, and broadcast notifications.
+See the [Android guide](docs/guides/kotlin-development.md#android-pkce) for PKCE setup, Spotify App Remote, and broadcast notifications.
 If a custom Android build type can't resolve the library variant, set `matchingFallbacks` for that build type
 to `release` or `debug`, whichever fits your build.
 
