@@ -1,3 +1,4 @@
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.auth.pkce
 
 import androidx.lifecycle.ViewModelProvider
@@ -38,49 +39,52 @@ class PkceExchangeViewModelTest {
     }
 
     @Test
-    fun aRecreatedActivityTakesTheOriginalResultOnce() = runTest {
-        val response = CompletableDeferred<SpotifyClientApi>()
-        var requests = 0
-        val original = exchangeModel()
-        original.start {
-            requests++
-            response.await()
+    fun aRecreatedActivityTakesTheOriginalResultOnce() =
+        runTest {
+            val response = CompletableDeferred<SpotifyClientApi>()
+            var requests = 0
+            val original = exchangeModel()
+            original.start {
+                requests++
+                response.await()
+            }
+            runCurrent()
+            assertNull(original.takeResult())
+
+            val recreated = exchangeModel()
+            recreated.start { error("Do not exchange the same code again") }
+            assertSame(original, recreated)
+            val api =
+                spotifyClientApi {
+                    authorization { token = Token("offline-token", "Bearer", 3600) }
+                }.build()
+            response.complete(api)
+            runCurrent()
+
+            assertEquals(1, requests)
+            assertSame(api, recreated.takeResult()?.getOrThrow())
+            assertNull(original.takeResult())
         }
-        runCurrent()
-        assertNull(original.takeResult())
-
-        val recreated = exchangeModel()
-        recreated.start { error("Do not exchange the same code again") }
-        assertSame(original, recreated)
-        val api = spotifyClientApi {
-            authorization { token = Token("offline-token", "Bearer", 3600) }
-        }.build()
-        response.complete(api)
-        runCurrent()
-
-        assertEquals(1, requests)
-        assertSame(api, recreated.takeResult()?.getOrThrow())
-        assertNull(original.takeResult())
-    }
 
     @Test
-    fun dismissingTheActivityCancelsTheExchangeWithoutAResult() = runTest {
-        val model = exchangeModel()
-        var cancelled = false
-        model.start {
-            try {
-                awaitCancellation()
-            } finally {
-                cancelled = true
+    fun dismissingTheActivityCancelsTheExchangeWithoutAResult() =
+        runTest {
+            val model = exchangeModel()
+            var cancelled = false
+            model.start {
+                try {
+                    awaitCancellation()
+                } finally {
+                    cancelled = true
+                }
             }
-        }
-        runCurrent()
-        store.clear()
-        runCurrent()
+            runCurrent()
+            store.clear()
+            runCurrent()
 
-        assertTrue(cancelled)
-        assertNull(model.takeResult())
-    }
+            assertTrue(cancelled)
+            assertNull(model.takeResult())
+        }
 
     private fun exchangeModel(): PkceExchangeViewModel =
         ViewModelProvider(store, ViewModelProvider.NewInstanceFactory())[PkceExchangeViewModel::class.java]

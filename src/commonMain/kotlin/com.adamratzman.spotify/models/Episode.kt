@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import com.adamratzman.spotify.SpotifyRestAction
@@ -59,8 +59,9 @@ public data class PodcastEpisodeTrack(
     @SerialName("track_number") val trackNumber: Int,
     override val type: String,
     override val uri: PlayableUri,
-    override val linkedTrack: LinkedTrack? = null
-) : RelinkingAvailableResponse(), Playable {
+    override val linkedTrack: LinkedTrack? = null,
+) : RelinkingAvailableResponse(),
+    Playable {
     val availableMarkets: List<Market> get() = availableMarketsString.map { Market.valueOf(it) }
 
     val externalIds: List<ExternalId> get() = externalIdsString.map { ExternalId(it.key, it.value) }
@@ -110,15 +111,17 @@ public data class Episode(
     override val type: String,
     override val uri: EpisodeUri,
     @SerialName("html_description") val htmlDescription: String? = null,
-    val restrictions: Restrictions? = null
-) : CoreObject(), Playable {
+    val restrictions: Restrictions? = null,
+) : CoreObject(),
+    Playable {
     val releaseDate: ReleaseDate? get() = releaseDateString?.let { getReleaseDate(releaseDateString) }
 
     @Suppress("DEPRECATION")
     val languages: List<Locale>
-        get() = (language?.let { showLanguagesPrivate + it } ?: showLanguagesPrivate).map { languageString ->
-            Locale.valueOf(languageString.replace("-", "_"))
-        }
+        get() =
+            (language?.let { showLanguagesPrivate + it } ?: showLanguagesPrivate).map { languageString ->
+                Locale.valueOf(languageString.replace("-", "_"))
+            }
 
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = listOf(show, this)
 }
@@ -163,14 +166,16 @@ public data class SimpleEpisode(
     override val type: String,
     override val uri: SpotifyUri,
     @SerialName("html_description") val htmlDescription: String? = null,
-    val restrictions: Restrictions? = null
-) : CoreObject(), ShowItem {
+    val restrictions: Restrictions? = null,
+) : CoreObject(),
+    ShowItem {
     val releaseDate: ReleaseDate? get() = releaseDateString?.let { getReleaseDate(releaseDateString) }
 
     @Suppress("DEPRECATION")
     val languages: List<Locale>
-        get() = (language?.let { showLanguagesPrivate + it } ?: showLanguagesPrivate)
-            .map { Locale.valueOf(it.replace("-", "_")) }
+        get() =
+            (language?.let { showLanguagesPrivate + it } ?: showLanguagesPrivate)
+                .map { Locale.valueOf(it.replace("-", "_")) }
 
     /**
      * Converts this [SimpleEpisode] into a full [Episode] object
@@ -184,8 +189,7 @@ public data class SimpleEpisode(
      *
      * @param market Provide this parameter if you want the list of returned items to be relevant to a particular country.
      */
-    public fun toFullEpisodeRestAction(market: Market): SpotifyRestAction<Episode?> =
-        SpotifyRestAction { toFullEpisode(market) }
+    public fun toFullEpisodeRestAction(market: Market): SpotifyRestAction<Episode?> = SpotifyRestAction { toFullEpisode(market) }
 
     override fun getMembersThatNeedApiInstantiation(): List<NeedsApi?> = listOf(this)
 }
@@ -200,8 +204,10 @@ public data class SimpleEpisode(
 @Serializable
 public data class ResumePoint(
     @SerialName("fully_played") val fullyPlayed: Boolean,
-    @SerialName("resume_position_ms") val resumePositionMs: Int
+    @SerialName("resume_position_ms") val resumePositionMs: Int,
 )
 
 @Serializable
-internal data class EpisodeList(val episodes: List<Episode?>)
+internal data class EpisodeList(
+    val episodes: List<Episode?>,
+)

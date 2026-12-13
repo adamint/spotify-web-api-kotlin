@@ -1,4 +1,4 @@
-// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.auth.pkce
 
 import kotlin.test.Test

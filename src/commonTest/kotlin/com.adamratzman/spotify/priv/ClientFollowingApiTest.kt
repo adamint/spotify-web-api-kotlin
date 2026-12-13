@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
 package com.adamratzman.spotify.priv
@@ -12,8 +12,9 @@ import kotlin.test.Test
 
 class ClientFollowingApiTest : AbstractTest<SpotifyClientApi>() {
     @Test
-    fun testFollowUnfollowArtists(): TestResult = runTestOnDefaultDispatcher {
-        return@runTestOnDefaultDispatcher // TODO https://github.com/adamint/spotify-web-api-kotlin/issues/309
+    fun testFollowUnfollowArtists(): TestResult =
+        runTestOnDefaultDispatcher {
+            return@runTestOnDefaultDispatcher // TODO https://github.com/adamint/spotify-web-api-kotlin/issues/309
 
         /*buildApi(SpotifyClientApi::class)
         if (!isApiInitialized()) return@runTestOnDefaultDispatcher
@@ -52,11 +53,12 @@ class ClientFollowingApiTest : AbstractTest<SpotifyClientApi>() {
             )
         }
         assertFailsWith<SpotifyException.BadRequestException> { api!!.following.unfollowArtist("no u") }*/
-    }
+        }
 
     @Test
-    fun testFollowUnfollowUsers(): TestResult = runTestOnDefaultDispatcher {
-        return@runTestOnDefaultDispatcher // TODO https://github.com/adamint/spotify-web-api-kotlin/issues/309
+    fun testFollowUnfollowUsers(): TestResult =
+        runTestOnDefaultDispatcher {
+            return@runTestOnDefaultDispatcher // TODO https://github.com/adamint/spotify-web-api-kotlin/issues/309
 
         /*buildApi(SpotifyClientApi::class)
                 if (!isApiInitialized()) return@runTestOnDefaultDispatcher
@@ -74,11 +76,12 @@ class ClientFollowingApiTest : AbstractTest<SpotifyClientApi>() {
         api!!.following.unfollowUser(testUserId)
 
         assertFalse(api!!.following.isFollowingUser(testUserId))*/
-    }
+        }
 
     @Test
-    fun testFollowUnfollowPlaylists(): TestResult = runTestOnDefaultDispatcher {
-        return@runTestOnDefaultDispatcher // TODO https://github.com/adamint/spotify-web-api-kotlin/issues/309
+    fun testFollowUnfollowPlaylists(): TestResult =
+        runTestOnDefaultDispatcher {
+            return@runTestOnDefaultDispatcher // TODO https://github.com/adamint/spotify-web-api-kotlin/issues/309
 
         /*buildApi(SpotifyClientApi::class)
                 if (!isApiInitialized()) return@runTestOnDefaultDispatcher
@@ -102,5 +105,5 @@ class ClientFollowingApiTest : AbstractTest<SpotifyClientApi>() {
         }
         assertFailsWith<SpotifyException.BadRequestException> { api!!.following.unfollowPlaylist("no-u") }
         assertFailsWith<SpotifyException.BadRequestException> { api!!.following.followPlaylist("nou") }*/
-    }
+        }
 }

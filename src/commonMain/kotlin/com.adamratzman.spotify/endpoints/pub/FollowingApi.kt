@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.pub
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -16,7 +16,9 @@ import kotlinx.serialization.builtins.serializer
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/follow/)**
  */
-public open class FollowingApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
+public open class FollowingApi(
+    api: GenericSpotifyApi,
+) : SpotifyEndpoint(api) {
     /**
      * Check whether the signed-in user follows a specified playlist. This legacy route is Business-only.
      *
@@ -32,12 +34,13 @@ public open class FollowingApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     @Deprecated("Legacy Business-only route checks only the signed-in user; use ClientFollowingApi.isFollowingPlaylist(playlist).")
     public suspend fun areFollowingPlaylist(
         playlist: String,
-        vararg users: String
+        vararg users: String,
     ): List<Boolean> {
         if (users.size > 1) throw BadRequestException("Playlist follower checks accept at most one signed-in user ID.")
         return get(
             endpointBuilder("/playlists/${PlaylistUri(playlist).id.encodeUrl()}/followers/contains")
-                .with("ids", users.singleOrNull()?.let { UserUri(it).id.encodeUrl() }).toString()
+                .with("ids", users.singleOrNull()?.let { UserUri(it).id.encodeUrl() })
+                .toString(),
         ).toList(ListSerializer(Boolean.serializer()), api, json)
     }
 
@@ -55,8 +58,12 @@ public open class FollowingApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      */
     @Deprecated("Legacy Business-only route checks only the signed-in user; use ClientFollowingApi.isFollowingPlaylist(playlist).")
     @Suppress("DEPRECATION")
-    public suspend fun isFollowingPlaylist(playlist: String, user: String): Boolean = areFollowingPlaylist(
-        playlist,
-        users = arrayOf(user)
-    )[0]
+    public suspend fun isFollowingPlaylist(
+        playlist: String,
+        user: String,
+    ): Boolean =
+        areFollowingPlaylist(
+            playlist,
+            users = arrayOf(user),
+        )[0]
 }

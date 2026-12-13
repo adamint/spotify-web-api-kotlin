@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
 package com.adamratzman.spotify.utilities
@@ -24,17 +24,18 @@ class RestTests {
     fun testPrereq() = api != null
 
     @Test
-    fun testRequestTimeoutFailure(): TestResult = runTestOnDefaultDispatcher {
-        buildSpotifyApi(this::class.simpleName!!, ::testRequestTimeoutFailure.name)?.let { api = it }
+    fun testRequestTimeoutFailure(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildSpotifyApi(this::class.simpleName!!, ::testRequestTimeoutFailure.name)?.let { api = it }
 
-        val testApi = spotifyAppApi(null, null, SpotifyUserAuthorization(token = api!!.token)).build()
-        val prevTimeout = testApi.spotifyApiOptions.requestTimeoutMillis
+            val testApi = spotifyAppApi(null, null, SpotifyUserAuthorization(token = api!!.token)).build()
+            val prevTimeout = testApi.spotifyApiOptions.requestTimeoutMillis
 
-        testApi.spotifyApiOptions.requestTimeoutMillis = 1
-        assertFailsWith<TimeoutException> {
-            testApi.search.searchTrack("fail")
+            testApi.spotifyApiOptions.requestTimeoutMillis = 1
+            assertFailsWith<TimeoutException> {
+                testApi.search.searchTrack("fail")
+            }
+
+            testApi.spotifyApiOptions.requestTimeoutMillis = prevTimeout
         }
-
-        testApi.spotifyApiOptions.requestTimeoutMillis = prevTimeout
-    }
 }

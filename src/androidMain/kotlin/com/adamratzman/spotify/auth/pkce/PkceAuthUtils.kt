@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.auth.pkce
 
 import android.app.Activity
@@ -6,8 +6,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.annotation.RequiresApi
 
-public fun Intent?.isSpotifyPkceAuthIntent(redirectUri: String): Boolean =
-    this?.dataString.matchesSpotifyPkceCallback(redirectUri)
+public fun Intent?.isSpotifyPkceAuthIntent(redirectUri: String): Boolean = this?.dataString.matchesSpotifyPkceCallback(redirectUri)
 
 internal fun String?.matchesSpotifyPkceCallback(redirectUri: String): Boolean {
     if (this == null || !startsWith(redirectUri)) return false
@@ -15,7 +14,10 @@ internal fun String?.matchesSpotifyPkceCallback(redirectUri: String): Boolean {
     val response = substring(redirectUri.length).removePrefix("/")
     if (!response.startsWith("?")) return false
 
-    return response.substring(1).substringBefore('#').splitToSequence('&')
+    return response
+        .substring(1)
+        .substringBefore('#')
+        .splitToSequence('&')
         .any { it.startsWith("code=") || it.startsWith("error=") }
 }
 

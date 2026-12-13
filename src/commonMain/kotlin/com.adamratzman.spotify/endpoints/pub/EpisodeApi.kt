@@ -1,13 +1,12 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.pub
-
-import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyAppApi
 import com.adamratzman.spotify.SpotifyClientApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
 import com.adamratzman.spotify.SpotifyScope
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 import com.adamratzman.spotify.http.SpotifyEndpoint
 import com.adamratzman.spotify.models.Episode
 import com.adamratzman.spotify.models.EpisodeList
@@ -23,7 +22,9 @@ import com.adamratzman.spotify.utils.getSpotifyId
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/episodes/)**
  */
-public open class EpisodeApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
+public open class EpisodeApi(
+    api: GenericSpotifyApi,
+) : SpotifyEndpoint(api) {
     /**
      * Get Spotify catalog information for a single episode identified by its unique Spotify ID.
      *
@@ -39,11 +40,17 @@ public open class EpisodeApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return possibly-null [Episode].
      */
-    public suspend fun getEpisode(id: String, market: Market): Episode? = catch { fetchEpisode(id, market) }
+    public suspend fun getEpisode(
+        id: String,
+        market: Market,
+    ): Episode? = catch { fetchEpisode(id, market) }
 
-    internal suspend fun fetchEpisode(id: String, market: Market?): Episode =
+    internal suspend fun fetchEpisode(
+        id: String,
+        market: Market?,
+    ): Episode =
         get(
-            endpointBuilder("/episodes/${EpisodeUri(id).id.encodeUrl()}").with("market", market?.getSpotifyId()).toString()
+            endpointBuilder("/episodes/${EpisodeUri(id).id.encodeUrl()}").with("market", market?.getSpotifyId()).toString(),
         ).toObject(Episode.serializer(), api, json)
 
     /**
@@ -67,14 +74,19 @@ public open class EpisodeApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      * @return List of possibly-null [Episode] objects.
      * @throws BadRequestException If any invalid show id is provided, if this is a [SpotifyClientApi]
      */
-    public suspend fun getEpisodes(vararg ids: String, market: Market): List<Episode?> {
+    public suspend fun getEpisodes(
+        vararg ids: String,
+        market: Market,
+    ): List<Episode?> {
         checkBulkRequesting(50, ids.size)
 
         return bulkStatelessRequest(50, ids.toList()) { chunk ->
             fetchCatalogBatch(chunk, { fetchEpisode(it, market) }) {
                 get(
-                    endpointBuilder("/episodes").with("ids", chunk.joinToString(",") { EpisodeUri(it).id.encodeUrl() })
-                        .with("market", market.getSpotifyId()).toString()
+                    endpointBuilder("/episodes")
+                        .with("ids", chunk.joinToString(",") { EpisodeUri(it).id.encodeUrl() })
+                        .with("market", market.getSpotifyId())
+                        .toString(),
                 ).toObject(EpisodeList.serializer(), api, json).episodes
             }
         }.flatten()

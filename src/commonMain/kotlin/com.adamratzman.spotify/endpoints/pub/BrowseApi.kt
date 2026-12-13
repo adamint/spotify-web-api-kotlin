@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.pub
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -18,8 +18,10 @@ import com.adamratzman.spotify.models.SpotifyCategory
 import com.adamratzman.spotify.models.serialization.toInnerArray
 import com.adamratzman.spotify.models.serialization.toNonNullablePagingObject
 import com.adamratzman.spotify.models.serialization.toObject
-import com.adamratzman.spotify.utils.*
+import com.adamratzman.spotify.utils.Locale
+import com.adamratzman.spotify.utils.Market
 import com.adamratzman.spotify.utils.encodeUrl
+import com.adamratzman.spotify.utils.getSpotifyId
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -30,7 +32,9 @@ import kotlin.reflect.KClass
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/browse/)**
  */
-public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
+public class BrowseApi(
+    api: GenericSpotifyApi,
+) : SpotifyEndpoint(api) {
     /**
      * Retrieve a list of available genres seed parameter values for recommendations.
      * Unavailable on the Personal tier since November 2024; still documented for the Business tier.
@@ -44,7 +48,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         get(endpointBuilder("/recommendations/available-genre-seeds").toString()).toInnerArray(
             ListSerializer(String.serializer()),
             "genres",
-            json
+            json,
         )
 
     /**
@@ -65,11 +69,14 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun getNewReleases(
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
-        market: Market? = null
-    ): PagingObject<SimpleAlbum> = get(
-        endpointBuilder("/browse/new-releases").with("limit", limit)
-            .with("offset", offset).toString()
-    ).toNonNullablePagingObject(SimpleAlbum.serializer(), "albums", api = api, json = json)
+        market: Market? = null,
+    ): PagingObject<SimpleAlbum> =
+        get(
+            endpointBuilder("/browse/new-releases")
+                .with("limit", limit)
+                .with("offset", offset)
+                .toString(),
+        ).toNonNullablePagingObject(SimpleAlbum.serializer(), "albums", api = api, json = json)
 
     /**
      * Get a list of Spotify featured playlists (shown, for example, on a Spotify player’s ‘Browse’ tab).
@@ -96,11 +103,15 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         offset: Int? = null,
         locale: Locale? = null,
         market: Market? = null,
-        timestamp: Long? = null
-    ): FeaturedPlaylists = get(
-        endpointBuilder("/browse/featured-playlists").with("limit", limit).with("offset", offset)
-            .with("locale", locale).toString()
-    ).toObject(FeaturedPlaylists.serializer(), api, json)
+        timestamp: Long? = null,
+    ): FeaturedPlaylists =
+        get(
+            endpointBuilder("/browse/featured-playlists")
+                .with("limit", limit)
+                .with("offset", offset)
+                .with("locale", locale)
+                .toString(),
+        ).toObject(FeaturedPlaylists.serializer(), api, json)
 
     /**
      * Get a list of categories used to tag items in Spotify (on, for example, the Spotify player’s “Browse” tab).
@@ -124,11 +135,15 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
         locale: Locale? = null,
-        market: Market? = null
-    ): PagingObject<SpotifyCategory> = get(
-        endpointBuilder("/browse/categories").with("limit", limit).with("offset", offset)
-            .with("locale", locale).toString()
-    ).toNonNullablePagingObject(SpotifyCategory.serializer(), "categories", api = api, json = json)
+        market: Market? = null,
+    ): PagingObject<SpotifyCategory> =
+        get(
+            endpointBuilder("/browse/categories")
+                .with("limit", limit)
+                .with("offset", offset)
+                .with("locale", locale)
+                .toString(),
+        ).toNonNullablePagingObject(SpotifyCategory.serializer(), "categories", api = api, json = json)
 
     /**
      * Get a single category used to tag items in Spotify (on, for example, the Spotify player’s “Browse” tab).
@@ -149,11 +164,13 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
     public suspend fun getCategory(
         categoryId: String,
         market: Market? = null,
-        locale: Locale? = null
-    ): SpotifyCategory = get(
-        endpointBuilder("/browse/categories/${categoryId.encodeUrl()}")
-            .with("locale", locale).toString()
-    ).toObject(SpotifyCategory.serializer(), api, json)
+        locale: Locale? = null,
+    ): SpotifyCategory =
+        get(
+            endpointBuilder("/browse/categories/${categoryId.encodeUrl()}")
+                .with("locale", locale)
+                .toString(),
+        ).toObject(SpotifyCategory.serializer(), api, json)
 
     /**
      * Get a list of Spotify playlists tagged with a particular category.
@@ -174,12 +191,14 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         categoryId: String,
         limit: Int? = api.spotifyApiOptions.defaultLimit,
         offset: Int? = null,
-        market: Market? = null
-    ): PagingObject<SimplePlaylist> = get(
-        endpointBuilder("/browse/categories/${categoryId.encodeUrl()}/playlists")
-            .with("limit", limit)
-            .with("offset", offset).toString()
-    ).toNonNullablePagingObject((SimplePlaylist.serializer()), "playlists", api = api, json = json)
+        market: Market? = null,
+    ): PagingObject<SimplePlaylist> =
+        get(
+            endpointBuilder("/browse/categories/${categoryId.encodeUrl()}/playlists")
+                .with("limit", limit)
+                .with("offset", offset)
+                .toString(),
+        ).toNonNullablePagingObject((SimplePlaylist.serializer()), "playlists", api = api, json = json)
 
     /**
      * Create a playlist-style listening experience based on seed artists, tracks and genres.
@@ -224,7 +243,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         market: Market? = null,
         targetAttributes: List<TrackAttribute<*>> = listOf(),
         minAttributes: List<TrackAttribute<*>> = listOf(),
-        maxAttributes: List<TrackAttribute<*>> = listOf()
+        maxAttributes: List<TrackAttribute<*>> = listOf(),
     ): RecommendationResponse =
         getRecommendations(
             seedArtists,
@@ -234,7 +253,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
             market,
             targetAttributes.map { it.tuneableTrackAttribute to it.value }.toMap(),
             minAttributes.map { it.tuneableTrackAttribute to it.value }.toMap(),
-            maxAttributes.map { it.tuneableTrackAttribute to it.value }.toMap()
+            maxAttributes.map { it.tuneableTrackAttribute to it.value }.toMap(),
         )
 
     /**
@@ -280,7 +299,7 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         market: Market? = null,
         targetAttributes: Map<TuneableTrackAttribute<*>, Number> = mapOf(),
         minAttributes: Map<TuneableTrackAttribute<*>, Number> = mapOf(),
-        maxAttributes: Map<TuneableTrackAttribute<*>, Number> = mapOf()
+        maxAttributes: Map<TuneableTrackAttribute<*>, Number> = mapOf(),
     ): RecommendationResponse {
         require(limit == null || limit in 1..100) { "Recommendation limit must be between 1 and 100." }
         val seedCount = (seedArtists?.size ?: 0) + (seedGenres?.size ?: 0) + (seedTracks?.size ?: 0)
@@ -288,18 +307,21 @@ public class BrowseApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
             throw BadRequestException(
                 ErrorObject(
                     400,
-                    "At least one seed (genre, artist, track) must be provided."
-                )
+                    "At least one seed (genre, artist, track) must be provided.",
+                ),
             )
         }
         if (seedCount > 5) {
             throw BadRequestException(ErrorObject(400, "At most five seeds (genre, artist, track) can be provided."))
         }
 
-        val builder = endpointBuilder("/recommendations").with("limit", limit).with("market", market?.getSpotifyId())
-            .with("seed_artists", seedArtists?.joinToString(",") { ArtistUri(it).id.encodeUrl() })
-            .with("seed_genres", seedGenres?.joinToString(",") { it.encodeUrl() })
-            .with("seed_tracks", seedTracks?.joinToString(",") { PlayableUri(it).id.encodeUrl() })
+        val builder =
+            endpointBuilder("/recommendations")
+                .with("limit", limit)
+                .with("market", market?.getSpotifyId())
+                .with("seed_artists", seedArtists?.joinToString(",") { ArtistUri(it).id.encodeUrl() })
+                .with("seed_genres", seedGenres?.joinToString(",") { it.encodeUrl() })
+                .with("seed_tracks", seedTracks?.joinToString(",") { PlayableUri(it).id.encodeUrl() })
         targetAttributes.forEach { (attribute, value) -> builder.with("target_$attribute", value) }
         minAttributes.forEach { (attribute, value) -> builder.with("min_$attribute", value) }
         maxAttributes.forEach { (attribute, value) -> builder.with("max_$attribute", value) }
@@ -324,7 +346,7 @@ public sealed class TuneableTrackAttribute<T : Number>(
     public val integerOnly: Boolean,
     public val min: T?,
     public val max: T?,
-    public val typeClass: KClass<T>
+    public val typeClass: KClass<T>,
 ) {
     /**
      * A confidence measure from 0.0 to 1.0 of whether the track is acoustic.
@@ -449,27 +471,28 @@ public sealed class TuneableTrackAttribute<T : Number>(
                 Float::class -> value.toFloat() as T
                 Double::class -> value.toDouble() as T
                 else -> value.toDouble() as T
-            }
+            },
         )
     }
 
     public companion object {
-        public fun values(): List<TuneableTrackAttribute<*>> = listOf(
-            Acousticness,
-            Danceability,
-            DurationInMilliseconds,
-            Energy,
-            Instrumentalness,
-            Key,
-            Liveness,
-            Loudness,
-            Mode,
-            Popularity,
-            Speechiness,
-            Tempo,
-            TimeSignature,
-            Valence
-        )
+        public fun values(): List<TuneableTrackAttribute<*>> =
+            listOf(
+                Acousticness,
+                Danceability,
+                DurationInMilliseconds,
+                Energy,
+                Instrumentalness,
+                Key,
+                Liveness,
+                Loudness,
+                Mode,
+                Popularity,
+                Speechiness,
+                Tempo,
+                TimeSignature,
+                Valence,
+            )
     }
 }
 
@@ -480,10 +503,15 @@ public sealed class TuneableTrackAttribute<T : Number>(
  * @param value The value of the [tuneableTrackAttribute].
  */
 @Serializable
-public data class TrackAttribute<T : Number>(val tuneableTrackAttribute: TuneableTrackAttribute<T>, val value: T) {
+public data class TrackAttribute<T : Number>(
+    val tuneableTrackAttribute: TuneableTrackAttribute<T>,
+    val value: T,
+) {
     public companion object {
-        public fun <T : Number> create(tuneableTrackAttribute: TuneableTrackAttribute<T>, value: T): TrackAttribute<T> =
-            tuneableTrackAttribute.asTrackAttribute(value)
+        public fun <T : Number> create(
+            tuneableTrackAttribute: TuneableTrackAttribute<T>,
+            value: T,
+        ): TrackAttribute<T> = tuneableTrackAttribute.asTrackAttribute(value)
     }
 }
 
@@ -498,14 +526,15 @@ private fun Number.isIntegralValue(): Boolean {
 
     if (whole.isEmpty() && fraction.isEmpty()) return false
     if (whole.any { !it.isDigit() } || fraction.any { !it.isDigit() }) return false
-    val exponent = if (exponentIndex == -1) {
-        0
-    } else {
-        val exponentString = valueString.substring(exponentIndex + 1)
-        val exponentDigits = exponentString.removePrefix("-").removePrefix("+")
-        if (exponentDigits.isEmpty() || exponentDigits.any { !it.isDigit() }) return false
-        exponentString.toIntOrNull() ?: return !exponentString.startsWith("-")
-    }
+    val exponent =
+        if (exponentIndex == -1) {
+            0
+        } else {
+            val exponentString = valueString.substring(exponentIndex + 1)
+            val exponentDigits = exponentString.removePrefix("-").removePrefix("+")
+            if (exponentDigits.isEmpty() || exponentDigits.any { !it.isDigit() }) return false
+            exponentString.toIntOrNull() ?: return !exponentString.startsWith("-")
+        }
 
     val digits = whole + fraction
     if (digits.all { it == '0' }) return true
