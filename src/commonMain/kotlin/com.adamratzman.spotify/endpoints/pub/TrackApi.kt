@@ -1,10 +1,9 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.endpoints.pub
-
-import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 
 import com.adamratzman.spotify.GenericSpotifyApi
 import com.adamratzman.spotify.SpotifyException.BadRequestException
+import com.adamratzman.spotify.endpoints.fetchCatalogBatch
 import com.adamratzman.spotify.http.SpotifyEndpoint
 import com.adamratzman.spotify.models.AudioAnalysis
 import com.adamratzman.spotify.models.AudioFeatures
@@ -23,7 +22,9 @@ import com.adamratzman.spotify.utils.getSpotifyId
  *
  * **[Api Reference](https://developer.spotify.com/documentation/web-api/reference/tracks/)**
  */
-public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
+public class TrackApi(
+    api: GenericSpotifyApi,
+) : SpotifyEndpoint(api) {
     /**
      * Get Spotify catalog information for a single track identified by its unique Spotify ID.
      *
@@ -36,14 +37,21 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return possibly-null Track. This behavior is *the same* as in [getTracks]
      */
-    public suspend fun getTrack(track: String, market: Market? = null): Track? = catch { fetchTrack(track, market) }
+    public suspend fun getTrack(
+        track: String,
+        market: Market? = null,
+    ): Track? = catch { fetchTrack(track, market) }
 
-    private suspend fun fetchTrack(track: String, market: Market?): Track =
+    private suspend fun fetchTrack(
+        track: String,
+        market: Market?,
+    ): Track =
         get(
-            endpointBuilder("/tracks/${PlayableUri(track).id.encodeUrl()}").with(
-                "market",
-                market?.getSpotifyId()
-            ).toString()
+            endpointBuilder("/tracks/${PlayableUri(track).id.encodeUrl()}")
+                .with(
+                    "market",
+                    market?.getSpotifyId(),
+                ).toString(),
         ).toObject(Track.serializer(), api, json)
 
     /**
@@ -60,13 +68,18 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
      *
      * @return List of possibly-null full [Track] objects.
      */
-    public suspend fun getTracks(vararg tracks: String, market: Market? = null): List<Track?> {
+    public suspend fun getTracks(
+        vararg tracks: String,
+        market: Market? = null,
+    ): List<Track?> {
         checkBulkRequesting(50, tracks.size)
         return bulkStatelessRequest(50, tracks.toList()) { chunk ->
             fetchCatalogBatch(chunk, { fetchTrack(it, market) }) {
                 get(
-                    endpointBuilder("/tracks").with("ids", chunk.joinToString(",") { PlayableUri(it).id.encodeUrl() })
-                        .with("market", market?.getSpotifyId()).toString()
+                    endpointBuilder("/tracks")
+                        .with("ids", chunk.joinToString(",") { PlayableUri(it).id.encodeUrl() })
+                        .with("market", market?.getSpotifyId())
+                        .toString(),
                 ).toObject(TrackList.serializer(), api, json).tracks
             }
         }.flatten()
@@ -126,12 +139,13 @@ public class TrackApi(api: GenericSpotifyApi) : SpotifyEndpoint(api) {
         checkBulkRequesting(100, tracks.size)
         return bulkStatelessRequest(100, tracks.toList()) { chunk ->
             get(
-                endpointBuilder("/audio-features").with(
-                    "ids",
-                    chunk.joinToString(",") { PlayableUri(it).id.encodeUrl() }
-                ).toString()
-            )
-                .toObject(AudioFeaturesResponse.serializer(), api, json).audioFeatures
+                endpointBuilder("/audio-features")
+                    .with(
+                        "ids",
+                        chunk.joinToString(",") { PlayableUri(it).id.encodeUrl() },
+                    ).toString(),
+            ).toObject(AudioFeaturesResponse.serializer(), api, json)
+                .audioFeatures
         }.flatten()
     }
 }

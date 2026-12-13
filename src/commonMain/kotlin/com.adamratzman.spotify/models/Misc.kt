@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import kotlinx.serialization.Serializable
@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
 public data class SpotifyImage(
     val height: Double? = null,
     val url: String,
-    val width: Double? = null
+    val width: Double? = null,
 )
 
 /**
@@ -23,4 +23,6 @@ public data class SpotifyImage(
  * @param reason why the track is not available
  */
 @Serializable
-public data class Restrictions(val reason: String)
+public data class Restrictions(
+    val reason: String,
+)

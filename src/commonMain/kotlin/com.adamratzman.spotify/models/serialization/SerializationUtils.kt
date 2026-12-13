@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models.serialization
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -37,24 +37,30 @@ internal fun <T> String.parseJson(producer: String.() -> T): T =
     } catch (e: Exception) {
         throw SpotifyException.ParseException(
             "Unable to parse $this (${e.message})",
-            e
+            e,
         )
     }
 
 // Generic object deserialization
-internal fun <T : Any> String.toObject(serializer: KSerializer<T>, api: GenericSpotifyApi?, json: Json): T {
-    return parseJson {
+internal fun <T : Any> String.toObject(
+    serializer: KSerializer<T>,
+    api: GenericSpotifyApi?,
+    json: Json,
+): T =
+    parseJson {
         val obj = json.decodeFromString(serializer, this)
         obj.instantiateLateinitsIfSpotifyObject(api)
         obj
     }
-}
 
-internal fun <T> String.toList(serializer: KSerializer<List<T>>, api: GenericSpotifyApi?, json: Json): List<T> {
-    return parseJson {
+internal fun <T> String.toList(
+    serializer: KSerializer<List<T>>,
+    api: GenericSpotifyApi?,
+    json: Json,
+): List<T> =
+    parseJson {
         json.decodeFromString(serializer, this).onEach { obj -> obj?.instantiateLateinitsIfSpotifyObject(api) }
     }
-}
 
 internal fun Any.instantiateLateinitsIfSpotifyObject(api: GenericSpotifyApi?) {
     if (api == null) return
@@ -63,23 +69,29 @@ internal fun Any.instantiateLateinitsIfSpotifyObject(api: GenericSpotifyApi?) {
 }
 
 // Inner object deserialization
-internal inline fun <reified T> String.toInnerObject(serializer: KSerializer<T>, innerName: String, json: Json): T {
-    val map = this.parseJson {
-        val t = (String.serializer() to serializer)
-        json.decodeFromString(MapSerializer(t.first, t.second), this)
-    }
+internal inline fun <reified T> String.toInnerObject(
+    serializer: KSerializer<T>,
+    innerName: String,
+    json: Json,
+): T {
+    val map =
+        this.parseJson {
+            val t = (String.serializer() to serializer)
+            json.decodeFromString(MapSerializer(t.first, t.second), this)
+        }
     return (map[innerName] ?: error("Inner object with name $innerName doesn't exist in $map"))
 }
 
 internal inline fun <reified T> String.toInnerArray(
     serializer: KSerializer<List<T>>,
     innerName: String,
-    json: Json
+    json: Json,
 ): List<T> {
-    val map = this.parseJson {
-        val t = (String.serializer() to serializer)
-        json.decodeFromString(MapSerializer(t.first, t.second), this)
-    }
+    val map =
+        this.parseJson {
+            val t = (String.serializer() to serializer)
+            json.decodeFromString(MapSerializer(t.first, t.second), this)
+        }
     return (map[innerName] ?: error("Inner object with name $innerName doesn't exist in $map")).toList()
 }
 
@@ -91,7 +103,7 @@ internal fun <T : Any> String.toCursorBasedPagingObject(
     api: GenericSpotifyApi,
     json: Json,
     arbitraryInnerNameAllowed: Boolean = false,
-    skipInnerNameFirstIfPossible: Boolean = true
+    skipInnerNameFirstIfPossible: Boolean = true,
 ): CursorBasedPagingObject<T> {
     if (innerObjectName != null || (arbitraryInnerNameAllowed && !skipInnerNameFirstIfPossible)) {
         val jsonObjectRoot = (json.parseToJsonElement(this) as JsonObject)
@@ -100,9 +112,10 @@ internal fun <T : Any> String.toCursorBasedPagingObject(
                 ?: throw SpotifyException.ParseException("Json element was null for class $tClazz (json $this)")
 
         val objectString = jsonElement.toString()
-        val pagingObject = objectString.parseJson {
-            json.decodeFromString(CursorBasedPagingObject.serializer(tSerializer), this)
-        }
+        val pagingObject =
+            objectString.parseJson {
+                json.decodeFromString(CursorBasedPagingObject.serializer(tSerializer), this)
+            }
         pagingObject.instantiateLateinitsForPagingObject(tClazz, api)
 
         return pagingObject
@@ -121,7 +134,7 @@ internal fun <T : Any> String.toCursorBasedPagingObject(
                 api,
                 json,
                 arbitraryInnerNameAllowed = true,
-                skipInnerNameFirstIfPossible = false
+                skipInnerNameFirstIfPossible = false,
             )
         } else {
             throw jde
@@ -136,7 +149,7 @@ internal fun <T : Any> String.toNonNullablePagingObject(
     api: GenericSpotifyApi,
     json: Json,
     arbitraryInnerNameAllowed: Boolean = false,
-    skipInnerNameFirstIfPossible: Boolean = true
+    skipInnerNameFirstIfPossible: Boolean = true,
 ): NullablePagingObject<T> {
     if (innerObjectName != null || (arbitraryInnerNameAllowed && !skipInnerNameFirstIfPossible)) {
         val jsonObjectRoot = (json.parseToJsonElement(this) as JsonObject)
@@ -145,9 +158,10 @@ internal fun <T : Any> String.toNonNullablePagingObject(
                 ?: throw SpotifyException.ParseException("Json element was null for class $tClazz (json $this)")
 
         val objectString = jsonElement.toString()
-        val pagingObject = objectString.parseJson {
-            json.decodeOffsetPage(tClazz, tSerializer, this)
-        }
+        val pagingObject =
+            objectString.parseJson {
+                json.decodeOffsetPage(tClazz, tSerializer, this)
+            }
         pagingObject.instantiateLateinitsForPagingObject(tClazz, api)
 
         return pagingObject
@@ -166,7 +180,7 @@ internal fun <T : Any> String.toNonNullablePagingObject(
                 api,
                 json,
                 arbitraryInnerNameAllowed = true,
-                skipInnerNameFirstIfPossible = false
+                skipInnerNameFirstIfPossible = false,
             )
         } else {
             throw jde
@@ -177,24 +191,26 @@ internal fun <T : Any> String.toNonNullablePagingObject(
 private fun <T : Any> Json.decodeOffsetPage(
     itemClass: KClass<T>,
     itemSerializer: KSerializer<T>,
-    body: String
+    body: String,
 ): NullablePagingObject<T> {
     val serializer = NullablePagingObject.serializer(itemSerializer)
-    val mediaField = when (itemClass) {
-        SavedEpisode::class -> "episode"
-        SavedTrack::class -> "track"
-        else -> return decodeFromString(serializer, body)
-    }
+    val mediaField =
+        when (itemClass) {
+            SavedEpisode::class -> "episode"
+            SavedTrack::class -> "track"
+            else -> return decodeFromString(serializer, body)
+        }
     val page = parseToJsonElement(body) as? JsonObject ?: return decodeFromString(serializer, body)
     val items = page["items"] as? JsonArray ?: return decodeFromJsonElement(serializer, page)
-    val entries = items.map { entry ->
-        val media = (entry as? JsonObject)?.get(mediaField)
-        if (media == JsonNull || (media is JsonObject && media["id"] == JsonNull && media["uri"] == JsonNull)) {
-            JsonNull
-        } else {
-            entry
+    val entries =
+        items.map { entry ->
+            val media = (entry as? JsonObject)?.get(mediaField)
+            if (media == JsonNull || (media is JsonObject && media["id"] == JsonNull && media["uri"] == JsonNull)) {
+                JsonNull
+            } else {
+                entry
+            }
         }
-    }
     return decodeFromJsonElement(serializer, JsonObject(page + ("items" to JsonArray(entries))))
 }
 
@@ -204,15 +220,16 @@ internal inline fun <reified T : Any> String.toNonNullablePagingObject(
     api: GenericSpotifyApi,
     json: Json,
     arbitraryInnerNameAllowed: Boolean = false,
-    skipInnerNameFirstIfPossible: Boolean = true
-): PagingObject<T> = toNullablePagingObject(
-    tSerializer,
-    innerObjectName,
-    api,
-    json,
-    arbitraryInnerNameAllowed,
-    skipInnerNameFirstIfPossible
-).toPagingObject()
+    skipInnerNameFirstIfPossible: Boolean = true,
+): PagingObject<T> =
+    toNullablePagingObject(
+        tSerializer,
+        innerObjectName,
+        api,
+        json,
+        arbitraryInnerNameAllowed,
+        skipInnerNameFirstIfPossible,
+    ).toPagingObject()
 
 internal inline fun <reified T : Any> String.toNullablePagingObject(
     tSerializer: KSerializer<T>,
@@ -220,25 +237,30 @@ internal inline fun <reified T : Any> String.toNullablePagingObject(
     api: GenericSpotifyApi,
     json: Json,
     arbitraryInnerNameAllowed: Boolean = false,
-    skipInnerNameFirstIfPossible: Boolean = true
-): NullablePagingObject<T> = toNonNullablePagingObject(
-    T::class,
-    tSerializer,
-    innerObjectName,
-    api,
-    json,
-    arbitraryInnerNameAllowed,
-    skipInnerNameFirstIfPossible
-)
+    skipInnerNameFirstIfPossible: Boolean = true,
+): NullablePagingObject<T> =
+    toNonNullablePagingObject(
+        T::class,
+        tSerializer,
+        innerObjectName,
+        api,
+        json,
+        arbitraryInnerNameAllowed,
+        skipInnerNameFirstIfPossible,
+    )
 
 // Kotlin object -> JSON string transformations
 internal fun Map<String, JsonElement>.mapToJsonString() = JsonObject(this).toString()
 
 internal fun List<NeedsApi?>.instantiateAllNeedsApiObjects(api: GenericSpotifyApi) {
     this.instantiateLateinitsIfPagingObjects(api)
-    asSequence().filterNotNull().map { member -> member.getMembersThatNeedApiInstantiation() }.flatten()
+    asSequence()
+        .filterNotNull()
+        .map { member -> member.getMembersThatNeedApiInstantiation() }
+        .flatten()
         .distinct()
-        .filterNotNull().toList()
+        .filterNotNull()
+        .toList()
         .forEach { member ->
             member.api = api
             member.instantiateLateinitsIfPagingObjects(api)
@@ -247,7 +269,7 @@ internal fun List<NeedsApi?>.instantiateAllNeedsApiObjects(api: GenericSpotifyAp
 
 internal fun <T : Any, Z : PagingObjectBase<T, Z>> PagingObjectBase<T, Z>.instantiateLateinitsForPagingObject(
     tClazz: KClass<T>?,
-    api: GenericSpotifyApi
+    api: GenericSpotifyApi,
 ) {
     getMembersThatNeedApiInstantiation().instantiateAllNeedsApiObjects(api)
     this.api = api

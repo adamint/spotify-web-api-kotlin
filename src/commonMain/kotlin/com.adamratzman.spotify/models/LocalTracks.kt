@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import com.adamratzman.spotify.SpotifyRestAction
@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 public data class SimpleLocalArtist(
     val name: String? = null,
-    val type: String
+    val type: String,
 )
 
 /**
@@ -36,7 +36,7 @@ public data class SimpleLocalAlbum(
     val name: String? = null,
     @SerialName("release_date") private val releaseDate: String? = null,
     @SerialName("release_date_precision") val releaseDatePrecision: String? = null,
-    val type: String
+    val type: String,
 )
 
 /**
@@ -69,9 +69,9 @@ public data class LocalTrack(
     val popularity: Double? = null,
     @SerialName("track_number") val trackNumber: Int? = null,
     override val type: String,
-    override val uri: LocalTrackUri
-) : IdentifiableNullable(), Playable {
-
+    override val uri: LocalTrackUri,
+) : IdentifiableNullable(),
+    Playable {
     /**
      * Search for this local track by name in Spotify's track catalog.
      * @throws IllegalStateException if this local track has no name.
@@ -84,7 +84,7 @@ public data class LocalTrack(
     public suspend fun searchForSpotifyTrack(
         limit: Int? = null,
         offset: Int? = null,
-        market: Market? = null
+        market: Market? = null,
     ): PagingObject<Track> {
         val trackName = checkNotNull(name) { "The local track has no name to search for" }
         return api.search.searchTrack(trackName, limit = limit, offset = offset, market = market)
@@ -101,6 +101,6 @@ public data class LocalTrack(
     public fun searchForSpotifyTrackRestAction(
         limit: Int? = null,
         offset: Int? = null,
-        market: Market? = null
+        market: Market? = null,
     ): SpotifyRestAction<PagingObject<Track>> = SpotifyRestAction { searchForSpotifyTrack(limit, offset, market) }
 }

@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
 package com.adamratzman.spotify.priv
@@ -15,7 +15,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.TestResult
-import kotlin.test.*
+import kotlin.test.Ignore
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class ClientPlaylistApiTest : AbstractTest<SpotifyClientApi>() {
     var createdPlaylist: Playlist? = null
@@ -29,7 +33,9 @@ class ClientPlaylistApiTest : AbstractTest<SpotifyClientApi>() {
     private suspend fun tearDown() {
         if (createdPlaylist != null) {
             coroutineScope {
-                api.playlists.getClientPlaylists().getAllItemsNotNull()
+                api.playlists
+                    .getClientPlaylists()
+                    .getAllItemsNotNull()
                     .filter { it.name == "this is a test playlist" }
                     .map {
                         async {
@@ -37,13 +43,14 @@ class ClientPlaylistApiTest : AbstractTest<SpotifyClientApi>() {
                                 api.playlists.deleteClientPlaylist(it.id)
                             }
                         }
-                    }
-                    .awaitAll()
+                    }.awaitAll()
             }
         }
 
         coroutineScope {
-            api.playlists.getClientPlaylists(limit = 50).getAllItemsNotNull()
+            api.playlists
+                .getClientPlaylists(limit = 50)
+                .getAllItemsNotNull()
                 .filter { it.name == "test playlist" }
                 .map { playlist -> async { api.playlists.deleteClientPlaylist(playlist.id) } }
                 .awaitAll()
@@ -51,164 +58,209 @@ class ClientPlaylistApiTest : AbstractTest<SpotifyClientApi>() {
     }
 
     @Test
-    fun testGetClientPlaylists(): TestResult = runTestOnDefaultDispatcher {
-        buildApi<SpotifyClientApi>(::testGetClientPlaylists.name)
-        if (!isApiInitialized()) return@runTestOnDefaultDispatcher
+    fun testGetClientPlaylists(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi<SpotifyClientApi>(::testGetClientPlaylists.name)
+            if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
-        init()
+            init()
 
-        // Other live runs share this account, so check for this playlist rather than comparing totals.
-        val playlistIds = api.playlists.getClientPlaylists().getAllItemsNotNull().map { it.id }
-        assertTrue(createdPlaylist!!.id in playlistIds)
-        assertTrue(createdPlaylist!!.id !in playlistsBefore!!.map { it.id })
+            // Other live runs share this account, so check for this playlist rather than comparing totals.
+            val playlistIds =
+                api.playlists
+                    .getClientPlaylists()
+                    .getAllItemsNotNull()
+                    .map { it.id }
+            assertTrue(createdPlaylist!!.id in playlistIds)
+            assertTrue(createdPlaylist!!.id !in playlistsBefore!!.map { it.id })
 
-        tearDown()
-    }
+            tearDown()
+        }
 
     @Test
-    fun testAddAndRemoveChunkedTracks(): TestResult = runTestOnDefaultDispatcher {
-        buildApi<SpotifyClientApi>(::testAddAndRemoveChunkedTracks.name)
-        if (!isApiInitialized()) return@runTestOnDefaultDispatcher
+    fun testAddAndRemoveChunkedTracks(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi<SpotifyClientApi>(::testAddAndRemoveChunkedTracks.name)
+            if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
-        val playlist = api.playlists.createClientPlaylist("Chunked playlist test")
-        val tracks = List(100) { "3WDIhWoRWVcaHdRwMEHkkS".toTrackUri() } + "7FjZU7XFs7P9jHI9Z0yRhK".toTrackUri()
-        val previousBulkOption = api.spotifyApiOptions.allowBulkRequests
-        api.spotifyApiOptions.allowBulkRequests = true
+            val playlist = api.playlists.createClientPlaylist("Chunked playlist test")
+            val tracks = List(100) { "3WDIhWoRWVcaHdRwMEHkkS".toTrackUri() } + "7FjZU7XFs7P9jHI9Z0yRhK".toTrackUri()
+            val previousBulkOption = api.spotifyApiOptions.allowBulkRequests
+            api.spotifyApiOptions.allowBulkRequests = true
 
-        try {
-            api.playlists.addPlayablesToClientPlaylist(playlist.id, playables = tracks.toTypedArray())
-            assertEquals(
-                tracks,
-                api.playlists.getPlaylistItems(playlist.id).getAllItemsNotNull().map { it.item?.uri }
-            )
-            api.playlists.removePlayablesFromClientPlaylist(playlist.id, playables = tracks.toTypedArray())
-            assertTrue(api.playlists.getPlaylistItems(playlist.id).items.isEmpty())
-        } finally {
-            api.spotifyApiOptions.allowBulkRequests = previousBulkOption
-            api.playlists.deleteClientPlaylist(playlist.id)
+            try {
+                api.playlists.addPlayablesToClientPlaylist(playlist.id, playables = tracks.toTypedArray())
+                assertEquals(
+                    tracks,
+                    api.playlists
+                        .getPlaylistItems(playlist.id)
+                        .getAllItemsNotNull()
+                        .map { it.item?.uri },
+                )
+                api.playlists.removePlayablesFromClientPlaylist(playlist.id, playables = tracks.toTypedArray())
+                assertTrue(
+                    api.playlists
+                        .getPlaylistItems(playlist.id)
+                        .items
+                        .isEmpty(),
+                )
+            } finally {
+                api.spotifyApiOptions.allowBulkRequests = previousBulkOption
+                api.playlists.deleteClientPlaylist(playlist.id)
+            }
         }
-    }
 
     @Test
     @Ignore // ignored because Spotify currently broke the ability to change `public` field
-    fun testEditPlaylists(): TestResult = runTestOnDefaultDispatcher {
-        buildApi<SpotifyClientApi>(::testEditPlaylists.name)
-        if (!isApiInitialized()) return@runTestOnDefaultDispatcher
+    fun testEditPlaylists(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi<SpotifyClientApi>(::testEditPlaylists.name)
+            if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
-        init()
+            init()
 
-        api.playlists.changeClientPlaylistDetails(
-            createdPlaylist!!.id,
-            "test playlist",
-            public = false,
-            collaborative = true,
-            description = "description 2"
-        )
+            api.playlists.changeClientPlaylistDetails(
+                createdPlaylist!!.id,
+                "test playlist",
+                public = false,
+                collaborative = true,
+                description = "description 2",
+            )
 
-        api.playlists.addPlayablesToClientPlaylist(
-            createdPlaylist!!.id,
-            "3WDIhWoRWVcaHdRwMEHkkS".toTrackUri(),
-            "7FjZU7XFs7P9jHI9Z0yRhK".toTrackUri()
-        )
+            api.playlists.addPlayablesToClientPlaylist(
+                createdPlaylist!!.id,
+                "3WDIhWoRWVcaHdRwMEHkkS".toTrackUri(),
+                "7FjZU7XFs7P9jHI9Z0yRhK".toTrackUri(),
+            )
 
-        api.playlists.uploadClientPlaylistCover(
-            createdPlaylist!!.id,
-            imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Cat03.jpg/240px-Cat03.jpg"
-        )
+            api.playlists.uploadClientPlaylistCover(
+                createdPlaylist!!.id,
+                imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Cat03.jpg/240px-Cat03.jpg",
+            )
 
-        var updatedPlaylist = api.playlists.getClientPlaylist(createdPlaylist!!.id)!!
-        assertNotNull(updatedPlaylist.toFullPlaylist())
+            var updatedPlaylist = api.playlists.getClientPlaylist(createdPlaylist!!.id)!!
+            assertNotNull(updatedPlaylist.toFullPlaylist())
 
-        assertTrue(updatedPlaylist.collaborative)
-        assertTrue(updatedPlaylist.public == false)
-        assertEquals("test playlist", updatedPlaylist.name)
-        //assertEquals("description 2", fullPlaylist.description)  <-- spotify is flaky about actually having description set
-        assertTrue(updatedPlaylist.tracks.total == 2 && updatedPlaylist.images?.isNotEmpty() == true)
+            assertTrue(updatedPlaylist.collaborative)
+            assertTrue(updatedPlaylist.public == false)
+            assertEquals("test playlist", updatedPlaylist.name)
+            // assertEquals("description 2", fullPlaylist.description)  <-- spotify is flaky about actually having description set
+            assertTrue(updatedPlaylist.tracks.total == 2 && updatedPlaylist.images?.isNotEmpty() == true)
 
-        api.playlists.reorderClientPlaylistPlayables(updatedPlaylist.id, 1, insertionPoint = 0)
+            api.playlists.reorderClientPlaylistPlayables(updatedPlaylist.id, 1, insertionPoint = 0)
 
-        updatedPlaylist = api.playlists.getClientPlaylist(createdPlaylist!!.id)!!
+            updatedPlaylist = api.playlists.getClientPlaylist(createdPlaylist!!.id)!!
 
-        assertTrue(updatedPlaylist.toFullPlaylist()?.tracks?.items?.get(0)?.track?.id == "7FjZU7XFs7P9jHI9Z0yRhK")
+            assertTrue(
+                updatedPlaylist
+                    .toFullPlaylist()
+                    ?.tracks
+                    ?.items
+                    ?.get(0)
+                    ?.track
+                    ?.id == "7FjZU7XFs7P9jHI9Z0yRhK",
+            )
 
-        api.playlists.removeAllClientPlaylistPlayables(updatedPlaylist.id)
+            api.playlists.removeAllClientPlaylistPlayables(updatedPlaylist.id)
 
-        updatedPlaylist = api.playlists.getClientPlaylist(createdPlaylist!!.id)!!
+            updatedPlaylist = api.playlists.getClientPlaylist(createdPlaylist!!.id)!!
 
-        assertTrue(updatedPlaylist.tracks.total == 0)
+            assertTrue(updatedPlaylist.tracks.total == 0)
 
-        tearDown()
-    }
+            tearDown()
+        }
 
     @Suppress("DEPRECATION")
     @Test
-    fun testRemovePlaylistPlayables(): TestResult = runTestOnDefaultDispatcher {
-        buildApi<SpotifyClientApi>(::testRemovePlaylistPlayables.name)
-        if (!isApiInitialized()) return@runTestOnDefaultDispatcher
+    fun testRemovePlaylistPlayables(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi<SpotifyClientApi>(::testRemovePlaylistPlayables.name)
+            if (!isApiInitialized()) return@runTestOnDefaultDispatcher
 
-        init()
+            init()
 
-        val playableUriOne = "3WDIhWoRWVcaHdRwMEHkkS".toTrackUri()
-        val playableUriTwo = "7FjZU7XFs7P9jHI9Z0yRhK".toTrackUri()
-        api.playlists.addPlayablesToClientPlaylist(
-            createdPlaylist!!.id,
-            playableUriOne,
-            playableUriOne,
-            playableUriTwo,
-            playableUriTwo
-        )
+            val playableUriOne = "3WDIhWoRWVcaHdRwMEHkkS".toTrackUri()
+            val playableUriTwo = "7FjZU7XFs7P9jHI9Z0yRhK".toTrackUri()
+            api.playlists.addPlayablesToClientPlaylist(
+                createdPlaylist!!.id,
+                playableUriOne,
+                playableUriOne,
+                playableUriTwo,
+                playableUriTwo,
+            )
 
-        assertEquals(4, api.playlists.getPlaylistItems(createdPlaylist!!.id).items.size)
+            assertEquals(
+                4,
+                api.playlists
+                    .getPlaylistItems(createdPlaylist!!.id)
+                    .items.size,
+            )
 
-        api.playlists.removePlayableFromClientPlaylist(createdPlaylist!!.id, playableUriOne)
+            api.playlists.removePlayableFromClientPlaylist(createdPlaylist!!.id, playableUriOne)
 
-        assertEquals(
-            listOf(playableUriTwo, playableUriTwo),
-            api.playlists.getPlaylistItems(createdPlaylist!!.id).items.map { it.item?.uri }
-        )
+            assertEquals(
+                listOf(playableUriTwo, playableUriTwo),
+                api.playlists
+                    .getPlaylistItems(createdPlaylist!!.id)
+                    .items
+                    .map { it.item?.uri },
+            )
 
-        api.playlists.addPlayableToClientPlaylist(createdPlaylist!!.id, playableUriOne)
+            api.playlists.addPlayableToClientPlaylist(createdPlaylist!!.id, playableUriOne)
 
-        api.playlists.removePlayableFromClientPlaylist(
-            createdPlaylist!!.id,
-            playableUriTwo,
-            SpotifyPlayablePositions(1)
-        )
+            api.playlists.removePlayableFromClientPlaylist(
+                createdPlaylist!!.id,
+                playableUriTwo,
+                SpotifyPlayablePositions(1),
+            )
 
-        assertEquals(
-            listOf(playableUriOne),
-            api.playlists.getPlaylistItems(createdPlaylist!!.id).items.map { it.item?.uri }
-        )
+            assertEquals(
+                listOf(playableUriOne),
+                api.playlists
+                    .getPlaylistItems(createdPlaylist!!.id)
+                    .items
+                    .map { it.item?.uri },
+            )
 
-        api.playlists.setClientPlaylistPlayables(
-            createdPlaylist!!.id,
-            playableUriOne,
-            playableUriOne,
-            playableUriTwo,
-            playableUriTwo
-        )
+            api.playlists.setClientPlaylistPlayables(
+                createdPlaylist!!.id,
+                playableUriOne,
+                playableUriOne,
+                playableUriTwo,
+                playableUriTwo,
+            )
 
-        api.playlists.removePlayablesFromClientPlaylist(createdPlaylist!!.id, playableUriOne, playableUriTwo)
+            api.playlists.removePlayablesFromClientPlaylist(createdPlaylist!!.id, playableUriOne, playableUriTwo)
 
-        assertTrue(api.playlists.getPlaylistItems(createdPlaylist!!.id).items.isEmpty())
+            assertTrue(
+                api.playlists
+                    .getPlaylistItems(createdPlaylist!!.id)
+                    .items
+                    .isEmpty(),
+            )
 
-        api.playlists.setClientPlaylistPlayables(
-            createdPlaylist!!.id,
-            playableUriTwo,
-            playableUriOne,
-            playableUriTwo,
-            playableUriTwo,
-            playableUriOne
-        )
+            api.playlists.setClientPlaylistPlayables(
+                createdPlaylist!!.id,
+                playableUriTwo,
+                playableUriOne,
+                playableUriTwo,
+                playableUriTwo,
+                playableUriOne,
+            )
 
-        api.playlists.removePlayablesFromClientPlaylist(
-            createdPlaylist!!.id,
-            Pair(playableUriOne, SpotifyPlayablePositions(4)),
-            Pair(playableUriTwo, SpotifyPlayablePositions(0))
-        )
+            api.playlists.removePlayablesFromClientPlaylist(
+                createdPlaylist!!.id,
+                Pair(playableUriOne, SpotifyPlayablePositions(4)),
+                Pair(playableUriTwo, SpotifyPlayablePositions(0)),
+            )
 
-        assertTrue(api.playlists.getPlaylistItems(createdPlaylist!!.id).items.isEmpty())
+            assertTrue(
+                api.playlists
+                    .getPlaylistItems(createdPlaylist!!.id)
+                    .items
+                    .isEmpty(),
+            )
 
-        tearDown()
-    }
+            tearDown()
+        }
 }

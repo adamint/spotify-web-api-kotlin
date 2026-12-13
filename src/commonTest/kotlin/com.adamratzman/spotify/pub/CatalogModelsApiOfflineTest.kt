@@ -1,7 +1,23 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2023; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.pub
 
-import com.adamratzman.spotify.models.*
+import com.adamratzman.spotify.models.Album
+import com.adamratzman.spotify.models.Artist
+import com.adamratzman.spotify.models.Audiobook
+import com.adamratzman.spotify.models.Chapter
+import com.adamratzman.spotify.models.PagingObject
+import com.adamratzman.spotify.models.Playlist
+import com.adamratzman.spotify.models.PlaylistTrack
+import com.adamratzman.spotify.models.Show
+import com.adamratzman.spotify.models.SimpleAlbum
+import com.adamratzman.spotify.models.SimpleAudiobook
+import com.adamratzman.spotify.models.SimpleChapter
+import com.adamratzman.spotify.models.SimplePlaylist
+import com.adamratzman.spotify.models.SimpleShow
+import com.adamratzman.spotify.models.SimpleTrack
+import com.adamratzman.spotify.models.SpotifyPublicUser
+import com.adamratzman.spotify.models.SpotifyUserInformation
+import com.adamratzman.spotify.models.Track
 import com.adamratzman.spotify.models.serialization.nonstrictJson
 import kotlinx.serialization.decodeFromString
 import kotlin.test.Test
@@ -21,9 +37,10 @@ class CatalogModelsApiOfflineTest {
 
     @Test
     fun artistDeserializesWithoutFollowersOrPopularity() {
-        val artist = nonstrictJson.decodeFromString<Artist>(
-            """{${core("artist")},"genres":[]}"""
-        )
+        val artist =
+            nonstrictJson.decodeFromString<Artist>(
+                """{${core("artist")},"genres":[]}""",
+            )
         assertEquals("id", artist.id)
     }
 
@@ -39,9 +56,10 @@ class CatalogModelsApiOfflineTest {
 
     @Test
     fun audiobookSearchAcceptsShowUriAndUnknownChapterCount() {
-        val books = nonstrictJson.decodeFromString<PagingObject<SimpleAudiobook>>(
-            """{"href":"test","limit":1,"offset":0,"items":[${audiobook("show", "null")}]}"""
-        )
+        val books =
+            nonstrictJson.decodeFromString<PagingObject<SimpleAudiobook>>(
+                """{"href":"test","limit":1,"offset":0,"items":[${audiobook("show", "null")}]}""",
+            )
         val book = books.items.single()
         assertEquals("spotify:audiobook:id", book.uri.uri)
         assertNull(book.totalChapters)
@@ -49,9 +67,10 @@ class CatalogModelsApiOfflineTest {
 
     @Test
     fun fullAudiobookAcceptsShowUriAndUnknownChapterCount() {
-        val book = nonstrictJson.decodeFromString<Audiobook>(
-            audiobook("show", "null", ""","chapters":$page""")
-        )
+        val book =
+            nonstrictJson.decodeFromString<Audiobook>(
+                audiobook("show", "null", ""","chapters":$page"""),
+            )
         assertEquals("spotify:audiobook:id", book.uri.uri)
         assertNull(book.totalChapters)
     }
@@ -102,35 +121,52 @@ class CatalogModelsApiOfflineTest {
     fun playlistsDeserializeBothItemFieldNames() {
         for ((collectionKey, itemKey) in listOf("items" to "item", "tracks" to "track")) {
             val fields = """${core("playlist")},"collaborative":false,"snapshot_id":"test","owner":{${core("user")}}"""
-            val simple = nonstrictJson.decodeFromString<SimplePlaylist>(
-                """{$fields,"$collectionKey":{"href":"test","total":1}}"""
-            )
+            val simple =
+                nonstrictJson.decodeFromString<SimplePlaylist>(
+                    """{$fields,"$collectionKey":{"href":"test","total":1}}""",
+                )
             assertEquals(1, simple.items.total)
-            val full = nonstrictJson.decodeFromString<Playlist>(
-                """{$fields,"followers":{"total":0},"$collectionKey":{
+            val full =
+                nonstrictJson.decodeFromString<Playlist>(
+                    """{$fields,"followers":{"total":0},"$collectionKey":{
                     "href":"test","limit":1,"offset":0,"items":[{"$itemKey":$track}]
-                }}"""
+                }}""",
+                )
+            assertEquals(
+                "id",
+                assertIs<Track>(
+                    full.items
+                        ?.items
+                        ?.single()
+                        ?.item,
+                ).id,
             )
-            assertEquals("id", assertIs<Track>(full.items?.items?.single()?.item).id)
         }
     }
 
     @Test
     fun playlistPreservesThePositionOfAnUnavailablePlayable() {
-        val page = nonstrictJson.decodeFromString<PagingObject<PlaylistTrack>>(
-            """{"href":"test","limit":2,"offset":0,"items":[
+        val page =
+            nonstrictJson.decodeFromString<PagingObject<PlaylistTrack>>(
+                """{"href":"test","limit":2,"offset":0,"items":[
                 {"item":{"id":null,"uri":null,"duration_ms":null}},{"item":$track}
-            ]}"""
-        )
+            ]}""",
+            )
         assertEquals(2, page.items.size)
         assertNull(page.items[0].item)
         assertEquals("id", page.items[1].item?.id)
     }
 
-    private fun core(type: String, scheme: String = type): String =
-        """"external_urls":{},"href":"test","id":"id","name":"Test","type":"$type","uri":"spotify:$scheme:id""""
+    private fun core(
+        type: String,
+        scheme: String = type,
+    ): String = """"external_urls":{},"href":"test","id":"id","name":"Test","type":"$type","uri":"spotify:$scheme:id""""
 
-    private fun audiobook(scheme: String = "audiobook", count: String, extra: String = ""): String =
+    private fun audiobook(
+        scheme: String = "audiobook",
+        count: String,
+        extra: String = "",
+    ): String =
         """{${core("audiobook", scheme)},"authors":[],"copyrights":[],"explicit":false,"images":[],
             "languages":[],"media_type":"audio","narrators":[],"total_chapters":$count$extra}"""
 

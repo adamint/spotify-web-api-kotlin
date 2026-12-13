@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import kotlinx.serialization.SerialName
@@ -16,9 +16,8 @@ import kotlinx.serialization.Serializable
 public data class SpotifyCategory(
     override val href: String,
     override val id: String,
-
     val icons: List<SpotifyImage>,
-    val name: String
+    val name: String,
 ) : Identifiable()
 
 /**
@@ -37,11 +36,10 @@ public data class SpotifyCategory(
 public data class RecommendationSeed(
     @SerialName("href") override val href: String? = null,
     @SerialName("id") override val id: String,
-
     val initialPoolSize: Int,
     val afterFilteringSize: Int,
     val afterRelinkingSize: Int? = null,
-    val type: String
+    val type: String,
 ) : Identifiable()
 
 /**
@@ -49,7 +47,10 @@ public data class RecommendationSeed(
  * @param tracks An array of track object (simplified) ordered according to the parameters supplied.
  */
 @Serializable
-public data class RecommendationResponse(val seeds: List<RecommendationSeed>, val tracks: List<Track>)
+public data class RecommendationResponse(
+    val seeds: List<RecommendationSeed>,
+    val tracks: List<Track>,
+)
 
 /**
  * Spotify featured playlists (on the Browse tab)
@@ -58,4 +59,7 @@ public data class RecommendationResponse(val seeds: List<RecommendationSeed>, va
  * @param playlists [PagingObject] of returned items
  */
 @Serializable
-public data class FeaturedPlaylists(val message: String, val playlists: PagingObject<SimplePlaylist>)
+public data class FeaturedPlaylists(
+    val message: String,
+    val playlists: PagingObject<SimplePlaylist>,
+)

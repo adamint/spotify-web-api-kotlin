@@ -1,3 +1,4 @@
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.auth.pkce
 
 import androidx.lifecycle.ViewModel
@@ -12,8 +13,13 @@ import kotlinx.coroutines.launch
 internal class PkceExchangeViewModel : ViewModel() {
     sealed interface State {
         data object Idle : State
+
         data object Running : State
-        data class Finished(val result: Result<SpotifyClientApi>) : State
+
+        data class Finished(
+            val result: Result<SpotifyClientApi>,
+        ) : State
+
         data object Delivered : State
     }
 
@@ -24,13 +30,14 @@ internal class PkceExchangeViewModel : ViewModel() {
         if (state.value != State.Idle) return
         mutableState.value = State.Running
         viewModelScope.launch {
-            val result = try {
-                Result.success(exchange())
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (exception: Exception) {
-                Result.failure(exception)
-            }
+            val result =
+                try {
+                    Result.success(exchange())
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (exception: Exception) {
+                    Result.failure(exception)
+                }
             ensureActive()
             mutableState.value = State.Finished(result)
         }

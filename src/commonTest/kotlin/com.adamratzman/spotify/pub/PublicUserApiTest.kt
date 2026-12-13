@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
 package com.adamratzman.spotify.pub
@@ -15,10 +15,17 @@ import kotlin.test.assertTrue
 
 class PublicUserApiTest : AbstractTest<GenericSpotifyApi>() {
     @Test
-    fun testPublicUser(): TestResult = runTestOnDefaultDispatcher {
-        buildApi(::testPublicUser.name)
+    fun testPublicUser(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi(::testPublicUser.name)
 
-        assertTrue(catch { api.users.getProfile("adamratzman1")!!.followers.total } != null)
-        assertNull(api.users.getProfile("ejwkfjwkerfjkwerjkfjkwerfjkjksdfjkasdf"))
-    }
+            assertTrue(
+                catch {
+                    api.users
+                        .getProfile("adamratzman1")!!
+                        .followers.total
+                } != null,
+            )
+            assertNull(api.users.getProfile("ejwkfjwkerfjkwerjkfjkwerfjkjksdfjkasdf"))
+        }
 }

@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:JsQualifier("window.Spotify")
 @file:Suppress("PropertyName", "unused")
 
@@ -114,7 +114,9 @@ public external interface PlayerInit {
  *
  * @param options The options to instantiate this Player
  */
-public open external class Player(options: PlayerInit) {
+public open external class Player(
+    options: PlayerInit,
+) {
     /**
      * Connect our Web Playback SDK instance to Spotify with the credentials provided during initialization.
      * @return Returns a Promise containing a Boolean (either true or false) with the success of the connection.
@@ -196,7 +198,10 @@ public open external class Player(options: PlayerInit) {
      * @param event A valid event name. See Web Playback SDK Events.
      * @param cb A callback function to be fired when the event has been executed.
      */
-    public open fun addListener(event: String, cb: PlaybackPlayerListener)
+    public open fun addListener(
+        event: String,
+        cb: PlaybackPlayerListener,
+    )
 
     /**
      * Create a new event listener under event [event] of type [PlaybackStateListener] in the Web Playback SDK. Alias for Spotify.Player#on.
@@ -204,7 +209,10 @@ public open external class Player(options: PlayerInit) {
      * @param event A valid event name. See Web Playback SDK Events.
      * @param cb A callback function to be fired when the event has been executed.
      */
-    public open fun addListener(event: String, cb: PlaybackStateListener)
+    public open fun addListener(
+        event: String,
+        cb: PlaybackStateListener,
+    )
 
     /**
      * Create a new event listener under event [event] of type [ErrorListener] in the Web Playback SDK. Alias for Spotify.Player#on.
@@ -212,7 +220,10 @@ public open external class Player(options: PlayerInit) {
      * @param event A valid event name. See Web Playback SDK Events.
      * @param cb A callback function to be fired when the event has been executed.
      */
-    public open fun addListener(event: String, cb: ErrorListener)
+    public open fun addListener(
+        event: String,
+        cb: ErrorListener,
+    )
 
     /**
      * Create a new event listener under event [event] of type [PlaybackPlayerListener] in the Web Playback SDK.
@@ -220,7 +231,10 @@ public open external class Player(options: PlayerInit) {
      * @param event A valid event name. See Web Playback SDK Events.
      * @param cb A callback function to be fired when the event has been executed.
      */
-    public open fun on(event: String, cb: PlaybackPlayerListener)
+    public open fun on(
+        event: String,
+        cb: PlaybackPlayerListener,
+    )
 
     /**
      * Create a new event listener under event [event] of type [PlaybackStateListener] in the Web Playback SDK.
@@ -228,7 +242,10 @@ public open external class Player(options: PlayerInit) {
      * @param event A valid event name. See Web Playback SDK Events.
      * @param cb A callback function to be fired when the event has been executed.
      */
-    public open fun on(event: String, cb: PlaybackStateListener)
+    public open fun on(
+        event: String,
+        cb: PlaybackStateListener,
+    )
 
     /**
      * Create a new event listener under event [event] of type [ErrorListener] in the Web Playback SDK.
@@ -236,7 +253,10 @@ public open external class Player(options: PlayerInit) {
      * @param event A valid event name. See Web Playback SDK Events.
      * @param cb A callback function to be fired when the event has been executed.
      */
-    public open fun on(event: String, cb: ErrorListener)
+    public open fun on(
+        event: String,
+        cb: ErrorListener,
+    )
 
     /**
      * Remove all event listeners registered under a specific [event] type in the Web Playback SDK.
@@ -251,7 +271,7 @@ public open external class Player(options: PlayerInit) {
      */
     public open fun removeListener(
         event: String,
-        cb: ErrorListener = definedExternally
+        cb: ErrorListener = definedExternally,
     )
 
     /**
@@ -260,7 +280,7 @@ public open external class Player(options: PlayerInit) {
      */
     public open fun removeListener(
         event: String,
-        cb: PlaybackPlayerListener = definedExternally
+        cb: PlaybackPlayerListener = definedExternally,
     )
 
     /**
@@ -269,7 +289,7 @@ public open external class Player(options: PlayerInit) {
      */
     public open fun removeListener(
         event: String,
-        cb: PlaybackStateListener = definedExternally
+        cb: PlaybackStateListener = definedExternally,
     )
 }
 

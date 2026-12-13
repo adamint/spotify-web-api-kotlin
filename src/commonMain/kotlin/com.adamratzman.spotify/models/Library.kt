@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import kotlinx.serialization.SerialName
@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 public data class SavedEpisode(
     @SerialName("added_at") val addedAt: String,
-    val episode: Episode
+    val episode: Episode,
 )
 
 /**
@@ -25,7 +25,7 @@ public data class SavedEpisode(
 @Serializable
 public data class SavedShow(
     @SerialName("added_at") val addedAt: String,
-    val show: SimpleShow
+    val show: SimpleShow,
 )
 
 /**
@@ -37,7 +37,7 @@ public data class SavedShow(
 @Serializable
 public data class SavedAlbum(
     @SerialName("added_at") val addedAt: String,
-    val album: Album
+    val album: Album,
 )
 
 /**
@@ -49,5 +49,5 @@ public data class SavedAlbum(
 @Serializable
 public data class SavedTrack(
     @SerialName("added_at") val addedAt: String,
-    val track: Track
+    val track: Track,
 )
