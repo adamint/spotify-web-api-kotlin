@@ -13,8 +13,7 @@ class LoginCallbackTest {
     fun rejectsUnexpectedStateBeforeInterpretingCallback() {
         for ((stored, returned) in listOf("expected" to "WRONG", "expected" to "", "expected" to null, null to null)) {
             val params = mapOf("state" to returned, "error" to "access_denied")
-            val error = assertIs<LoginCallback.Error>(parseLoginCallback(stored, params::get))
-            assertContains(error.message, "state mismatch")
+            assertEquals(LoginCallback.StateMismatch, parseLoginCallback(stored, params::get))
         }
     }
 

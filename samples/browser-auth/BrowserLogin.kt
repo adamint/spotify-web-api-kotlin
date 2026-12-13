@@ -56,11 +56,12 @@ internal interface LoginBrowser {
 internal sealed interface LoginCallback {
     data class Code(val value: String) : LoginCallback
     data class Error(val message: String) : LoginCallback
+    data object StateMismatch : LoginCallback
 }
 
 internal fun parseLoginCallback(expectedState: String?, query: (String) -> String?): LoginCallback {
     if (expectedState.isNullOrBlank() || query("state") != expectedState) {
-        return LoginCallback.Error("Spotify sign-in failed: state mismatch. Sign in again.")
+        return LoginCallback.StateMismatch
     }
     val code = query("code")
     val error = query("error")
@@ -74,7 +75,9 @@ internal fun parseLoginCallback(expectedState: String?, query: (String) -> Strin
 
 internal class BrowserLogin(private val browser: LoginBrowser, private val scope: CoroutineScope) {
     private val storedClientId = browser.read(CLIENT_ID)
-    private val clientId = browser.query("clientId")?.trim()?.takeIf { it.isNotEmpty() } ?: storedClientId
+    private val clientId = if (browser.isCallback) storedClientId else {
+        browser.query("clientId")?.trim()?.takeIf { it.isNotEmpty() } ?: storedClientId
+    }
     private val fixture = clientId == null && !browser.isCallback
     private val tokenKey = if (fixture) FIXTURE_TOKEN else LIVE_TOKEN
     private var session: Job? = null
@@ -87,15 +90,21 @@ internal class BrowserLogin(private val browser: LoginBrowser, private val scope
         browser.onClick("retry-fixture") { startSession() }
         if (browser.isCallback) {
             val callback = parseLoginCallback(browser.read(STATE), browser::query)
-            val verifier = browser.read(VERIFIER)
-            clearPending()
             browser.clearCallbackUrl()
             when (callback) {
-                is LoginCallback.Error -> signedOut(callback.message)
-                is LoginCallback.Code -> if (storedClientId.isNullOrBlank() || verifier.isNullOrBlank()) {
-                    signedOut("Spotify sign-in failed: no pending sign-in. Sign in again.")
-                } else {
-                    startSession(callback.value, verifier)
+                LoginCallback.StateMismatch -> showCallbackError("Spotify sign-in failed: state mismatch.")
+                is LoginCallback.Error -> {
+                    clearPending()
+                    showCallbackError(callback.message)
+                }
+                is LoginCallback.Code -> {
+                    val verifier = browser.read(VERIFIER)
+                    clearPending()
+                    if (storedClientId.isNullOrBlank() || verifier.isNullOrBlank()) {
+                        showCallbackError("Spotify sign-in failed: no pending sign-in. Sign in again.")
+                    } else {
+                        startSession(callback.value, verifier)
+                    }
                 }
             }
         } else if ((fixture && browser.read(FIXTURE_SIGNED_OUT) == null) ||
@@ -110,6 +119,14 @@ internal class BrowserLogin(private val browser: LoginBrowser, private val scope
     private fun clearPending() {
         browser.store(STATE, null)
         browser.store(VERIFIER, null)
+    }
+
+    private fun showCallbackError(message: String) {
+        if (storedClientId != null && browser.read(LIVE_TOKEN) != null) {
+            startSession(callbackError = message)
+        } else {
+            showSignedOut(message)
+        }
     }
 
     private fun showSignedOut(message: String) {
@@ -165,6 +182,10 @@ internal class BrowserLogin(private val browser: LoginBrowser, private val scope
 
     private fun save(token: Token) {
         browser.store(tokenKey, json.encodeToString(token))
+        showExpiry(token)
+    }
+
+    private fun showExpiry(token: Token) {
         val expiry = token.expiresAtOrNull?.let(Instant::fromEpochMilliseconds)?.toString() ?: "unknown"
         browser.text("token-expiry", "Token expires: $expiry")
     }
@@ -205,18 +226,18 @@ internal class BrowserLogin(private val browser: LoginBrowser, private val scope
         return json.decodeFromString<Token>(response.body)
     }
 
-    private fun startSession(code: String? = null, verifier: String? = null) {
+    private fun startSession(code: String? = null, verifier: String? = null, callbackError: String? = null) {
         session?.cancel()
         if (fixture) browser.store(FIXTURE_SIGNED_OUT, null)
         browser.visible("retry-fixture", false)
         browser.visible("spotify-sign-in", fixture)
         browser.visible("spotify-sign-out", true)
-        browser.text("spotify-login-status", "Loading Spotify account…")
+        browser.text("spotify-login-status", callbackError ?: "Loading Spotify account…")
         session = scope.launch {
             try {
                 val api = connect(code, verifier)
-                save(api.token)
-                browser.text("spotify-login-status", if (fixture) "Fixture session" else "Signed in.")
+                if (fixture || code != null) save(api.token) else showExpiry(api.token)
+                browser.text("spotify-login-status", callbackError ?: if (fixture) "Fixture session" else "Signed in.")
                 browser.visible("dashboard", true)
                 BrowserDashboard(browser, api, this, ::signedOut).start()
             } catch (cancelled: CancellationException) {

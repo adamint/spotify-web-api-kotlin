@@ -102,6 +102,24 @@ async page => {
     await profile.waitFor();
     await page.locator("#fixture-mode").waitFor({ state: "hidden" });
     if (exchanges !== 1) throw new Error("Expected one code exchange");
+
+    const liveTokenKey = "spotify-sample.live-token";
+    const stateKey = "spotify-sample.state";
+    const verifierKey = "spotify-sample.verifier";
+    const expectedSession = await page.evaluate(({ liveTokenKey, stateKey, verifierKey }) => {
+        sessionStorage.setItem(stateKey, "pending-state");
+        sessionStorage.setItem(verifierKey, "a".repeat(64));
+        return Object.fromEntries([liveTokenKey, stateKey, verifierKey].map(key => [key, sessionStorage.getItem(key)]));
+    }, { liveTokenKey, stateKey, verifierKey });
+    await page.goto(`${base}/callback?code=x&state=WRONG`);
+    await status.filter({ hasText: "state mismatch" }).waitFor();
+    const changedKeys = await page.evaluate(expected => Object.keys(expected)
+        .filter(key => sessionStorage.getItem(key) !== expected[key]), expectedSession);
+    if (changedKeys.length) throw new Error(`Mismatched callback mutated session storage: ${changedKeys.join(", ")}`);
+    if (exchanges !== 1) throw new Error("A mismatched callback was exchanged");
+    await profile.waitFor();
+    await status.filter({ hasText: "state mismatch" }).waitFor();
+
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await page.locator("#search-status").filter({ hasText: "No tracks or artists found." }).waitFor();
     if (searches !== 1 || fixtureRequests.length) throw new Error("Signed-in search did not use Spotify exclusively");
@@ -112,7 +130,6 @@ async page => {
     if (refreshes !== 1) throw new Error("Expected a PKCE refresh using the SDK");
     await page.reload();
     await profile.waitFor();
-    const liveTokenKey = "spotify-sample.live-token";
     const savedToken = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)), liveTokenKey);
     if (savedToken.refresh_token !== "sample-refresh-token" || savedToken.access_token !== "sample-refreshed-token") {
         throw new Error("Live token and refresh grant were not persisted");
