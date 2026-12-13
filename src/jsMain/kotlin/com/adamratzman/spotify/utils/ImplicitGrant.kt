@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:Suppress("unused")
 
 package com.adamratzman.spotify.utils
@@ -12,7 +12,7 @@ import org.w3c.dom.url.URLSearchParams
  */
 @Deprecated(
     "Spotify removed Implicit Grant. Read the PKCE callback code from the query string and exchange it with spotifyClientPkceApi.",
-    level = DeprecationLevel.ERROR
+    level = DeprecationLevel.ERROR,
 )
 public fun parseSpotifyCallbackHashToToken(): Token = parseImplicitGrantHash(window.location.hash.substring(1))
 
@@ -23,7 +23,7 @@ public fun parseSpotifyCallbackHashToToken(): Token = parseImplicitGrantHash(win
  */
 @Deprecated(
     "Spotify removed Implicit Grant. Read the PKCE callback code from the query string and exchange it with spotifyClientPkceApi.",
-    level = DeprecationLevel.ERROR
+    level = DeprecationLevel.ERROR,
 )
 public fun parseSpotifyCallbackHashToToken(hashString: String): Token = parseImplicitGrantHash(hashString)
 
@@ -33,6 +33,6 @@ private fun parseImplicitGrantHash(hashString: String): Token {
     return Token(
         hash.get("access_token") ?: throw IllegalStateException("access_token is not part of the hash!"),
         hash.get("token_type") ?: throw IllegalStateException("token_type is not part of the hash!"),
-        hash.get("expires_in")?.toIntOrNull() ?: throw IllegalStateException("expires_in is not part of the hash!")
+        hash.get("expires_in")?.toIntOrNull() ?: throw IllegalStateException("expires_in is not part of the hash!"),
     )
 }

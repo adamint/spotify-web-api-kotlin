@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.soywiz.korim.format.jpg
 
 import korlibs.image.bitmap.Bitmap32
@@ -53,26 +53,27 @@ class JPEGDecoderTest {
     @Test
     fun ignoresMalformedOrUnsupportedApp1() {
         val valid = exif(6)
-        val cases = listOf(
-            "Empty APP1" to byteArrayOf(),
-            "Missing Exif signature terminator" to valid.copyOf().apply { this[5] = 1 },
-            "Truncated TIFF header" to valid.copyOf(13),
-            "Invalid byte order" to valid.copyOf().apply { this[6] = 0x4D },
-            "Invalid TIFF marker" to valid.copyOf().apply { this[8] = 0 },
-            "IFD offset inside TIFF header" to valid.copyOf().apply { this[10] = 6 },
-            "IFD offset outside APP1" to valid.copyOf().apply { this[10] = 64 },
-            "Unsigned IFD offset too large" to valid.copyOf().apply { this[13] = 0x80.toByte() },
-            "Truncated IFD entry count" to valid.copyOf(15),
-            "Truncated IFD entry" to valid.copyOf(27),
-            "Missing next-IFD pointer" to valid.copyOf(28),
-            "IFD entry count exceeds APP1" to valid.copyOf().apply { this[14] = 2 },
-            "No orientation tag" to valid.copyOf().apply { this[16] = 0 },
-            "Orientation is not a SHORT" to valid.copyOf().apply { this[18] = 4 },
-            "Orientation count is not one" to valid.copyOf().apply { this[23] = 1 },
-            "Orientation below range" to exif(0),
-            "Orientation above range" to exif(9),
-            "Orientation high byte must not be ignored" to exif(0x106)
-        )
+        val cases =
+            listOf(
+                "Empty APP1" to byteArrayOf(),
+                "Missing Exif signature terminator" to valid.copyOf().apply { this[5] = 1 },
+                "Truncated TIFF header" to valid.copyOf(13),
+                "Invalid byte order" to valid.copyOf().apply { this[6] = 0x4D },
+                "Invalid TIFF marker" to valid.copyOf().apply { this[8] = 0 },
+                "IFD offset inside TIFF header" to valid.copyOf().apply { this[10] = 6 },
+                "IFD offset outside APP1" to valid.copyOf().apply { this[10] = 64 },
+                "Unsigned IFD offset too large" to valid.copyOf().apply { this[13] = 0x80.toByte() },
+                "Truncated IFD entry count" to valid.copyOf(15),
+                "Truncated IFD entry" to valid.copyOf(27),
+                "Missing next-IFD pointer" to valid.copyOf(28),
+                "IFD entry count exceeds APP1" to valid.copyOf().apply { this[14] = 2 },
+                "No orientation tag" to valid.copyOf().apply { this[16] = 0 },
+                "Orientation is not a SHORT" to valid.copyOf().apply { this[18] = 4 },
+                "Orientation count is not one" to valid.copyOf().apply { this[23] = 1 },
+                "Orientation below range" to exif(0),
+                "Orientation above range" to exif(9),
+                "Orientation high byte must not be ignored" to exif(0x106),
+            )
         for ((description, payload) in cases) {
             val data = withApp1(payload)
             val decoded = JPEGDecoder.decode(data)
@@ -89,7 +90,12 @@ class JPEGDecoderTest {
         assertEquals(corners(original).let { listOf(it[2], it[0], it[3], it[1]) }, corners(decoded))
     }
 
-    private fun assertOrientation(orientation: Int, width: Int, height: Int, vararg expectedCorners: Int) {
+    private fun assertOrientation(
+        orientation: Int,
+        width: Int,
+        height: Int,
+        vararg expectedCorners: Int,
+    ) {
         val originalCorners = corners(original)
         for (littleEndian in listOf(true, false)) {
             val description = "Orientation $orientation (${if (littleEndian) "little" else "big"} endian)"
@@ -104,19 +110,28 @@ class JPEGDecoderTest {
         }
     }
 
-    private fun assertDimensions(bitmap: Bitmap32, width: Int, height: Int, description: String) {
+    private fun assertDimensions(
+        bitmap: Bitmap32,
+        width: Int,
+        height: Int,
+        description: String,
+    ) {
         assertEquals(width, bitmap.width, "$description width")
         assertEquals(height, bitmap.height, "$description height")
     }
 
-    private fun corners(bitmap: Bitmap32): List<RGBA> = listOf(
-        bitmap.getRgba(0, 0),
-        bitmap.getRgba(bitmap.width - 1, 0),
-        bitmap.getRgba(0, bitmap.height - 1),
-        bitmap.getRgba(bitmap.width - 1, bitmap.height - 1)
-    )
+    private fun corners(bitmap: Bitmap32): List<RGBA> =
+        listOf(
+            bitmap.getRgba(0, 0),
+            bitmap.getRgba(bitmap.width - 1, 0),
+            bitmap.getRgba(0, bitmap.height - 1),
+            bitmap.getRgba(bitmap.width - 1, bitmap.height - 1),
+        )
 
-    private fun exif(orientation: Int, littleEndian: Boolean = true): ByteArray {
+    private fun exif(
+        orientation: Int,
+        littleEndian: Boolean = true,
+    ): ByteArray {
         val tiffStart = 6
         val ifdOffset = if (littleEndian) 8 else 12
         val ifd = tiffStart + ifdOffset
@@ -126,7 +141,11 @@ class JPEGDecoderTest {
         val payload = ByteArray(entry + 12 + 4)
         byteArrayOf(0x45, 0x78, 0x69, 0x66, 0, 0).copyInto(payload) // Exif\0\0
 
-        fun write(offset: Int, value: Int, size: Int) {
+        fun write(
+            offset: Int,
+            value: Int,
+            size: Int,
+        ) {
             for (index in 0 until size) {
                 val shift = 8 * if (littleEndian) index else size - 1 - index
                 payload[offset + index] = (value ushr shift).toByte()
@@ -151,10 +170,11 @@ class JPEGDecoderTest {
     }
 
     private fun withApp1(vararg payloads: ByteArray): ByteArray {
-        val segments = payloads.map { payload ->
-            val length = payload.size + 2
-            byteArrayOf(0xFF.toByte(), 0xE1.toByte(), (length shr 8).toByte(), length.toByte()) + payload
-        }
+        val segments =
+            payloads.map { payload ->
+                val length = payload.size + 2
+                byteArrayOf(0xFF.toByte(), 0xE1.toByte(), (length shr 8).toByte(), length.toByte()) + payload
+            }
         return jpeg.copyOfRange(0, 2) + segments.fold(byteArrayOf()) { bytes, segment -> bytes + segment } +
             jpeg.copyOfRange(2, jpeg.size)
     }

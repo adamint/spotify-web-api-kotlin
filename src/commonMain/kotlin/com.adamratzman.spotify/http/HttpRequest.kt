@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.http
 
 import com.adamratzman.spotify.GenericSpotifyApi
@@ -24,26 +24,35 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.content.ByteArrayContent
 import io.ktor.utils.io.core.toByteArray
+import korlibs.io.async.launch
+import korlibs.logger.Console
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import korlibs.io.async.launch
-import korlibs.logger.Console
 
-public enum class HttpRequestMethod(internal val externalMethod: HttpMethod) {
+public enum class HttpRequestMethod(
+    internal val externalMethod: HttpMethod,
+) {
     GET(HttpMethod.Get),
     POST(HttpMethod.Post),
     PUT(HttpMethod.Put),
-    DELETE(HttpMethod.Delete);
+    DELETE(HttpMethod.Delete),
 }
 
 @Serializable
-public data class HttpHeader(val key: String, val value: String)
+public data class HttpHeader(
+    val key: String,
+    val value: String,
+)
 
 @Serializable
-public data class HttpResponse(val responseCode: Int, val body: String, val headers: List<HttpHeader>)
+public data class HttpResponse(
+    val responseCode: Int,
+    val body: String,
+    val headers: List<HttpHeader>,
+)
 
 public typealias HttpConnection = HttpRequest
 
@@ -57,54 +66,59 @@ public class HttpRequest constructor(
     public val bodyString: String?,
     contentType: String?,
     public val headers: List<HttpHeader> = listOf(),
-    public val api: GenericSpotifyApi? = null
+    public val api: GenericSpotifyApi? = null,
 ) {
     public val contentType: ContentType = contentType?.let { ContentType.parse(it) } ?: ContentType.Application.Json
 
-    public fun String?.toByteArrayContent(): ByteArrayContent? {
-        return if (this == null) null else ByteArrayContent(this.toByteArray(), contentType)
-    }
+    public fun String?.toByteArrayContent(): ByteArrayContent? =
+        if (this == null) null else ByteArrayContent(this.toByteArray(), contentType)
 
-    public fun buildRequest(additionalHeaders: List<HttpHeader>?): HttpRequestBuilder = HttpRequestBuilder().apply {
-        url(this@HttpRequest.url)
-        method = this@HttpRequest.method.externalMethod
+    public fun buildRequest(additionalHeaders: List<HttpHeader>?): HttpRequestBuilder =
+        HttpRequestBuilder().apply {
+            url(this@HttpRequest.url)
+            method = this@HttpRequest.method.externalMethod
 
-        setBody(
-            when (this@HttpRequest.method) {
-                HttpRequestMethod.DELETE -> {
-                    bodyString.toByteArrayContent() ?: body
-                }
-
-                HttpRequestMethod.PUT, HttpRequestMethod.POST -> {
-                    val contentString = if (contentType == ContentType.Application.FormUrlEncoded) {
-                        bodyMap?.map { "${it.key}=${it.value}" }?.joinToString("&") ?: bodyString
-                    } else {
-                        bodyString
+            setBody(
+                when (this@HttpRequest.method) {
+                    HttpRequestMethod.DELETE -> {
+                        bodyString.toByteArrayContent() ?: body
                     }
 
-                    contentString.toByteArrayContent() ?: ByteArrayContent("".toByteArray(), contentType)
+                    HttpRequestMethod.PUT, HttpRequestMethod.POST -> {
+                        val contentString =
+                            if (contentType == ContentType.Application.FormUrlEncoded) {
+                                bodyMap?.map { "${it.key}=${it.value}" }?.joinToString("&") ?: bodyString
+                            } else {
+                                bodyString
+                            }
+
+                        contentString.toByteArrayContent() ?: ByteArrayContent("".toByteArray(), contentType)
+                    }
+
+                    else -> {
+                        body
+                    }
+                },
+            )
+
+            // let additionalHeaders overwrite headers
+            val allHeaders =
+                if (additionalHeaders == null) {
+                    this@HttpRequest.headers
+                } else {
+                    val overriddenNames = additionalHeaders.mapTo(mutableSetOf()) { it.key.lowercase() }
+                    this@HttpRequest.headers.filter { it.key.lowercase() !in overriddenNames } + additionalHeaders
                 }
 
-                else -> body
+            allHeaders.forEach { (key, value) ->
+                header(key, value)
             }
-        )
-
-        // let additionalHeaders overwrite headers
-        val allHeaders = if (additionalHeaders == null) {
-            this@HttpRequest.headers
-        } else {
-            val overriddenNames = additionalHeaders.mapTo(mutableSetOf()) { it.key.lowercase() }
-            this@HttpRequest.headers.filter { it.key.lowercase() !in overriddenNames } + additionalHeaders
         }
-
-        allHeaders.forEach { (key, value) ->
-            header(key, value)
-        }
-    }
 
     public suspend fun execute(
         additionalHeaders: List<HttpHeader>? = null,
-        retryIfInternalServerErrorLeft: Int? = SpotifyApiOptions().retryOnInternalServerErrorTimes // default
+        // default
+        retryIfInternalServerErrorLeft: Int? = SpotifyApiOptions().retryOnInternalServerErrorTimes,
     ): HttpResponse {
         val httpRequest = buildRequest(additionalHeaders)
         if (api?.spotifyApiOptions?.enableDebugMode == true) Console.debug("Request: $this")
@@ -112,35 +126,45 @@ public class HttpRequest constructor(
             return httpClient.request(httpRequest).let { response ->
                 val respCode = response.status.value
 
-                if (respCode in 500..599 && (retryIfInternalServerErrorLeft == null || retryIfInternalServerErrorLeft == -1 || retryIfInternalServerErrorLeft > 0)) {
-                    if (api?.spotifyApiOptions?.enableDebugMode == true) Console.debug("Received internal server error $respCode, attempting to retry ($retryIfInternalServerErrorLeft tries left)")
+                if (respCode in 500..599 &&
+                    (retryIfInternalServerErrorLeft == null || retryIfInternalServerErrorLeft == -1 || retryIfInternalServerErrorLeft > 0)
+                ) {
+                    if (api?.spotifyApiOptions?.enableDebugMode ==
+                        true
+                    ) {
+                        Console.debug(
+                            "Received internal server error $respCode, attempting to retry ($retryIfInternalServerErrorLeft tries left)",
+                        )
+                    }
                     return@let execute(
                         additionalHeaders,
                         retryIfInternalServerErrorLeft =
-                        if (retryIfInternalServerErrorLeft != null && retryIfInternalServerErrorLeft != -1) {
-                            retryIfInternalServerErrorLeft - 1
-                        } else {
-                            retryIfInternalServerErrorLeft
-                        }
+                            if (retryIfInternalServerErrorLeft != null && retryIfInternalServerErrorLeft != -1) {
+                                retryIfInternalServerErrorLeft - 1
+                            } else {
+                                retryIfInternalServerErrorLeft
+                            },
                     )
                 }
                 // otherwise, if it's 5xx and retryIfInternalServerErrorLeft == 0 we just continue and fail
 
                 if (respCode == 429) {
                     val responseBody = response.bodyAsText()
-                    val error = spotifyError(responseBody, respCode)
-                        ?: throw BadRequestException("Invalid Spotify rate-limit response", statusCode = 429)
+                    val error =
+                        spotifyError(responseBody, respCode)
+                            ?: throw BadRequestException("Invalid Spotify rate-limit response", statusCode = 429)
                     if (error.reason == "QUOTA_EXCEEDED") {
                         throw BadRequestException(error)
                     }
-                    val ratelimit = rateLimitDuration(response.headers[HttpHeaders.RetryAfter])
-                        ?: throw BadRequestException(error)
+                    val ratelimit =
+                        rateLimitDuration(response.headers[HttpHeaders.RetryAfter])
+                            ?: throw BadRequestException(error)
                     if (api?.spotifyApiOptions?.enableDebugMode == true) Console.debug("Received 429, attempting to retry")
                     if (api?.spotifyApiOptions?.retryWhenRateLimited == true) {
                         delay(ratelimit * 1000)
                         return@let execute(
                             additionalHeaders,
-                            retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft
+                            retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft,
                         )
                     } else {
                         throw BadRequestException(error)
@@ -160,22 +184,24 @@ public class HttpRequest constructor(
                     newAdditionalHeaders.add(HttpHeader("Authorization", "Bearer ${api.token.accessToken}"))
                     return execute(
                         newAdditionalHeaders,
-                        retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft
+                        retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft,
                     )
                 }
 
                 spotifyError(body, respCode)?.let { throw BadRequestException(it) }
 
-                val httpResponseToReturn = HttpResponse(
-                    responseCode = respCode,
-                    body = body,
-                    headers = response.headers.entries().map { (key, value) ->
-                        HttpHeader(
-                            key,
-                            value.getOrNull(0) ?: "null"
-                        )
-                    }
-                )
+                val httpResponseToReturn =
+                    HttpResponse(
+                        responseCode = respCode,
+                        body = body,
+                        headers =
+                            response.headers.entries().map { (key, value) ->
+                                HttpHeader(
+                                    key,
+                                    value.getOrNull(0) ?: "null",
+                                )
+                            },
+                    )
 
                 return httpResponseToReturn
             }
@@ -187,15 +213,17 @@ public class HttpRequest constructor(
             try {
                 val respCode = e.response.status.value
 
-                if (respCode in 500..599 && (retryIfInternalServerErrorLeft == null || retryIfInternalServerErrorLeft == -1 || retryIfInternalServerErrorLeft > 0)) {
+                if (respCode in 500..599 &&
+                    (retryIfInternalServerErrorLeft == null || retryIfInternalServerErrorLeft == -1 || retryIfInternalServerErrorLeft > 0)
+                ) {
                     return execute(
                         additionalHeaders,
                         retryIfInternalServerErrorLeft =
-                        if (retryIfInternalServerErrorLeft != null && retryIfInternalServerErrorLeft != -1) {
-                            retryIfInternalServerErrorLeft - 1
-                        } else {
-                            retryIfInternalServerErrorLeft
-                        }
+                            if (retryIfInternalServerErrorLeft != null && retryIfInternalServerErrorLeft != -1) {
+                                retryIfInternalServerErrorLeft - 1
+                            } else {
+                                retryIfInternalServerErrorLeft
+                            },
                     )
                 }
 
@@ -209,7 +237,7 @@ public class HttpRequest constructor(
                         delay(ratelimit * 1000)
                         return execute(
                             additionalHeaders,
-                            retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft
+                            retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft,
                         )
                     } else {
                         throw if (error != null) BadRequestException(error) else SpotifyRatelimitedException(ratelimit)
@@ -226,25 +254,28 @@ public class HttpRequest constructor(
                     newAdditionalHeaders.add(HttpHeader("Authorization", "Bearer ${api.token.accessToken}"))
                     return execute(
                         newAdditionalHeaders,
-                        retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft
+                        retryIfInternalServerErrorLeft = retryIfInternalServerErrorLeft,
                     )
                 }
 
                 spotifyError(errorBody, respCode)?.let { throw BadRequestException(it, e) }
 
-                val error = errorBody.toObject(
-                    ErrorResponse.serializer(),
-                    api,
-                    api?.spotifyApiOptions?.json ?: nonstrictJson
-                ).error
+                val error =
+                    errorBody
+                        .toObject(
+                            ErrorResponse.serializer(),
+                            api,
+                            api?.spotifyApiOptions?.json ?: nonstrictJson,
+                        ).error
                 throw BadRequestException(error.copy(reason = (error.reason ?: "") + " URL: $url"))
             } catch (ignored: ParseException) {
                 try {
-                    val error = errorBody.toObject(
-                        AuthenticationError.serializer(),
-                        api,
-                        api?.spotifyApiOptions?.json ?: nonstrictJson
-                    )
+                    val error =
+                        errorBody.toObject(
+                            AuthenticationError.serializer(),
+                            api,
+                            api?.spotifyApiOptions?.json ?: nonstrictJson,
+                        )
                     throw BadRequestException(error, e.response.status.value, e)
                 } catch (ignored: ParseException) {
                     throw BadRequestException(e)
@@ -253,17 +284,23 @@ public class HttpRequest constructor(
         }
     }
 
-    private fun spotifyError(body: String, responseCode: Int): ErrorObject? {
+    private fun spotifyError(
+        body: String,
+        responseCode: Int,
+    ): ErrorObject? {
         if (responseCode !in 200..499 || !body.contains("\"error\"")) return null
-        val error = try {
-            nonstrictJson.decodeFromString(ErrorResponse.serializer(), body).error
-        } catch (_: SerializationException) {
-            return null
-        }
+        val error =
+            try {
+                nonstrictJson.decodeFromString(ErrorResponse.serializer(), body).error
+            } catch (_: SerializationException) {
+                return null
+            }
         return when {
             responseCode in 400..499 -> error.copy(status = responseCode)
+
             // Some catalog batches return an error envelope even when the HTTP status indicates success.
             error.status in 400..499 -> error
+
             else -> null
         }
     }
@@ -282,12 +319,13 @@ public class HttpRequest constructor(
             |contentType=$contentType,
             |headers=${headersWithoutAuthorization.toList()}
             |${if (hasAuthorizationHeader) "The authorization header was hidden." else "There was no authorization header."})
-        """.trimMargin()
+            """.trimMargin()
     }
 
     internal companion object {
-        internal var httpClient = HttpClient {
-            expectSuccess = false
-        }
+        internal var httpClient =
+            HttpClient {
+                expectSuccess = false
+            }
     }
 }

@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
 package com.adamratzman.spotify.pub
@@ -22,64 +22,98 @@ import kotlin.test.assertTrue
 
 class PublicPlaylistsApiTest : AbstractTest<GenericSpotifyApi>() {
     @Test
-    fun testGetUserPlaylists(): TestResult = runTestOnDefaultDispatcher {
-        buildApi(::testGetUserPlaylists.name)
+    fun testGetUserPlaylists(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi(::testGetUserPlaylists.name)
 
-        assertTrue(api.playlists.getUserPlaylists("adamratzman1").items.isNotEmpty())
-        assertTrue(api.playlists.getUserPlaylists("adamratzman1").items.isNotEmpty())
-        assertTrue(api.playlists.getUserPlaylists("adamratzman1").items.isNotEmpty())
-        assertTrue(api.playlists.getUserPlaylists("adamratzman1").items.isNotEmpty())
-        assertFailsWith<SpotifyException.BadRequestException> { api.playlists.getUserPlaylists("non-existant-user").items.size }
-    }
-
-    @Test
-    fun testGetPlaylist(): TestResult = runTestOnDefaultDispatcher {
-        buildApi(::testGetPlaylist.name)
-
-        assertEquals("run2", api.playlists.getPlaylist("78eWnYKwDksmCHAjOUNPEj")?.name)
-        assertNull(api.playlists.getPlaylist("nope"))
-        assertTrue(assertNotNull(api.playlists.getPlaylist("78eWnYKwDksmCHAjOUNPEj")!!.tracks).isNotEmpty())
-        val playlistWithLocalAndNonLocalTracks =
-            assertNotNull(api.playlists.getPlaylist("627gNjNzj3sOrSiDm5acc2")!!.tracks)
-        assertEquals(LocalTrack::class, playlistWithLocalAndNonLocalTracks[0].track!!::class)
-        assertEquals(Track::class, playlistWithLocalAndNonLocalTracks[1].track!!::class)
-
-        if (api is SpotifyClientApi) {
-            val playlistWithPodcastsTracks =
-                assertNotNull(api.playlists.getPlaylist("37i9dQZF1DX8tN3OFXtAqt")!!.tracks)
-            assertEquals(PodcastEpisodeTrack::class, playlistWithPodcastsTracks[0].track!!::class)
+            assertTrue(
+                api.playlists
+                    .getUserPlaylists("adamratzman1")
+                    .items
+                    .isNotEmpty(),
+            )
+            assertTrue(
+                api.playlists
+                    .getUserPlaylists("adamratzman1")
+                    .items
+                    .isNotEmpty(),
+            )
+            assertTrue(
+                api.playlists
+                    .getUserPlaylists("adamratzman1")
+                    .items
+                    .isNotEmpty(),
+            )
+            assertTrue(
+                api.playlists
+                    .getUserPlaylists("adamratzman1")
+                    .items
+                    .isNotEmpty(),
+            )
+            assertFailsWith<SpotifyException.BadRequestException> {
+                api.playlists
+                    .getUserPlaylists("non-existant-user")
+                    .items.size
+            }
         }
-    }
 
     @Test
-    fun testGetPlaylistTracks(): TestResult = runTestOnDefaultDispatcher {
-        buildApi(::testGetPlaylistTracks.name)
+    fun testGetPlaylist(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi(::testGetPlaylist.name)
 
-        assertTrue(api.playlists.getPlaylistTracks("78eWnYKwDksmCHAjOUNPEj").items.isNotEmpty())
-        val playlist = api.playlists.getPlaylistTracks("627gNjNzj3sOrSiDm5acc2")
-        assertEquals(LocalTrack::class, playlist[0].track!!::class)
-        assertEquals(Track::class, playlist[1].track!!::class)
-        assertFailsWith<SpotifyException.BadRequestException> { api.playlists.getPlaylistTracks("adskjfjkasdf") }
+            assertEquals("run2", api.playlists.getPlaylist("78eWnYKwDksmCHAjOUNPEj")?.name)
+            assertNull(api.playlists.getPlaylist("nope"))
+            assertTrue(assertNotNull(api.playlists.getPlaylist("78eWnYKwDksmCHAjOUNPEj")!!.tracks).isNotEmpty())
+            val playlistWithLocalAndNonLocalTracks =
+                assertNotNull(api.playlists.getPlaylist("627gNjNzj3sOrSiDm5acc2")!!.tracks)
+            assertEquals(LocalTrack::class, playlistWithLocalAndNonLocalTracks[0].track!!::class)
+            assertEquals(Track::class, playlistWithLocalAndNonLocalTracks[1].track!!::class)
 
-        if (api is SpotifyClientApi) {
-            val playlistWithPodcasts = api.playlists.getPlaylistTracks("37i9dQZF1DX8tN3OFXtAqt")
-            assertEquals(PodcastEpisodeTrack::class, playlistWithPodcasts[0].track!!::class)
+            if (api is SpotifyClientApi) {
+                val playlistWithPodcastsTracks =
+                    assertNotNull(api.playlists.getPlaylist("37i9dQZF1DX8tN3OFXtAqt")!!.tracks)
+                assertEquals(PodcastEpisodeTrack::class, playlistWithPodcastsTracks[0].track!!::class)
+            }
         }
-    }
 
     @Test
-    fun testGetPlaylistCover(): TestResult = runTestOnDefaultDispatcher {
-        buildApi(::testGetPlaylistCover.name)
+    fun testGetPlaylistTracks(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi(::testGetPlaylistTracks.name)
 
-        assertTrue(api.playlists.getPlaylistCovers("37i9dQZF1DXcBWIGoYBM5M").isNotEmpty())
-        assertFailsWith<SpotifyException.BadRequestException> { api.playlists.getPlaylistCovers("adskjfjkasdf") }
-    }
+            assertTrue(
+                api.playlists
+                    .getPlaylistTracks("78eWnYKwDksmCHAjOUNPEj")
+                    .items
+                    .isNotEmpty(),
+            )
+            val playlist = api.playlists.getPlaylistTracks("627gNjNzj3sOrSiDm5acc2")
+            assertEquals(LocalTrack::class, playlist[0].track!!::class)
+            assertEquals(Track::class, playlist[1].track!!::class)
+            assertFailsWith<SpotifyException.BadRequestException> { api.playlists.getPlaylistTracks("adskjfjkasdf") }
+
+            if (api is SpotifyClientApi) {
+                val playlistWithPodcasts = api.playlists.getPlaylistTracks("37i9dQZF1DX8tN3OFXtAqt")
+                assertEquals(PodcastEpisodeTrack::class, playlistWithPodcasts[0].track!!::class)
+            }
+        }
 
     @Test
-    fun testConvertSimplePlaylistToPlaylist(): TestResult = runTestOnDefaultDispatcher {
-        buildApi(::testConvertSimplePlaylistToPlaylist.name)
+    fun testGetPlaylistCover(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi(::testGetPlaylistCover.name)
 
-        val simplePlaylist = api.playlists.getUserPlaylists("adamratzman1").first()!!
-        assertEquals(simplePlaylist.id, simplePlaylist.toFullPlaylist()?.id)
-    }
+            assertTrue(api.playlists.getPlaylistCovers("37i9dQZF1DXcBWIGoYBM5M").isNotEmpty())
+            assertFailsWith<SpotifyException.BadRequestException> { api.playlists.getPlaylistCovers("adskjfjkasdf") }
+        }
+
+    @Test
+    fun testConvertSimplePlaylistToPlaylist(): TestResult =
+        runTestOnDefaultDispatcher {
+            buildApi(::testConvertSimplePlaylistToPlaylist.name)
+
+            val simplePlaylist = api.playlists.getUserPlaylists("adamratzman1").first()!!
+            assertEquals(simplePlaylist.id, simplePlaylist.toFullPlaylist()?.id)
+        }
 }

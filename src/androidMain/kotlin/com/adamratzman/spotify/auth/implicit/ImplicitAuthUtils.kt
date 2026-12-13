@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 @file:Suppress("DEPRECATION_ERROR") // The legacy entry points still reference the legacy activity and redirect property.
 
 package com.adamratzman.spotify.auth.implicit
@@ -15,7 +15,7 @@ import com.adamratzman.spotify.auth.SpotifyDefaultCredentialStore.Companion.acti
  */
 @Deprecated(
     "Spotify removed Implicit Grant. Use startSpotifyClientPkceLoginActivity with an AbstractSpotifyPkceLoginActivity subclass.",
-    level = DeprecationLevel.ERROR
+    level = DeprecationLevel.ERROR,
 )
 public inline fun <reified T : SpotifyImplicitLoginActivity> Activity.startSpotifyImplicitLoginActivity() {
     startSpotifyImplicitLoginActivity(T::class.java)
@@ -30,9 +30,9 @@ public inline fun <reified T : SpotifyImplicitLoginActivity> Activity.startSpoti
     "Spotify removed Implicit Grant. Use startSpotifyClientPkceLoginActivity with an AbstractSpotifyPkceLoginActivity subclass.",
     ReplaceWith(
         "startSpotifyClientPkceLoginActivity(spotifyLoginImplementationClass)",
-        "com.adamratzman.spotify.auth.pkce.startSpotifyClientPkceLoginActivity"
+        "com.adamratzman.spotify.auth.pkce.startSpotifyClientPkceLoginActivity",
     ),
-    level = DeprecationLevel.ERROR
+    level = DeprecationLevel.ERROR,
 )
 public fun <T : SpotifyImplicitLoginActivity> Activity.startSpotifyImplicitLoginActivity(spotifyLoginImplementationClass: Class<T>) {
     startActivity(Intent(this, spotifyLoginImplementationClass))
@@ -49,18 +49,17 @@ public fun <T : SpotifyImplicitLoginActivity> Activity.startSpotifyImplicitLogin
  */
 @Deprecated(
     "Spotify removed Implicit Grant. Read credentials with getSpotifyClientPkceApi and reauthorize with startSpotifyClientPkceLoginActivity.",
-    level = DeprecationLevel.ERROR
+    level = DeprecationLevel.ERROR,
 )
 public fun <T> Activity.guardValidImplicitSpotifyApi(
     spotifyImplicitLoginImplementationClass: Class<out SpotifyImplicitLoginActivity>,
     classBackTo: Class<out Activity>? = null,
-    block: () -> T
-): T? {
-    return try {
+    block: () -> T,
+): T? =
+    try {
         block()
     } catch (e: SpotifyException.ReAuthenticationNeededException) {
         activityBackOnImplicitAuth = classBackTo
         startSpotifyImplicitLoginActivity(spotifyImplicitLoginImplementationClass)
         null
     }
-}

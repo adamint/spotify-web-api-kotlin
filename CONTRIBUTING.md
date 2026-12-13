@@ -3,6 +3,8 @@
 For a bug, include the library version, target, and a minimal repro. If a change affects a Spotify endpoint, link the
 official reference for the affected tier and add an offline regression. Don't include tokens or account details.
 
+Run `./gradlew spotlessApply` before pushing Kotlin changes.
+
 Run the wrapper with JDK 21 and install JDK 17 for the build toolchain:
 
 ```shell

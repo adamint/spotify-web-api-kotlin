@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.models
 
 import kotlinx.serialization.KSerializer
@@ -19,7 +19,9 @@ import kotlin.jvm.JvmOverloads
 /**
  * Available filters that Spotify allows in search, in addition to filtering by object type.
  */
-public enum class SearchFilterType(public val id: String) {
+public enum class SearchFilterType(
+    public val id: String,
+) {
     Album("album"),
     Artist("artist"),
     Track("track"),
@@ -28,7 +30,7 @@ public enum class SearchFilterType(public val id: String) {
     Hipster("tag:hipster"),
     New("tag:new"),
     Isrc("isrc"),
-    Genre("genre")
+    Genre("genre"),
 }
 
 /**
@@ -37,36 +39,41 @@ public enum class SearchFilterType(public val id: String) {
  * @param filterValue A string to match, or in the case of [SearchFilterType.Year] can be a range of years in the form
  * A-B. Example: 2000-2010
  */
-public data class SearchFilter(val filterType: SearchFilterType, val filterValue: String)
+public data class SearchFilter(
+    val filterType: SearchFilterType,
+    val filterValue: String,
+)
 
 @Serializable
-public data class SpotifySearchResult @JvmOverloads constructor(
-    val albums: PagingObject<SimpleAlbum>? = null,
-    val artists: PagingObject<Artist>? = null,
-    val playlists: PagingObject<SimplePlaylist>? = null,
-    val tracks: PagingObject<Track>? = null,
-    val episodes: NullablePagingObject<SimpleEpisode>? = null,
-    val shows: NullablePagingObject<SimpleShow>? = null,
-    @SerialName("best_match") val bestMatch: SpotifySearchBestMatch? = null,
-    val audiobooks: PagingObject<SimpleAudiobook>? = null
-) {
-    // Keep the Java overloads out of Kotlin's generated copy overload set.
-    @JvmName("copy")
+public data class SpotifySearchResult
     @JvmOverloads
-    internal fun copyForJava(
-        albums: PagingObject<SimpleAlbum>?,
-        artists: PagingObject<Artist>?,
-        playlists: PagingObject<SimplePlaylist>?,
-        tracks: PagingObject<Track>?,
-        episodes: NullablePagingObject<SimpleEpisode>?,
-        shows: NullablePagingObject<SimpleShow>?,
-        bestMatch: SpotifySearchBestMatch? = this.bestMatch
-    ): SpotifySearchResult = copy(albums, artists, playlists, tracks, episodes, shows, bestMatch, audiobooks)
-}
+    constructor(
+        val albums: PagingObject<SimpleAlbum>? = null,
+        val artists: PagingObject<Artist>? = null,
+        val playlists: PagingObject<SimplePlaylist>? = null,
+        val tracks: PagingObject<Track>? = null,
+        val episodes: NullablePagingObject<SimpleEpisode>? = null,
+        val shows: NullablePagingObject<SimpleShow>? = null,
+        @SerialName("best_match") val bestMatch: SpotifySearchBestMatch? = null,
+        val audiobooks: PagingObject<SimpleAudiobook>? = null,
+    ) {
+        // Keep the Java overloads out of Kotlin's generated copy overload set.
+        @JvmName("copy")
+        @JvmOverloads
+        internal fun copyForJava(
+            albums: PagingObject<SimpleAlbum>?,
+            artists: PagingObject<Artist>?,
+            playlists: PagingObject<SimplePlaylist>?,
+            tracks: PagingObject<Track>?,
+            episodes: NullablePagingObject<SimpleEpisode>?,
+            shows: NullablePagingObject<SimpleShow>?,
+            bestMatch: SpotifySearchBestMatch? = this.bestMatch,
+        ): SpotifySearchResult = copy(albums, artists, playlists, tracks, episodes, shows, bestMatch, audiobooks)
+    }
 
 @Serializable
 public data class SpotifySearchBestMatch(
-    val items: List<SpotifySearchBestMatchItem> = emptyList()
+    val items: List<SpotifySearchBestMatchItem> = emptyList(),
 )
 
 @Serializable(with = SpotifySearchBestMatchItemSerializer::class)
@@ -74,7 +81,7 @@ public data class SpotifySearchBestMatchItem(
     val type: String,
     val id: String? = null,
     val uri: String? = null,
-    val raw: JsonObject
+    val raw: JsonObject,
 )
 
 public object SpotifySearchBestMatchItemSerializer : KSerializer<SpotifySearchBestMatchItem> {
@@ -86,11 +93,14 @@ public object SpotifySearchBestMatchItemSerializer : KSerializer<SpotifySearchBe
             type = raw["type"]?.jsonPrimitive?.contentOrNull.orEmpty(),
             id = raw["id"]?.jsonPrimitive?.contentOrNull,
             uri = raw["uri"]?.jsonPrimitive?.contentOrNull,
-            raw = raw
+            raw = raw,
         )
     }
 
-    override fun serialize(encoder: Encoder, value: SpotifySearchBestMatchItem) {
+    override fun serialize(
+        encoder: Encoder,
+        value: SpotifySearchBestMatchItem,
+    ) {
         (encoder as JsonEncoder).encodeJsonElement(value.raw)
     }
 }

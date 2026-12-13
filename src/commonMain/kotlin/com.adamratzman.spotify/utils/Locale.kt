@@ -1,4 +1,4 @@
-/* Spotify Web API, Kotlin Wrapper; MIT License, 2017-2022; Original author: Adam Ratzman */
+// Spotify Web API, Kotlin Wrapper; MIT License, 2017-2026; Original author: Adam Ratzman
 package com.adamratzman.spotify.utils
 
 /**
@@ -49,10 +49,11 @@ package com.adamratzman.spotify.utils
  *
  * @author Takahiko Kawasaki
  */
-public enum class Locale(public val language: Language, public val country: Market) {
-    /**
-     * [Arabic][Language.AR]
-     */
+public enum class Locale(
+    public val language: Language,
+    public val country: Market,
+) {
+    // [Arabic][Language.AR]
 
     /**
      * [Arabic][Language.AR], [United Arab Emirates][Market.AE]
@@ -138,49 +139,37 @@ public enum class Locale(public val language: Language, public val country: Mark
      * [Arabic][Language.AR], [Yemen][Market.YE]
      */
     AR_YE(Language.AR, Market.YE),
-    /**
-     * [Belarusian][Language.BE]
-     */
+    // [Belarusian][Language.BE]
 
     /**
      * [Belarusian][Language.BE], [Belarus][Market.BY]
      */
     BE_BY(Language.BE, Market.BY),
-    /**
-     * [Bulgarian][Language.BG]
-     */
+    // [Bulgarian][Language.BG]
 
     /**
      * [Bulgarian][Language.BG], [Bulgaria][Market.BG]
      */
     BG_BG(Language.BG, Market.BG),
-    /**
-     * [Catalan][Language.CA]
-     */
+    // [Catalan][Language.CA]
 
     /**
      * [Catalan][Language.CA], [Spain][Market.ES]
      */
     CA_ES(Language.CA, Market.ES),
-    /**
-     * [Czech][Language.CS]
-     */
+    // [Czech][Language.CS]
 
     /**
      * [Czech][Language.CS], [Czech Republic][Market.CZ]
      */
     CS_CZ(Language.CS, Market.CZ),
-    /**
-     * [Danish][Language.DA]
-     */
+    // [Danish][Language.DA]
 
     /**
      * [Danish][Language.DA], [Denmark][Market.DK]
      */
     DA_DK(Language.DA, Market.DK),
-    /**
-     * [German][Language.DE]
-     */
+    // [German][Language.DE]
 
     /**
      * [German][Language.DE], [Austria][Market.AT]
@@ -201,9 +190,7 @@ public enum class Locale(public val language: Language, public val country: Mark
      * [German][Language.DE], [Luxembourg][Market.LU]
      */
     DE_LU(Language.DE, Market.LU),
-    /**
-     * [Greek][Language.EL]
-     */
+    // [Greek][Language.EL]
 
     /**
      * [Greek][Language.EL], [Cyprus][Market.CY]
@@ -214,9 +201,7 @@ public enum class Locale(public val language: Language, public val country: Mark
      * [Greek][Language.EL], [Greece][Market.GR]
      */
     EL_GR(Language.EL, Market.GR),
-    /**
-     * [English][Language.EN]
-     */
+    // [English][Language.EN]
 
     /**
      * [English][Language.EN], [Australia][Market.AU]
@@ -279,9 +264,7 @@ public enum class Locale(public val language: Language, public val country: Mark
      * [English][Language.EN], [South Africa][Market.ZA]
      */
     EN_ZA(Language.EN, Market.ZA),
-    /**
-     * [Spanish][Language.ES]
-     */
+    // [Spanish][Language.ES]
 
     /**
      * [Spanish][Language.ES], [Argentina][Market.AR]
@@ -382,19 +365,13 @@ public enum class Locale(public val language: Language, public val country: Mark
      * [Spanish][Language.ES], [Venezuela, Bolivarian Republic of][Market.VE]
      */
     ES_VE(Language.ES, Market.VE),
-    /**
-     * [Estonian][Language.ET]
-     */
+    // [Estonian][Language.ET]
 
     /**
      * [Estonian][Language.ET], [Estonia][Market.EE]
      */
     ET_EE(Language.ET, Market.EE),
-    /**
-     * [Farsi][Language.FA]
-     *
-     * @since 1.21
-     */
+    // [Farsi][Language.FA]
 
     /**
      * [Farsi][Language.FA], [Iran][Market.IR]
@@ -402,17 +379,13 @@ public enum class Locale(public val language: Language, public val country: Mark
      * @since 1.21
      */
     FA_IR(Language.FA, Market.IR),
-    /**
-     * [Finnish][Language.FI]
-     */
+    // [Finnish][Language.FI]
 
     /**
      * [Finnish][Language.FI], [Finland][Market.FI]
      */
     FI_FI(Language.FI, Market.FI),
-    /**
-     * [French][Language.FR]
-     */
+    // [French][Language.FR]
 
     /**
      * [French][Language.FR], [Belgium][Market.BE]
@@ -438,17 +411,13 @@ public enum class Locale(public val language: Language, public val country: Mark
      * [French][Language.FR], [Luxembourg][Market.LU]
      */
     FR_LU(Language.FR, Market.LU),
-    /**
-     * [Irish][Language.GA]
-     */
+    // [Irish][Language.GA]
 
     /**
      * [Irish][Language.GA], [Ireland][Market.IE]
      */
     GA_IE(Language.GA, Market.IE),
-    /**
-     * [Hebrew][Language.HE]
-     */
+    // [Hebrew][Language.HE]
 
     /**
      * [Hebrew][Language.HE], [Israel][Market.IL]
@@ -459,41 +428,31 @@ public enum class Locale(public val language: Language, public val country: Mark
      * [Hindi][Language.HI], [India][Market.IN]
      */
     HI_IN(Language.HI, Market.IN),
-    /**
-     * [Croatian][Language.HR]
-     */
+    // [Croatian][Language.HR]
 
     /**
      * [Croatian][Language.HR], [Croatia][Market.HR]
      */
     HR_HR(Language.HR, Market.HR),
-    /**
-     * [Hungarian][Language.HU]
-     */
+    // [Hungarian][Language.HU]
 
     /**
      * [Hungarian][Language.HU], [Hungary][Market.HU]
      */
     HU_HU(Language.HU, Market.HU),
-    /**
-     * [Indonesian][Language.ID]
-     */
+    // [Indonesian][Language.ID]
 
     /**
      * [Indonesian][Language.ID], [Indonesia][Market.ID]
      */
     ID_ID(Language.ID, Market.ID),
-    /**
-     * [Icelandic][LanguageCode. is]
-     */
+    // [Icelandic][LanguageCode. is]
 
     /**
      * [Icelandic][LanguageCode. is], [Iceland][Market.IS]
      */
     IS_IS(Language.IS, Market.IS),
-    /**
-     * [Italian][Language.IT]
-     */
+    // [Italian][Language.IT]
 
     /**
      * [Italian][Language.IT], [Switzerland][Market.CH]
@@ -504,9 +463,7 @@ public enum class Locale(public val language: Language, public val country: Mark
      * [Italian][Language.IT], [Italy][Market.IT]
      */
     IT_IT(Language.IT, Market.IT),
-    /**
-     * [Japanese][Language.JA]
-     */
+    // [Japanese][Language.JA]
 
     /**
      * [Japanese][Language.JA], [Japan][Market.JP]
@@ -519,59 +476,43 @@ public enum class Locale(public val language: Language, public val country: Mark
      * @since 1.22
      */
     KK_KZ(Language.KK, Market.KZ),
-    /**
-     * [Korean][Language.KO]
-     */
+    // [Korean][Language.KO]
 
     /**
      * [Korean][Language.KO], [Korea, Republic of][Market.KR]
      */
     KO_KR(Language.KO, Market.KR),
-    /**
-     * [Lithuanian][Language.LT]
-     */
+    // [Lithuanian][Language.LT]
 
     /**
      * [Lithuanian][Language.LT], [Lithuania][Market.LT]
      */
     LT_LT(Language.LT, Market.LT),
-    /**
-     * [Latvian][Language.LV]
-     */
+    // [Latvian][Language.LV]
 
     /**
      * [Latvian][Language.LV], [Latvia][Market.LV]
      */
     LV_LV(Language.LV, Market.LV),
-    /**
-     * [Macedonian][Language.MK]
-     */
+    // [Macedonian][Language.MK]
 
     /**
      * [Macedonian][Language.MK], [Macedonia, the former Yugoslav Republic of][Market.MK]
      */
     MK_MK(Language.MK, Market.MK),
-    /**
-     * [Malay][Language.MS]
-     */
+    // [Malay][Language.MS]
 
     /**
      * [Malay][Language.MS], [Malaysia][Market.MY]
      */
     MS_MY(Language.MS, Market.MY),
-    /**
-     * [Maltese][Language.MT]
-     */
+    // [Maltese][Language.MT]
 
     /**
      * [Maltese][Language.MT], [Malta][Market.MT]
      */
     MT_MT(Language.MT, Market.MT),
-    /**
-     * [Norwegian Bokm&amp;aring;l][Language.NB]
-     *
-     * @since 1.8
-     */
+    // [Norwegian Bokm&amp;aring;l][Language.NB]
 
     /**
      * [Norwegian Bokm&amp;aring;l][Language.NB], [Norway][Market.NO]
@@ -579,9 +520,7 @@ public enum class Locale(public val language: Language, public val country: Mark
      * @since 1.8
      */
     NB_NO(Language.NB, Market.NO),
-    /**
-     * [Dutch][Language.NL]
-     */
+    // [Dutch][Language.NL]
 
     /**
      * [Dutch][Language.NL], [Belgium][Market.BE]
@@ -597,13 +536,7 @@ public enum class Locale(public val language: Language, public val country: Mark
      * [Norwegian Nynorsk][Language.NN], [Norway][Market.NO]
      */
     NN_NO(Language.NN, Market.NO),
-    /**
-     * [Norwegian][Language.NO]
-     *
-     * @see [Sprkkoder for POSIX locale i Norge](http://i18n.skolelinux.no/localekoder.txt)
-     *
-     * @see [Red Hat Bugzilla – Bug 532487 Legacy Norwegian locale
-     ](https://bugzilla.redhat.com/show_bug.cgi?id=532487) */
+    // [Norwegian][Language.NO]
 
     /**
      * [Norwegian][Language.NO], [Norway][Market.NO]
@@ -613,17 +546,13 @@ public enum class Locale(public val language: Language, public val country: Mark
      * @see [Red Hat Bugzilla – Bug 532487 Legacy Norwegian locale
      ](https://bugzilla.redhat.com/show_bug.cgi?id=532487) */
     NO_NO(Language.NO, Market.NO),
-    /**
-     * [Polish][Language.PL]
-     */
+    // [Polish][Language.PL]
 
     /**
      * [Polish][Language.PL], [Poland][Market.PL]
      */
     PL_PL(Language.PL, Market.PL),
-    /**
-     * [Portuguese][Language.PT]
-     */
+    // [Portuguese][Language.PT]
 
     /**
      * [Portuguese][Language.PT], [Brazil][Market.BR]
@@ -634,9 +563,7 @@ public enum class Locale(public val language: Language, public val country: Mark
      * [Portuguese][Language.PT], [Portugal][Market.PT]
      */
     PT_PT(Language.PT, Market.PT),
-    /**
-     * [Romanian][Language.RO]
-     */
+    // [Romanian][Language.RO]
 
     /**
      * [Romanian][Language.RO], [Moldova, Republic of][Market.MD]
@@ -647,9 +574,7 @@ public enum class Locale(public val language: Language, public val country: Mark
      * [Romanian][Language.RO], [Romania][Market.RO]
      */
     RO_RO(Language.RO, Market.RO),
-    /**
-     * [Russian][Language.RU]
-     */
+    // [Russian][Language.RU]
 
     /**
      * [Russian][Language.RU], [Kazakhstan][Market.KZ]
@@ -662,11 +587,7 @@ public enum class Locale(public val language: Language, public val country: Mark
      * [Russian][Language.RU], [Russian Federation][Market.RU]
      */
     RU_RU(Language.RU, Market.RU),
-    /**
-     * [Northern Sami][Language.SE]
-     *
-     * @since 1.8
-     */
+    // [Northern Sami][Language.SE]
 
     /**
      * [Northern Sami][Language.SE], [Norway][Market.NO]
@@ -674,33 +595,25 @@ public enum class Locale(public val language: Language, public val country: Mark
      * @since 1.8
      */
     SE_NO(Language.SE, Market.NO),
-    /**
-     * [Slovak][Language.SK]
-     */
+    // [Slovak][Language.SK]
 
     /**
      * [Slovak][Language.SK], [Slovakia][Market.SK]
      */
     SK_SK(Language.SK, Market.SK),
-    /**
-     * [Slovene][Language.SL]
-     */
+    // [Slovene][Language.SL]
 
     /**
      * [Slovene][Language.SL], [Slovenia][Market.SI]
      */
     SL_SI(Language.SL, Market.SI),
-    /**
-     * [Albanian][Language.SQ]
-     */
+    // [Albanian][Language.SQ]
 
     /**
      * [Albanian][Language.SQ], [Albania][Market.AL]
      */
     SQ_AL(Language.SQ, Market.AL),
-    /**
-     * [Serbian][Language.SR]
-     */
+    // [Serbian][Language.SR]
 
     /**
      * [Serbian][Language.SR], [Bosnia and Herzegovina][Market.BA]
@@ -721,41 +634,32 @@ public enum class Locale(public val language: Language, public val country: Mark
      * [Serbian][Language.SR], [Serbia][Market.RS]
      */
     SR_RS(Language.SR, Market.RS),
-    /**
-     * [Swedish][Language.SV]
-     */
+    // [Swedish][Language.SV]
 
     /**
      * [Swedish][Language.SV], [Sweden][Market.SE]
      */
     SV_SE(Language.SV, Market.SE),
-    /**
-     * [Thai][Language.TH]
-     */
+    // [Thai][Language.TH]
 
     /**
      * [Thai][Language.TH], [Thailand][Market.TH]
      */
     TH_TH(Language.TH, Market.TH),
-    /**
-     * [Turkish][Language.TR]
-     */
+    // [Turkish][Language.TR]
 
     /**
      * [Turkish][Language.TR], [Turkey][Market.TR]
      */
     TR_TR(Language.TR, Market.TR),
-    /**
-     * [Ukrainian][Language.UK]
-     */
+    // [Ukrainian][Language.UK]
 
     /**
      * [Ukrainian][Language.UK], [Ukraine][Market.UA]
      */
     UK_UA(Language.UK, Market.UA),
-    /**
-     * [Vietnamese][Language.VI]
-     */
+    // [Vietnamese][Language.VI]
+
     /**
      * [Vietnamese][Language.VI], [Viet Nam][Market.VN]
      */
@@ -779,7 +683,8 @@ public enum class Locale(public val language: Language, public val country: Mark
     /**
      * [Chinese][Language.ZH], [Taiwan, Province of China][Market.TW]
      */
-    ZH_TW(Language.ZH, Market.TW);
+    ZH_TW(Language.ZH, Market.TW),
+    ;
 
     /**
      * Get the string representation of this locale code. Its format is
@@ -794,19 +699,18 @@ public enum class Locale(public val language: Language, public val country: Mark
      *
      * where *language* is an [ISO 639-1](http://en.wikipedia.org/wiki/ISO_639-1) code
      * and *country* is an [ISO 3166-1
- * alpha-2](http://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) code.
+     * alpha-2](http://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) code.
      *
      *
      * @return
      * The string representation of this locale code.
      */
-    override fun toString(): String {
-        return name
-    }
+    override fun toString(): String = name
 
     public companion object {
-        public fun from(language: Language, country: Market): Locale? {
-            return entries.find { locale -> locale.language == language && locale.country == country }
-        }
+        public fun from(
+            language: Language,
+            country: Market,
+        ): Locale? = entries.find { locale -> locale.language == language && locale.country == country }
     }
 }
