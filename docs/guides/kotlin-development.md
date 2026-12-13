@@ -69,14 +69,26 @@ The Android artifact supports API 23 and later. For API 23–25, see Android's
    `onFailure`. Use one `SpotifyDefaultCredentialStore` per app; call `setSpotifyApi(api)` to save credentials and
    `getSpotifyClientPkceApi()` to restore them. Restart login if refresh requires reauthorization.
 
+The sample uses the restored session for profile, paged saved tracks, top artists, playlists, track search, and
+playback controls. Its profile screen can force a refresh and show the expiry the SDK saved. See
+[Testing](testing.md#android-device-tests) to run the SDK tests and exercise the minified sample without Spotify credentials.
+
 Spotify removed Implicit Grant on November 27, 2025. To move existing implicit-grant logins to PKCE, see the
 [migration guide](migration.md#moving-off-implicit-grant-in-500).
 
 For playback through the installed Spotify app, use the separate
 [Spotify App Remote SDK](https://developer.spotify.com/documentation/android/tutorials/getting-started).
-For metadata, playback, and queue broadcasts, register an `AbstractSpotifyBroadcastReceiver` with
-`registerSpotifyBroadcastReceiver` and unregister it when no longer needed. The Spotify app must have **Device
-Broadcast Status** enabled, and playback must be active on the same device.
+
+### Spotify device broadcasts
+
+Android 8+ limits manifest-registered implicit broadcasts. Register an `AbstractSpotifyBroadcastReceiver` at runtime
+with `registerSpotifyBroadcastReceiver` and unregister it when no longer needed. The sample registers for Spotify's
+metadata, playback state, and queue actions while its activity is started, and shows the latest received values in
+**Now playing (broadcasts)**.
+
+Enable **Device Broadcast Status** in Spotify Settings and start playback on the same Android device. Treat these
+broadcasts as display data: other apps can send the same actions. The [release smoke](testing.md#android-device-tests)
+checks all three actions with adb without installing Spotify.
 
 ## Execute the samples
 
@@ -93,6 +105,18 @@ Build the browser consumer, then serve it locally:
 python3 samples/serve.py
 ```
 
-Open <http://127.0.0.1:8765> and search for `sample`. The page loads the next results page and fetches the first
-artist's details. Both samples make real HTTP requests to local fixtures without a Spotify account. See the
+Open <http://127.0.0.1:8765> in a fresh tab and search for `sample`, or load a second page of saved tracks or playlists.
+Both browser samples make real HTTP requests to local fixtures without a Spotify account. See the
 [samples README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md) for headless execution.
+
+To sign in with a real account, register `http://127.0.0.1:8765/callback` in your Spotify app settings. With
+`python3 samples/serve.py` running, open `http://127.0.0.1:8765/?clientId=YOUR_CLIENT_ID` and click **Sign in with Spotify**.
+The same flow works in the Wasm sample; see the [Wasm build and serve commands](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md#browser-wasm).
+
+Both samples use PKCE and need no client secret. After sign-in the whole dashboard uses your Spotify account,
+including catalog search. The SDK refreshes the token when it expires. **Sign out** clears the local session.
+
+On iOS, the [SwiftUI sample](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md#ios-swiftui)
+links the staged SDK through a Kotlin XCFramework. It opens Spotify PKCE sign-in with `ASWebAuthenticationSession`
+and uses Keychain to restore the session. Browse your profile, saved tracks, top artists, and playlists, search the
+catalog, or control playback on an active Spotify device. The unit and UI tests run without a Spotify account.

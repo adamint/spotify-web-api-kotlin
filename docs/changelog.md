@@ -24,7 +24,8 @@ Changes since 4.1.3. See the [migration guide](guides/migration.md) before upgra
 - Deprecate `SpotifyImplicitGrantApi` and the old Implicit Grant helpers. Spotify removed the flow on November 27, 2025. Use Authorization Code with PKCE in public clients.
 - Encode authorization URL parameters in the SDK. Use a loopback IP such as `127.0.0.1` for local HTTP redirects.
 - Preserve stored token expiry and refresh tokens. When Spotify rejects a refresh grant with `invalid_grant`, authorize again.
-- Bind Android PKCE callbacks to the pending login and preserve an in-progress exchange across rotation.
+- Bind Android PKCE callbacks to the pending login and preserve an in-progress exchange across rotation. A callback with the wrong state keeps the pending login, and Back during the exchange closes the login screen.
+- The Android credential store persists the credential type and clears it with the refresh token after `invalid_grant`.
 
 ### Platforms
 
@@ -38,3 +39,10 @@ Changes since 4.1.3. See the [migration guide](guides/migration.md) before upgra
 - Fix cache directives and tolerate omitted fields and unavailable entries in Spotify responses.
 - Validate recommendation seeds and URI values. Honor JPEG EXIF orientation when decoding images.
 - Fix minified Android builds that use Tink.
+- Register the Android broadcast receiver with `RECEIVER_EXPORTED`, which Android 14 requires. Ignore malformed Spotify broadcasts instead of crashing.
+- Drop the `kotlinx-datetime` dependency in favor of `kotlin.time`.
+
+### Samples and tooling
+
+- New samples: a browser dashboard for JS and Wasm, a SwiftUI iOS app, and an Android PKCE showcase with broadcast handling. Each runs offline against fixtures in CI.
+- CI checks the public ABI on every target, including Apple, and formats Kotlin, Gradle, and Swift with Spotless.

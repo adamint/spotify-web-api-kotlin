@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:networkSecurityConfig="@xml/device_test_network_security"
+        android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+        <activity android:name="com.adamratzman.spotify.auth.DevicePkceActivity" android:exported="false" />
+    </application>
+</manifest>

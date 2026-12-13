@@ -5,6 +5,7 @@ import org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackOutput.Target
@@ -41,6 +42,8 @@ val dokkaJar = tasks.register<Jar>("dokkaJar") {
 }
 
 kotlin {
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     compilerOptions { 
         freeCompilerArgs.add("-Xexpect-actual-classes")
@@ -57,6 +60,9 @@ kotlin {
         packaging.resources.excludes.add("META-INF/*.md")
         withHostTest {
             isReturnDefaultValues = true
+        }
+        withDeviceTest {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         }
     }
 
@@ -239,6 +245,15 @@ kotlin {
 
         getByName("androidHostTest") {
             dependsOn(commonJvmLikeTest)
+        }
+
+        getByName("androidDeviceTest") {
+            dependencies {
+                implementation(libs.androidx.test.core)
+                implementation(libs.androidx.test.junit)
+                implementation(libs.androidx.test.runner)
+                implementation(libs.okhttp.mockwebserver)
+            }
         }
 
         val nativeMain = create("nativeMain") { dependsOn(commonMain.get()) }

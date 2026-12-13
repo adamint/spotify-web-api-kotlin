@@ -51,7 +51,9 @@ jobs:
             http://127.0.0.1:8765/v1/artists/sample-artist > /dev/null
           ./gradlew --no-daemon -PincludeSamples=true "-PsdkRepository=$RUNNER_TEMP/staged-sample-maven" \
             "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION" :samples:desktop:run :samples:java:run \
-            :samples:js-browser:jsBrowserTest :samples:android-pkce:assembleDebug :samples:android-pkce:assembleRelease
+            :samples:js-browser:jsBrowserTest :samples:js-browser:jsBrowserDevelopmentExecutableDistribution \
+            :samples:android-pkce:assembleDebug :samples:android-pkce:assembleRelease
+          npm exec --yes --package=@playwright/cli@0.1.25 -- bash samples/js-browser/run.sh
       - name: Run a browser app against the staged Wasm variant
         shell: bash
         run: |
@@ -66,3 +68,87 @@ jobs:
           path: |
             samples/js-browser/build/reports/tests/
             ${{ runner.temp }}/sample-server.log
+
+  ios-swiftui:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      SPOTIFY_API_PUBLISH_VERSION: 0.0.0-ci
+      SDK_REPOSITORY: ${{ github.workspace }}/build/staged-ios-maven
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+      - name: Set up Android SDK for SDK publication
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      - name: Install Android API 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Stage the SDK and build the sample XCFramework
+        run: |
+          ./gradlew --no-daemon "-Dmaven.repo.local=$SDK_REPOSITORY" \
+            publishKotlinMultiplatformPublicationToMavenLocal publishIosArm64PublicationToMavenLocal \
+            publishIosSimulatorArm64PublicationToMavenLocal publishIosX64PublicationToMavenLocal
+          ./gradlew --no-daemon -p samples/ios-swiftui "-PsdkRepository=$SDK_REPOSITORY" \
+            "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION" :shared:assembleSpotifySampleDebugXCFramework
+      - name: Run SwiftUI unit and UI tests without Spotify credentials
+        working-directory: samples/ios-swiftui
+        shell: bash
+        run: |
+          device_id=$(xcrun simctl list devices available -j | jq -er '
+            [.devices | to_entries[] | select(.key | contains(".iOS-")) |
+              {version: (.key | capture("\\.iOS-(?<version>[0-9]+(?:-[0-9]+)*)").version | split("-") | map(tonumber)),
+               phones: [.value[] | select(.name | startswith("iPhone"))]}] |
+            sort_by(.version) | reverse | map(select(.phones | length > 0)) | .[0].phones[0].udid')
+          python3 ../fixtures/ios.py -- xcodebuild test -project SpotifySample.xcodeproj -scheme SpotifySample \
+            -destination "platform=iOS Simulator,id=$device_id" -parallel-testing-enabled NO \
+            -derivedDataPath build/Xcode -resultBundlePath build/SpotifySampleTests.xcresult
+      - name: Retain iOS test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: swiftui-simulator-test-results
+          path: samples/ios-swiftui/build/SpotifySampleTests.xcresult
+
+  android-device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run SDK device tests and the minified sample
+        uses: reactivecircus/android-emulator-runner@b530d96654c385303d652368551fb075bc2f0b6b # v2.35.0
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            sdkmanager "platforms;android-36" "build-tools;36.0.0"
+            ./gradlew --no-daemon connectedAndroidDeviceTest
+            find build/outputs/androidTest-results/connected -name 'TEST-*.xml' | grep -q .
+            python3 samples/android-pkce/smoke.py
+      - name: Retain Android test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-device-evidence
+          path: |
+            build/outputs/androidTest-results/
+            samples/android-pkce/build/offline-smoke-server.log

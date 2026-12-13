@@ -1,0 +1,23 @@
+{
+  "external_urls": {},
+  "href": "https://api.spotify.com/v1/tracks/sample-track",
+  "id": "sample-track",
+  "uri": "spotify:track:sample-track",
+  "album": {
+    "album_type": "album",
+    "external_urls": {},
+    "href": "https://api.spotify.com/v1/albums/sample-album",
+    "id": "sample-album",
+    "uri": "spotify:album:sample-album",
+    "artists": [],
+    "name": "Offline Sample Album",
+    "type": "album"
+  },
+  "artists": [],
+  "disc_number": 1,
+  "duration_ms": 180000,
+  "explicit": false,
+  "name": "Offline Sample Track",
+  "track_number": 1,
+  "type": "track"
+}
