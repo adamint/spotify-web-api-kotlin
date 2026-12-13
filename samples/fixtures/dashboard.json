@@ -1,0 +1,53 @@
+{
+  "track": {
+    "external_urls": {},
+    "href": "https://api.spotify.com/v1/tracks/sample-track",
+    "id": "sample-track",
+    "uri": "spotify:track:sample-track",
+    "name": "Offline Sample Track",
+    "type": "track",
+    "album": {
+      "external_urls": {},
+      "href": "https://api.spotify.com/v1/albums/sample-album",
+      "id": "sample-album",
+      "uri": "spotify:album:sample-album",
+      "name": "Offline Sample Album",
+      "type": "album",
+      "album_type": "album",
+      "artists": []
+    },
+    "artists": [
+      {
+        "external_urls": {},
+        "href": "https://api.spotify.com/v1/artists/sample-artist",
+        "id": "sample-artist",
+        "uri": "spotify:artist:sample-artist",
+        "name": "Offline Sample Artist",
+        "type": "artist"
+      }
+    ],
+    "disc_number": 1,
+    "duration_ms": 180000,
+    "explicit": false,
+    "track_number": 1
+  },
+  "playlist": {
+    "external_urls": {},
+    "href": "https://api.spotify.com/v1/playlists/sample-playlist",
+    "id": "sample-playlist",
+    "uri": "spotify:playlist:sample-playlist",
+    "name": "Offline Sample Playlist",
+    "type": "playlist",
+    "collaborative": false,
+    "public": false,
+    "snapshot_id": "sample-snapshot",
+    "items": { "href": "https://api.spotify.com/v1/playlists/sample-playlist/items", "total": 1 },
+    "owner": {
+      "external_urls": {},
+      "href": "https://api.spotify.com/v1/users/offline-user",
+      "id": "offline-user",
+      "uri": "spotify:user:offline-user",
+      "type": "user"
+    }
+  }
+}

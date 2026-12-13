@@ -37,9 +37,10 @@ an `Artist` with the expected ID and name. It uses a dummy token, not Spotify cr
 python3 samples/serve.py
 ```
 
-Open <http://127.0.0.1:8765> and search for `sample`. The app follows the next-page URL and loads details for
-the first artist. Try `no results` and `unavailable` to see the empty and error states, then search again.
-The server binds only to loopback, and the fixture accepts only the dummy sample token. Stop it with Ctrl+C.
+Open <http://127.0.0.1:8765> in a fresh tab to try the fixture without credentials. You can load a second page of
+saved tracks and playlists, search for `sample`, and force a token refresh. Try `no results` and `unavailable` to
+see the search empty and error states. Playback buttons show what happens when there's no active device. The server
+binds only to loopback, and the fixture accepts only its dummy tokens. Stop it with Ctrl+C.
 
 To try a real login in either browser sample:
 
@@ -47,17 +48,22 @@ To try a real login in either browser sample:
 2. Build and serve the sample as shown here or in [Browser Wasm](#browser-wasm).
 3. Open `http://127.0.0.1:8765/?clientId=YOUR_CLIENT_ID` and click **Sign in with Spotify**. You don't need a client secret.
 
-The app uses PKCE to sign in and shows your display name and the first page of saved tracks.
-The token stays in this tab's session storage. When it expires, sign in again. **Sign out** clears the local token;
-it doesn't revoke access in your Spotify account. Catalog search still uses the local fixture, even when you're signed in.
+Once signed in, everything comes from Spotify: your profile and avatar, saved tracks, top artists, playlists,
+search, and now playing. **Load more** follows Spotify's next-page URL. To use play, pause, or next, you'll need
+Spotify Premium and an active device. Open Spotify and start playing on that device first.
+
+The access token, expiry, and refresh token stay in this tab's session storage. The SDK refreshes the token when it
+expires, and **Force token refresh** lets you see the new expiry without waiting. If Spotify rejects the refresh
+token, sign in again. **Sign out** clears the local tokens; it doesn't revoke access in your Spotify account.
 
 With the same server running, verify those interactions in headless Chromium:
 
 ```shell
 ./gradlew -PincludeSamples=true :samples:js-browser:jsBrowserTest
+npm exec --yes --package=@playwright/cli@0.1.25 -- bash samples/js-browser/run.sh
 ```
 
-Gradle downloads Playwright's Chromium on the first run. On Linux, install the
+The script uses Chrome. Gradle downloads Playwright's Chromium for the Kotlin tests on the first run. On Linux, install the
 [Playwright system dependencies](https://playwright.dev/docs/browsers#install-system-dependencies) if Chromium cannot start.
 
 ## Android PKCE
@@ -89,8 +95,8 @@ so dependency issues that only show up with R8 fail the sample check.
 
 ## Browser Wasm
 
-This standalone app resolves the SDK only from a local Maven repository. It runs the same catalog search, pagination,
-and artist details as the JS app, including empty and error states. It does not use the Kotlin/JS playback wrapper.
+This standalone app resolves the SDK only from a local Maven repository. It runs the same dashboard and fixture
+checks as the JS app. Playback uses the Web API, not the Kotlin/JS playback wrapper.
 
 With Chrome installed, stage the SDK and run the same check as CI:
 
@@ -148,7 +154,9 @@ sdk_repository="$PWD/build/staged-sample-maven"
   :samples:android-pkce:assembleDebug
 ```
 
-With the fixture running, add `:samples:js-browser:jsBrowserTest` to run the JS app against its staged variant.
+Add `:samples:js-browser:jsBrowserDevelopmentExecutableDistribution` and `:samples:js-browser:jsBrowserTest`
+to build and test the JS app against its staged variant. With the fixture running, use the browser runner above
+to walk through the dashboard.
 Provide both staging properties; a missing SDK artifact fails resolution instead of falling back to the project.
 
 ## Performance check
@@ -171,6 +179,6 @@ Samples are configured only with `-PincludeSamples=true`; normal SDK builds do n
 ## What this proves
 
 The offline runs cover staged artifacts, JVM and browser HTTP, pagination, typed responses, the Java continuation
-callback, JVM response caching, Android profile and PKCE callback delivery, and Native playlist writes. Browser checks
-also cover PKCE callbacks with mocked Spotify responses. They do not prove live Spotify authentication, scopes,
-quota/tier access, playback, or release publication.
+callback, JVM response caching, Android profile and PKCE callback delivery, and Native playlist writes. The dashboard
+checks also walk both paged lists, token refresh and rejection, and playback errors. The sign-in checks mock Spotify,
+so they don't prove live authentication, scopes, quota/tier access, playback, or release publication.

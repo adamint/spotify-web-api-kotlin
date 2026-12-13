@@ -1,6 +1,9 @@
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.HTMLButtonElement
+import org.w3c.dom.HTMLImageElement
+import org.w3c.dom.HTMLInputElement
 
 internal object JsLoginBrowser : LoginBrowser {
     override val origin get() = window.location.origin
@@ -28,15 +31,29 @@ internal object JsLoginBrowser : LoginBrowser {
 
     private fun element(id: String) = document.getElementById(id) as HTMLElement
 
-    override fun mount(html: String, signIn: () -> Unit, signOut: () -> Unit) {
+    override fun mount(html: String) {
         checkNotNull(document.body).insertAdjacentHTML("beforeend", html)
-        element("spotify-sign-in").addEventListener("click", { signIn() })
-        element("spotify-sign-out").addEventListener("click", { signOut() })
     }
 
-    override fun render(message: String, canSignIn: Boolean, canSignOut: Boolean) {
-        element("spotify-login-status").textContent = message
-        element("spotify-sign-in").hidden = !canSignIn
-        element("spotify-sign-out").hidden = !canSignOut
+    override fun onClick(id: String, action: () -> Unit) {
+        element(id).onclick = { action() }
+    }
+    override fun input(id: String) = (element(id) as HTMLInputElement).value
+    override fun text(id: String, message: String) {
+        element(id).textContent = message
+    }
+    override fun visible(id: String, visible: Boolean) {
+        element(id).hidden = !visible
+    }
+    override fun disabled(id: String, disabled: Boolean) {
+        (element(id) as HTMLButtonElement).disabled = disabled
+    }
+    override fun appendItem(id: String, text: String) {
+        element(id).appendChild(document.createElement("li").apply { textContent = text })
+    }
+    override fun image(id: String, url: String?) {
+        val image = element(id) as HTMLImageElement
+        if (url == null) image.removeAttribute("src") else image.src = url
+        image.hidden = url == null
     }
 }
