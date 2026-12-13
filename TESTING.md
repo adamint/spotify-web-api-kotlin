@@ -26,12 +26,15 @@ For actual JVM and browser consumers with local HTTP fixtures, see [the executed
 credentialed integration suites.
 Use the full build without that property to select other tests.
 
-The full multiplatform build needs Google Maven and platform toolchains. For Android, install SDK 36, accept its
-licenses, and set `ANDROID_HOME`. Run the focused Android PKCE tests without Spotify credentials:
+The full multiplatform build needs Google Maven and platform toolchains. For Android, install SDK 36 and build-tools
+36.0.0, accept the SDK licenses, and set `ANDROID_HOME`. Run the focused Android PKCE tests without Spotify credentials:
 
 ```shell
 ./gradlew testAndroidHostTest --tests '*Pkce*'
 ```
+
+On macOS with Xcode, run `./gradlew iosSimulatorArm64Test` on Apple silicon. Kotlin 2.5 cannot run `iosX64` tests.
+CI compiles them with `compileTestKotlinIosX64` and still checks the published variant.
 
 ## Live tests
 
@@ -39,20 +42,18 @@ To run credentialed integration tests, create your own Spotify app in the
 [Spotify Developer Dashboard](https://developer.spotify.com/dashboard). Keep its credentials in environment variables,
 not source control.
 
-Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` for public endpoint tests. User endpoint tests also need
-`SPOTIFY_REFRESH_TOKEN` in the refresh-token harness. Store these three secrets in the `live-tests` GitHub environment
-for the live workflow.
+Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` for public endpoint tests. Add `SPOTIFY_REFRESH_TOKEN` from
+the confidential Authorization Code flow for user endpoint tests. The harness also accepts `SPOTIFY_TOKEN_STRING`
+and uses it first if set. If you set `SPOTIFY_REDIRECT_URI` to a loopback URL, use `http://127.0.0.1:PORT`.
+Store secrets for the `Live Spotify tests` workflow in the `live-tests` GitHub environment. The workflow runs
+JVM and Android tests.
 
-On checkouts still using `CI Client Test Workflow`, the legacy harness reads `SPOTIFY_TOKEN_STRING` (serialized token)
-and `SPOTIFY_REDIRECT_URI` instead of `SPOTIFY_REFRESH_TOKEN`; that workflow uses the `release` environment until migrated.
-For a loopback redirect, use `http://127.0.0.1:PORT`, not `localhost`.
-
-To specifically run player tests, you must include the `SPOTIFY_ENABLE_PLAYER_TESTS`=true environment variable.
+Set `SPOTIFY_ENABLE_PLAYER_TESTS=true` to run live player tests locally.
 
 Some tests may fail if the Spotify app has not granted all required scopes. Use a test account and grant only the
 scopes those tests need.
 
-Use the wrapper for focused targets, for example `./gradlew jvmTest` or `./gradlew iosSimulatorArm64Test`.
+Use `./gradlew jvmTest` or `./gradlew testAndroidHostTest` to run the live harness locally.
 
 To log HTTP requests locally, set `SPOTIFY_LOG_HTTP=true`. Don't share logs containing credentials.
 

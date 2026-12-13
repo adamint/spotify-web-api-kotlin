@@ -26,6 +26,7 @@ kotlin {
 - [Review API compatibility by access tier](api-compatibility.md)
 - [Check endpoint availability](api-availability.md)
 - [Migrate from an earlier release](guides/migration.md)
+- [Read the 5.0.0 changelog](changelog.md)
 - [Run tests and build documentation](guides/testing.md)
 
 The repository's [README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/README.md) and

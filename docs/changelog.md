@@ -1,0 +1,40 @@
+# Changelog
+
+## 5.0.0
+
+Changes since 4.1.3. See the [migration guide](guides/migration.md) before upgrading.
+
+### Breaking
+
+- `Playlist.items` is nullable. Spotify can omit items from editorial playlists.
+- Recompile Kotlin callers of `SpotifySearchResult`. Java keeps the six-argument constructor and `copy` overload.
+- Korlibs 6 changes image and file helper imports. URI serializers use concrete type names for polymorphic values.
+
+### Spotify API changes
+
+- Use `/items` for playlist contents, `/me/playlists` for playlist creation, and `/me/library` for saves and follows. The SDK keeps explicit opt-ins for legacy Business playlist routes.
+- Spotify removes all occurrences of a playlist item. The SDK deprecates the removal overloads that take positions.
+- Search uses Spotify's tier defaults and supports `bestMatch` and audiobooks. The SDK deprecates and ignores the `language` parameter.
+- Add typed audiobook and chapter APIs and mixed show items. Batch catalog lookups fall back to single lookups on 403 or 404.
+- Expose `account_id` as `accountId` on the current user profile.
+- Deprecate methods for endpoints absent from the Personal tier. See [API availability](api-availability.md) for the list.
+
+### Auth
+
+- Deprecate `SpotifyImplicitGrantApi` and the old Implicit Grant helpers. Spotify removed the flow on November 27, 2025. Use Authorization Code with PKCE in public clients.
+- Encode authorization URL parameters in the SDK. Use a loopback IP such as `127.0.0.1` for local HTTP redirects.
+- Preserve stored token expiry and refresh tokens. When Spotify rejects a refresh grant with `invalid_grant`, authorize again.
+- Bind Android PKCE callbacks to the pending login and preserve an in-progress exchange across rotation.
+
+### Platforms
+
+- Publish Wasm JS for the Web API. The Web Playback SDK wrapper remains browser JS only.
+- Remove `macosX64`. Keep publishing `iosX64`, but only compile its tests under Kotlin 2.5.
+- Build with Gradle 9.9.3, Kotlin 2.5.0, and AGP 9.5.3 using the KMP Android library plugin. Run the wrapper with JDK 21 and use a JDK 17 toolchain.
+
+### Fixes
+
+- Refresh requests with a stale `Authorization` header regardless of its casing. Handle rate limits without a `Retry-After` header and preserve Spotify's quota error reason.
+- Fix cache directives and tolerate omitted fields and unavailable entries in Spotify responses.
+- Validate recommendation seeds and URI values. Honor JPEG EXIF orientation when decoding images.
+- Fix minified Android builds that use Tink.
