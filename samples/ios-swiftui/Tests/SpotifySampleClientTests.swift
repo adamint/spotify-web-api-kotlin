@@ -1,5 +1,6 @@
 import Foundation
 import SpotifySample
+@testable import SpotifySampleApp
 import XCTest
 
 final class SpotifySampleClientTests: XCTestCase {
@@ -15,7 +16,11 @@ final class SpotifySampleClientTests: XCTestCase {
         XCTAssertEqual(value("redirect_uri"), redirect)
         XCTAssertEqual(value("code_challenge"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
         XCTAssertEqual(value("code_challenge_method"), "S256")
-        XCTAssertEqual(value("scope"), "user-library-read")
+        let scopes = value("scope")?.replacingOccurrences(of: "+", with: " ").split(separator: " ").map(String.init)
+        XCTAssertEqual(Set(scopes ?? []), [
+            "user-read-private", "user-library-read", "user-top-read", "playlist-read-private",
+            "playlist-read-collaborative", "user-read-playback-state", "user-modify-playback-state"
+        ])
         XCTAssertEqual(value("state"), "fixture-state")
     }
 
@@ -36,6 +41,104 @@ final class SpotifySampleClientTests: XCTestCase {
                 try client.authorizationCode(callbackUrl: invalidCallback, expectedState: "fixture-state"),
                 invalidCallback
             )
+        }
+    }
+
+    @MainActor
+    func testSavedTracksFollowSDKNextPage() async throws {
+        let sdk = SpotifySampleClient.companion.fixture(port: SampleFixture.port)
+        let token = SpotifySampleClient.companion.fixtureToken(grant: "fixture-normal")
+        let session = try await sdk.restore(token: token)
+        defer { session.close() }
+
+        let first = try await session.savedTracks()
+        XCTAssertEqual(first.tracks.map(\.title), ["Offline Saved Track"])
+        XCTAssertTrue(first.hasNext)
+        let next = try await session.nextSavedTracks(page: first)
+        let second = try XCTUnwrap(next)
+        XCTAssertEqual(second.tracks.map(\.title), ["Offline Second Saved Track"])
+        XCTAssertFalse(second.hasNext)
+    }
+
+    @MainActor
+    func testExpiredTokenRefreshPersistsNewTokenInKeychain() async throws {
+        let keychain = TokenKeychain(service: "spotify.sample.test.\(UUID().uuidString)")
+        defer { try? keychain.clear() }
+        let sdk = SpotifySampleClient.companion.fixture(port: SampleFixture.port)
+        let expired = SpotifySampleClient.companion.fixtureToken(grant: "fixture-normal")
+        try keychain.write(StoredToken(expired))
+
+        let connection = SpotifySession(keychain: keychain)
+        try await connection.restore(with: sdk)
+        let profile = try await connection.perform { try await $0.profile() }
+
+        XCTAssertEqual(profile.displayName, "Offline Spotify Listener")
+        let persisted = try XCTUnwrap(keychain.read())
+        XCTAssertNotEqual(persisted.accessToken, expired.accessToken)
+        XCTAssertGreaterThan(persisted.expiryMillis, Int64(Date().timeIntervalSince1970 * 1000))
+        XCTAssertEqual(persisted.refreshToken, expired.refreshToken)
+        XCTAssertEqual(persisted.scopes, expired.scopes)
+
+        let restored = SpotifySession(keychain: keychain)
+        try await restored.restore(with: sdk)
+        XCTAssertEqual(restored.token, persisted)
+    }
+
+    @MainActor
+    func testInvalidGrantClearsPersistedSession() async throws {
+        let keychain = TokenKeychain(service: "spotify.sample.test.\(UUID().uuidString)")
+        defer { try? keychain.clear() }
+        let sdk = SpotifySampleClient.companion.fixture(port: SampleFixture.port)
+        try keychain.write(StoredToken(SpotifySampleClient.companion.fixtureToken(grant: "fixture-revoked")))
+        let connection = SpotifySession(keychain: keychain)
+        try await connection.restore(with: sdk)
+        do {
+            _ = try await connection.perform { try await $0.profile() }
+            XCTFail("Expected invalid_grant to end the session")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "Your Spotify session expired. Sign in again.")
+        }
+        XCTAssertFalse(connection.isSignedIn)
+        XCTAssertNil(try keychain.read())
+    }
+
+    @MainActor
+    func testPlayer404ExplainsHowToStartADevice() async throws {
+        try await assertPlayerError(grant: "fixture-no-device", message:
+            "No active Spotify device. Start Spotify on a device and try again.")
+    }
+
+    @MainActor
+    func testPlayer403ExplainsPremiumRequirement() async throws {
+        try await assertPlayerError(grant: "fixture-no-premium", message:
+            "Playback control needs Spotify Premium and access to this device.")
+    }
+
+    @MainActor
+    func testPlayerCommandsUpdatePlaybackAfterNoContentResponse() async throws {
+        let sdk = SpotifySampleClient.companion.fixture(port: SampleFixture.port)
+        let session = try await sdk.restore(token: SpotifySampleClient.companion.fixtureToken(grant: "fixture-player"))
+        defer { session.close() }
+
+        let paused = try await session.playerCommand(command: .pause)
+        XCTAssertFalse(paused.isPlaying)
+        let resumed = try await session.playerCommand(command: .play)
+        XCTAssertTrue(resumed.isPlaying)
+        let next = try await session.playerCommand(command: .next)
+        XCTAssertEqual(next.title, "Offline Second Saved Track")
+    }
+
+    @MainActor
+    private func assertPlayerError(grant: String, message: String) async throws {
+        let sdk = SpotifySampleClient.companion.fixture(port: SampleFixture.port)
+        let session = try await sdk.restore(token: SpotifySampleClient.companion.fixtureToken(grant: grant))
+        defer { session.close() }
+        do {
+            _ = try await session.playerCommand(command: .play)
+            XCTFail("Expected the player command to fail")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, message)
+            XCTAssertFalse(session.needsSignIn)
         }
     }
 }

@@ -93,7 +93,7 @@ jobs:
             publishIosSimulatorArm64PublicationToMavenLocal publishIosX64PublicationToMavenLocal
           ./gradlew --no-daemon -p samples/ios-swiftui "-PsdkRepository=$SDK_REPOSITORY" \
             "-PsdkVersion=$SPOTIFY_API_PUBLISH_VERSION" :shared:assembleSpotifySampleDebugXCFramework
-      - name: Test the SwiftUI sample without Spotify credentials
+      - name: Run SwiftUI unit and UI tests without Spotify credentials
         working-directory: samples/ios-swiftui
         shell: bash
         run: |
@@ -102,7 +102,7 @@ jobs:
               {version: (.key | capture("\\.iOS-(?<version>[0-9]+(?:-[0-9]+)*)").version | split("-") | map(tonumber)),
                phones: [.value[] | select(.name | startswith("iPhone"))]}] |
             sort_by(.version) | reverse | map(select(.phones | length > 0)) | .[0].phones[0].udid')
-          xcodebuild test -project SpotifySample.xcodeproj -scheme SpotifySample \
+          python3 ../fixtures/ios.py -- xcodebuild test -project SpotifySample.xcodeproj -scheme SpotifySample \
             -destination "platform=iOS Simulator,id=$device_id" -parallel-testing-enabled NO \
             -derivedDataPath build/Xcode -resultBundlePath build/SpotifySampleTests.xcresult
       - name: Retain iOS test results

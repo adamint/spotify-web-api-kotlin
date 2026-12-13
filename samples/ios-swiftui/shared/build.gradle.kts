@@ -19,5 +19,7 @@ kotlin {
 
     sourceSets.iosMain.dependencies {
         implementation("com.adamratzman:spotify-api-kotlin-core:$sdkVersion")
+        implementation(libs.kotlinx.coroutines.core)
+        implementation(libs.kotlinx.serialization.json)
     }
 }

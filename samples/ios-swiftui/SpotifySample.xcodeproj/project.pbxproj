@@ -10,18 +10,34 @@
 		A10000000000000000000002 /* SpotifyLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002; };
 		A10000000000000000000003 /* SpotifySampleClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003; };
 		A10000000000000000000004 /* SpotifySample.xcframework in App Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004; };
-		A10000000000000000000005 /* SpotifySample.xcframework in Test Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004; };
+		A10000000000000000000006 /* SpotifySession.swift in App Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009; };
+		A10000000000000000000008 /* LibraryScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010; };
+		A10000000000000000000009 /* SpotifySampleUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A00000000000000000000001 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A60000000000000000000001;
+			proxyType = 1;
+			remoteGlobalIDString = A50000000000000000000001;
+			remoteInfo = SpotifySampleApp;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		A20000000000000000000001 /* SpotifySampleApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifySampleApp.swift; sourceTree = "<group>"; };
 		A20000000000000000000002 /* SpotifyLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyLogin.swift; sourceTree = "<group>"; };
 		A20000000000000000000003 /* SpotifySampleClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifySampleClientTests.swift; sourceTree = "<group>"; };
-		A20000000000000000000004 /* SpotifySample.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SpotifySample.xcframework; path = shared/build/XCFrameworks/debug/SpotifySample.xcframework; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000004 /* SpotifySample.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SpotifySample.xcframework; path = "shared/build/XCFrameworks/$(CONFIGURATION:lower)/SpotifySample.xcframework"; sourceTree = SOURCE_ROOT; };
 		A20000000000000000000005 /* SpotifySample.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = SpotifySample.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000006 /* SpotifySampleTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = SpotifySampleTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A20000000000000000000008 /* Sample.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Sample.xcconfig; sourceTree = "<group>"; };
+		A20000000000000000000009 /* SpotifySession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifySession.swift; sourceTree = "<group>"; };
+		A20000000000000000000010 /* LibraryScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryScreens.swift; sourceTree = "<group>"; };
+		A20000000000000000000011 /* SpotifySampleUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifySampleUITests.swift; sourceTree = "<group>"; };
+		A20000000000000000000012 /* SpotifySampleUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = SpotifySampleUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -31,23 +47,17 @@
 			files = (A10000000000000000000004,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A30000000000000000000002 /* Test Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (A10000000000000000000005,);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		A40000000000000000000001 = {
 			isa = PBXGroup;
-			children = (A40000000000000000000002, A40000000000000000000003, A20000000000000000000008, A20000000000000000000004, A40000000000000000000004,);
+			children = (A40000000000000000000002, A40000000000000000000003, A40000000000000000000005, A20000000000000000000008, A20000000000000000000004, A40000000000000000000004,);
 			sourceTree = "<group>";
 		};
 		A40000000000000000000002 /* App */ = {
 			isa = PBXGroup;
-			children = (A20000000000000000000001, A20000000000000000000002, A20000000000000000000007,);
+			children = (A20000000000000000000001, A20000000000000000000002, A20000000000000000000009, A20000000000000000000010, A20000000000000000000007,);
 			path = App;
 			sourceTree = "<group>";
 		};
@@ -59,8 +69,14 @@
 		};
 		A40000000000000000000004 /* Products */ = {
 			isa = PBXGroup;
-			children = (A20000000000000000000005, A20000000000000000000006,);
+			children = (A20000000000000000000005, A20000000000000000000006, A20000000000000000000012,);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000005 /* UITests */ = {
+			isa = PBXGroup;
+			children = (A20000000000000000000011,);
+			path = UITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -80,20 +96,37 @@
 		A50000000000000000000002 /* SpotifySampleTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A90000000000000000000003;
-			buildPhases = (A70000000000000000000002, A30000000000000000000002,);
+			buildPhases = (A70000000000000000000002,);
 			buildRules = ();
-			dependencies = ();
+			dependencies = (A00000000000000000000003,);
 			name = SpotifySampleTests;
 			productName = SpotifySampleTests;
 			productReference = A20000000000000000000006;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A50000000000000000000003 /* SpotifySampleUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A90000000000000000000004;
+			buildPhases = (A70000000000000000000003,);
+			buildRules = ();
+			dependencies = (A00000000000000000000002,);
+			name = SpotifySampleUITests;
+			productName = SpotifySampleUITests;
+			productReference = A20000000000000000000012;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
 		A60000000000000000000001 /* Project object */ = {
 			isa = PBXProject;
-			attributes = {LastUpgradeCheck = 2720; };
+			attributes = {
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					A50000000000000000000002 = {TestTargetID = A50000000000000000000001; };
+					A50000000000000000000003 = {TestTargetID = A50000000000000000000001; };
+				};
+			};
 			buildConfigurationList = A90000000000000000000001;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
@@ -103,7 +136,7 @@
 			productRefGroup = A40000000000000000000004;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (A50000000000000000000001, A50000000000000000000002,);
+			targets = (A50000000000000000000001, A50000000000000000000002, A50000000000000000000003,);
 		};
 /* End PBXProject section */
 
@@ -111,7 +144,7 @@
 		A70000000000000000000001 /* App Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (A10000000000000000000001, A10000000000000000000002,);
+			files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000006, A10000000000000000000008,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A70000000000000000000002 /* Test Sources */ = {
@@ -120,7 +153,26 @@
 			files = (A10000000000000000000003,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A70000000000000000000003 /* UI Test Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A10000000000000000000009,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A00000000000000000000002 = {
+			isa = PBXTargetDependency;
+			target = A50000000000000000000001;
+			targetProxy = A00000000000000000000001;
+		};
+		A00000000000000000000003 = {
+			isa = PBXTargetDependency;
+			target = A50000000000000000000001;
+			targetProxy = A00000000000000000000001;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A80000000000000000000001 /* Project Debug */ = {
@@ -143,6 +195,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -157,18 +210,89 @@
 		A80000000000000000000003 /* Tests Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				FRAMEWORK_SEARCH_PATHS = "$(BUILT_PRODUCTS_DIR)";
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adamratzman.spotify.samples.swiftui.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SpotifySample.app/SpotifySample";
 			};
 			name = Debug;
+		};
+		A80000000000000000000004 /* UI Tests Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adamratzman.spotify.samples.swiftui.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = SpotifySampleApp;
+			};
+			name = Debug;
+		};
+		A80000000000000000000005 /* Project Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A80000000000000000000006 /* App Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A20000000000000000000008;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_TESTABILITY = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adamratzman.spotify.samples.swiftui;
+				PRODUCT_MODULE_NAME = SpotifySampleApp;
+				PRODUCT_NAME = SpotifySample;
+			};
+			name = Release;
+		};
+		A80000000000000000000007 /* Tests Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				FRAMEWORK_SEARCH_PATHS = "$(BUILT_PRODUCTS_DIR)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adamratzman.spotify.samples.swiftui.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SpotifySample.app/SpotifySample";
+			};
+			name = Release;
+		};
+		A80000000000000000000008 /* UI Tests Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adamratzman.spotify.samples.swiftui.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = SpotifySampleApp;
+			};
+			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A90000000000000000000001 /* Project configurations */ = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000001,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
-		A90000000000000000000002 /* App configurations */ = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000002,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
-		A90000000000000000000003 /* Test configurations */ = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000003,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		A90000000000000000000001 /* Project configurations */ = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000001, A80000000000000000000005,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		A90000000000000000000002 /* App configurations */ = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000002, A80000000000000000000006,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		A90000000000000000000003 /* Test configurations */ = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000003, A80000000000000000000007,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		A90000000000000000000004 /* UI test configurations */ = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000004, A80000000000000000000008,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
 /* End XCConfigurationList section */
 
 	};

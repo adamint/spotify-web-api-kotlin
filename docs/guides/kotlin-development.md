@@ -98,4 +98,5 @@ artist's details. Both samples make real HTTP requests to local fixtures without
 
 On iOS, the [SwiftUI sample](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md#ios-swiftui)
 links the staged SDK through a Kotlin XCFramework. It opens Spotify PKCE sign-in with `ASWebAuthenticationSession`
-and shows the current user's first page of saved tracks. You can run the callback tests without a Spotify account.
+and uses Keychain to restore the session. Browse your profile, saved tracks, top artists, and playlists, search the
+catalog, or control playback on an active Spotify device. The unit and UI tests run without a Spotify account.
