@@ -10,16 +10,18 @@ Multiplatform CI runs a staged Native playlist consumer on Windows x64 and the I
 See the [samples README](https://github.com/adamint/spotify-web-api-kotlin/blob/main/samples/README.md) for
 the commands. These checks do not log in to Spotify or verify publication to Maven Central.
 
-Use JDK 17 and the Gradle wrapper. The fast JVM suite and API contract tests do not need Spotify credentials:
+Use the Gradle wrapper with JDK 21 and install JDK 17 for the build toolchain. The fast JVM suite and API contract tests
+do not need Spotify credentials:
 
 ```shell
-./gradlew --no-daemon -PfastJvm=true fastTest
-./gradlew --no-daemon -PfastJvm=true jvmTest --tests 'com.adamratzman.spotify.SpotifyApiContractRegressionTest'
+./gradlew -PfastJvm=true fastTest
+./gradlew -PfastJvm=true jvmTest --tests 'com.adamratzman.spotify.SpotifyApiContractRegressionTest'
 ```
 
 Android targets need an installed Android SDK and accepted SDK licenses. Other multiplatform targets may need
 platform-specific toolchains. Credentialed integration tests require a test Spotify app, account, and the scopes the
-tests exercise; keep credentials in environment variables and out of source control.
+tests exercise. See [TESTING.md](https://github.com/adamint/spotify-web-api-kotlin/blob/main/TESTING.md#live-tests)
+for the local variables and GitHub environment. Keep credentials out of source control.
 
 To build the authored docs site and generated API reference:
 

@@ -19,7 +19,7 @@ Playlist cover uploads that pass Base64 `imageData` do not require new imports.
 
 If your `AbstractSpotifyPkceLoginActivity` subclass overrides `onNewIntent(intent: Intent?)`, use
 `onNewIntent(intent: Intent)` instead. Call `super.onNewIntent(intent)` so the SDK receives the callback.
-See the [Android guide](https://github.com/adamint/spotify-web-api-kotlin/blob/main/README_ANDROID.md#pkce-auth).
+See the [Android guide](kotlin-development.md#android-pkce).
 
 ## Moving off Implicit Grant in 5.0.0
 

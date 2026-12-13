@@ -1,10 +1,19 @@
 # Contributing
 
-When contributing to this repository, feel free to first discuss the change you wish to make via issue,
-email, or any other method with the owners of this repository before making a change.
+For a bug, include the library version, target, and a minimal repro. If a change affects a Spotify endpoint, link the
+official reference for the affected tier and add an offline regression. Don't include tokens or account details.
 
-However, any library additions are always welcome. I am especially looking for the addition of new Kotlin/Native 
-targets.
+Run the wrapper with JDK 21 and install JDK 17 for the build toolchain:
 
-## Testing
-Please see [testing.md](TESTING.md) for full testing instructions. Your contributions should be able to pass every test.
+```shell
+./gradlew -PfastJvm=true fastTest
+```
+
+For full, Android, and live tests, see [TESTING.md](TESTING.md). For documentation changes, run:
+
+```shell
+python -m pip install -r requirements-docs.txt
+python -m zensical build --strict
+```
+
+Report vulnerabilities privately; see the [security policy](.github/SECURITY.md).

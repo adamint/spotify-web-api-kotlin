@@ -67,7 +67,7 @@ manifest and callback delivery without authenticating. For real login, register 
 in your Spotify app settings and rebuild with `-PspotifySampleClientId=<client-id>`, then tap **Sign in with Spotify**.
 After login, the app uses the stored PKCE session to load your Spotify profile. **Sign out** clears the sample's
 local session; it does not revoke access in your Spotify account.
-See the [Android guide](../README_ANDROID.md#pkce-auth) for the manifest setup, including how to remove the unused
+See the [Android guide](../docs/guides/kotlin-development.md#android-pkce) for the manifest setup, including how to remove the unused
 legacy receiver in a PKCE-only app.
 
 To exercise the profile screen without a Spotify account, run `python3 samples/serve.py` on your computer, then

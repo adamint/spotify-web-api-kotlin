@@ -45,7 +45,7 @@ don't need Spotify credentials.
 
 ## Android
 
-See the [Android README](README_ANDROID.md) for PKCE setup, Spotify App Remote, and broadcast notifications.
+See the [Android guide](docs/guides/kotlin-development.md#android-pkce) for PKCE setup, Spotify App Remote, and broadcast notifications.
 If a custom Android build type can't resolve the library variant, set `matchingFallbacks` for that build type
 to `release` or `debug`, whichever fits your build.
 

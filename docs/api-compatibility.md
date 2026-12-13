@@ -1,12 +1,12 @@
 # Spotify Web API compatibility
 
-This ledger records the wire contracts used by the library as of December 11, 2026. Spotify's December corrections supersede the February 2026 announcements where they conflict.
+This ledger records the 5.0.0 wire contracts. Spotify's [December 2026 corrections](https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026) supersede the February announcements where they conflict. See the [May 2026 changelog](https://developer.spotify.com/personal/documentation/web-api/references/changes/may-2026) for the `account_id` change.
 
 See [Spotify API availability](api-availability.md) for migrated routes, batch fallbacks, and deprecations.
 
 ## Access tiers
 
-Spotify introduced the **Personal tier** and **Business tier** names in December 2026. The token does not identify its tier, so the library does not guess or add a global tier/quota annotation.
+In December 2026 Spotify renamed Development Mode to **Personal tier** and Extended Quota to **Business tier**. The token does not identify its tier, so the library does not guess or add a global tier/quota annotation.
 
 | SDK API | Method and path | Personal | Business | Scope | Compatibility | Offline fixture |
 |---|---|---|---|---|---|---|

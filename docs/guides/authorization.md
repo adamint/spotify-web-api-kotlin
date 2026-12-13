@@ -45,7 +45,7 @@ val api = spotifyClientPkceApi(clientId, redirectUri, code, codeVerifier).build(
 ```
 
 On Android, `AbstractSpotifyPkceLoginActivity` handles this flow. See the
-[Android setup guide](https://github.com/adamint/spotify-web-api-kotlin/blob/main/README_ANDROID.md#pkce-auth).
+[Android setup guide](kotlin-development.md#android-pkce).
 
 See Spotify's [authorization guide](https://developer.spotify.com/documentation/web-api/concepts/authorization),
 [PKCE flow](https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow), and

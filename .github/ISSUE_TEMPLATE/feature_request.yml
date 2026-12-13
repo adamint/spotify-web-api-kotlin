@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest a change to the library
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Include the target platform and link the Spotify endpoint or feature if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should change?
+      description: Include any workarounds or alternatives you considered.
+    validations:
+      required: true
