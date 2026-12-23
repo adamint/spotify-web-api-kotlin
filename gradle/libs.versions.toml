@@ -4,7 +4,7 @@ androidx-appcompat = "1.8.0"
 androidx-lifecycle = "2.11.1"
 androidx-security-crypto = "1.1.0"
 dokka = "2.3.1"
-error-prone-annotations = "2.53.0"
+error-prone-annotations = "2.54.0"
 korlibs = "6.0.0"
 korlibs-crypto = "6.0.1"
 kotlin = "2.5.0"
@@ -38,7 +38,7 @@ ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 okhttp-android-compat = { module = "com.squareup.okhttp3:okhttp", version = { strictly = "5.4.0" } }
-okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3", version = "5.4.0" }
+okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3", version = "5.5.1" }
 spark-core = { module = "com.sparkjava:spark-core", version.ref = "spark" }
 spotify-android-auth = { module = "com.spotify.android:auth", version.ref = "spotify-android-auth" }
 
